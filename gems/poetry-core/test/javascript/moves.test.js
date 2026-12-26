@@ -137,6 +137,11 @@ describe("useMoves", () => {
   })
 
   afterEach(async () => {
+    // The moves are kept beside the controllers: one a test answered and
+    // never drew is settled here, or the next test's root, with the same
+    // ids, would arrive as its answer.
+    document.dispatchEvent(new Event("turbo:render"))
+    await wait(40)
     document.removeEventListener("submit", turbo)
     await unmount()
   })
@@ -436,6 +441,120 @@ describe("useMoves", () => {
     el("grid").replaceWith(fresh.firstElementChild)
     await announced("Charlie is now first.")
     expect(el("grid").hasAttribute("aria-busy")).toBe(false)
+  })
+
+  // A morph's part: it asks before it takes an attribute the server did
+  // not render, and takes it unless told to leave it.
+  const morphTakes = (target, name) => {
+    const event = new CustomEvent("turbo:before-morph-attribute", {
+      bubbles: true, cancelable: true, detail: { attributeName: name, mutationType: "remove" }
+    })
+    const taken = target.dispatchEvent(event)
+
+    if (taken) target.removeAttribute(name)
+    return taken
+  }
+
+  it("keeps its busy marks from a morph while a move waits to be settled, and no other attribute", async () => {
+    await mount()
+
+    el("top-b").click()
+    expect([morphTakes(el("grid"), "data-busy"), morphTakes(el("grid"), "aria-busy")], "a move waits").toEqual([false, false])
+    el("grid").setAttribute("data-odd", "")
+    expect(morphTakes(el("grid"), "data-odd"), "another attribute is the morph's").toBe(true)
+    el("row-b").setAttribute("data-busy", "")
+    expect(morphTakes(el("row-b"), "data-busy"), "and so is a row's").toBe(true)
+
+    submitEnd("form-b", { success: false, fetchResponse: {} })
+    expect(morphTakes(el("grid"), "aria-busy"), "answered, not yet settled").toBe(false)
+    document.dispatchEvent(new Event("turbo:morph"))
+    await announced("Bravo was refused.")
+    expect(el("grid").hasAttribute("data-busy")).toBe(false)
+    el("grid").setAttribute("data-busy", "")
+    expect(morphTakes(el("grid"), "data-busy"), "settled: the mark is the morph's again").toBe(true)
+  })
+
+  it("is never read as no longer busy before a refusal's line is written, through a morph", async () => {
+    await mount()
+    const seen = []
+    const observer = new MutationObserver(() => seen.push([el("grid").hasAttribute("data-busy"), el("status-grid").textContent]))
+    observer.observe(el("grid"), { attributes: true, subtree: true, childList: true, characterData: true })
+
+    el("top-b").click()
+    submitEnd("form-b", { success: false, fetchResponse: {} })
+    morphTakes(el("grid"), "aria-busy")
+    morphTakes(el("grid"), "data-busy")
+    document.dispatchEvent(new Event("turbo:morph"))
+    expect(el("grid").getAttribute("aria-busy"), "busy through the morph").toBe("true")
+    await announced("Bravo was refused.")
+    observer.disconnect()
+
+    expect(seen.at(-1)).toEqual([false, "Bravo was refused."])
+    expect(seen.filter(([busy, line]) => !busy && line === ""), "never without the mark and without the line").toEqual([])
+  })
+
+  it("leaves a nested root's busy marks to that root", async () => {
+    await mount(table([["a", "Alpha"]], "grid", `<tr><td>${table([["x", "Xray"], ["y", "Yankee"]], "inner")}</td></tr>`))
+
+    el("top-y").click()
+    el("grid").setAttribute("data-busy", "")
+    expect(morphTakes(el("grid"), "data-busy"), "the outer root has no move of its own").toBe(true)
+    expect(morphTakes(el("inner"), "data-busy")).toBe(false)
+  })
+
+  it("a root that arrives as the answer is busy until what the answer said is written on it", async () => {
+    await mount()
+    const frames = []
+    const frame = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => frames.push(callback))
+
+    try {
+      el("top-c").click()
+      submitEnd("form-c", { success: false, fetchResponse: {
+        contentType: "text/vnd.turbo-stream.html",
+        responseText: Promise.resolve('<turbo-stream action="replace" target="grid"><template></template></turbo-stream>')
+      } })
+      const fresh = document.createElement("div")
+      fresh.innerHTML = table()
+      el("grid").replaceWith(fresh.firstElementChild)
+      await wait()
+
+      expect(frames, "the new root waits for its frame").not.toEqual([])
+      expect([el("grid").getAttribute("aria-busy"), el("grid").hasAttribute("data-busy")], "the new root, before it settles").toEqual(["true", true])
+      expect(el("status-grid").textContent).toBe("")
+      frames.splice(0).forEach((callback) => callback())
+      expect([el("grid").hasAttribute("aria-busy"), el("grid").hasAttribute("data-busy")]).toEqual([false, false])
+      expect(el("status-grid").textContent).toBe("Charlie was refused.")
+    } finally {
+      frame.mockRestore()
+    }
+  })
+
+  it("a root that arrives holding the moved row answers for the move, whatever its own id", async () => {
+    await mount()
+
+    el("top-c").click()
+    submitEnd("form-c", { success: true, fetchResponse: {
+      redirected: false, contentType: "text/vnd.turbo-stream.html",
+      responseText: Promise.resolve('<turbo-stream action="replace" target="grid"><template></template></turbo-stream>')
+    } })
+    const fresh = document.createElement("div")
+    fresh.innerHTML = table([["c", "Charlie"], ["a", "Alpha"], ["b", "Bravo"]], "renamed")
+    el("grid").replaceWith(fresh.firstElementChild)
+
+    await announced("Charlie is now first.")
+    expect(el("renamed").hasAttribute("aria-busy")).toBe(false)
+  })
+
+  it("a root that arrives beside another root's answer stays as it is", async () => {
+    await mount(`${table()}<div id="aside"></div>`)
+
+    el("top-c").click()
+    submitEnd("form-c", { success: true, fetchResponse: { redirected: false, contentType: "" } })
+    el("aside").innerHTML = table([["x", "Xray"]], "other")
+    await wait()
+
+    expect(el("other").hasAttribute("data-busy"), "it answers for no move").toBe(false)
+    expect(el("grid").hasAttribute("data-busy"), "the root that waits still waits").toBe(true)
   })
 
   it("puts focus back on the moved row's button when the new root dropped it to the page", async () => {

@@ -1036,7 +1036,7 @@
       "path": "@poetry/controllers/behaviors/moves",
       "type": "module",
       "superclass": null,
-      "docstring": "useMoves: the saving half of rows a person moves, whatever moves them\non screen (buttons, keys, a drag of the controller's own). Each row has\nits own form whose buttons each send one move and work with no\nJavaScript; a drag sends its move through the same form, in one hidden\nfield. A move names records, never an index: \"first\", \"last\", or JSON\n{\"before\": key} / {\"after\": key}.\n\nOne move at a time: from the submit until the server's order is back\nthe root is aria-busy and a second submit is refused. The server has\nthe last word, read from its answer: a Turbo Stream is the answer, a\nredirect is followed by Turbo, and an answer with nothing to draw\nmakes the root ask for a refresh (a morph under\nturbo-refresh-method=morph): a 204, and any other status whose body\nholds no stream. A failure says so on the status line as well. Turbo\ndraws a stream whatever the status, so a stream is the answer to a\nrefusal too, and a refresh after it would take away what it drew.\nOnce the server's order is on the page the move is announced from the\nrows the server rendered.\n\nThe controller keeps what only it knows and hands it in: which element\nis a row, what a row is called, the row a key names, and whether the\nrows on the page show a move.",
+      "docstring": "useMoves: the saving half of rows a person moves, whatever moves them\non screen (buttons, keys, a drag of the controller's own). Each row has\nits own form whose buttons each send one move and work with no\nJavaScript; a drag sends its move through the same form, in one hidden\nfield. A move names records, never an index: \"first\", \"last\", or JSON\n{\"before\": key} / {\"after\": key}.\n\nOne move at a time: from the submit until the server's order is back\nthe root is aria-busy and a second submit is refused. The server has\nthe last word, read from its answer: a Turbo Stream is the answer, a\nredirect is followed by Turbo, and an answer with nothing to draw\nmakes the root ask for a refresh (a morph under\nturbo-refresh-method=morph): a 204, and any other status whose body\nholds no stream. A failure says so on the status line as well. Turbo\ndraws a stream whatever the status, so a stream is the answer to a\nrefusal too, and a refresh after it would take away what it drew.\nOnce the server's order is on the page the move is announced from the\nrows the server rendered.\n\nThe root is busy until the move is settled, whatever drew the answer.\nA morph puts the server's attributes back, and the server renders no\nbusy mark, so the morph is told to leave the root's; a root that\narrives as the answer wears the mark until it has settled. Nothing\nthen reads a root that is no longer busy and does not yet say what\nbecame of the move.\n\nThe controller keeps what only it knows and hands it in: which element\nis a row, what a row is called, the row a key names, and whether the\nrows on the page show a move.",
       "examples": [],
       "file": "app/javascript/poetry/core/behaviors/moves.js",
       "methods": [
@@ -1045,7 +1045,7 @@
           "scope": "class",
           "group": null,
           "signature": "useMoves(controller, options)",
-          "docstring": "The saving half for one controller, over its current scope (the\nlisteners and the busy timer go with `teardown(controller)`). On\nconnect it settles the moves already answered when this root arrived:\na root that is the answer (a stream replaced it, a refresh replaced\nthe page).",
+          "docstring": "The saving half for one controller, over its current scope (the\nlisteners and the busy timer go with `teardown(controller)`). On\nconnect it settles the moves already answered when this root arrived:\na root that is the answer (a stream replaced it, a refresh replaced\nthe page), busy until it has.",
           "params": [
             {
               "name": "controller",
@@ -1154,7 +1154,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/behaviors/moves.js",
-          "line": 84
+          "line": 93
         }
       ],
       "constants": []

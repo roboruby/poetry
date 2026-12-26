@@ -123,6 +123,13 @@ class PoetryTesterProofs
                                                                   "takes the move and answers 200 with nothing " \
                                                                   "in it: it asks for the page, as after a 204, " \
                                                                   "and says where the row went",
+    moves_keep_a_tree_busy_until_a_refusal_is_written: "moves keep a tree busy until what a refused move says is " \
+                                                       "on its status row: through the morph of a refresh no " \
+                                                       "frame reads it as no longer busy with the row still empty",
+    moves_keep_a_list_busy_until_a_refusal_is_written: "moves keep a reorderable list busy until what a refused " \
+                                                       "move says is on its status line: through the morph of a " \
+                                                       "refresh no frame reads it as no longer busy with the " \
+                                                       "line still empty",
     registration_guard_passes: "registration guard finds every poetry controller registered",
     registration_guard_names_the_stray: "registration guard names an unregistered poetry controller"
   }.freeze
@@ -1281,6 +1288,33 @@ class PoetryTesterProofs
     refused_bare(slides.announced) { slides.status }
   end
 
+  # From the press to the line every frame of the page is read, and none
+  # shows a list that is no longer busy and does not yet say what became
+  # of the move. A morphing refresh puts the server's attributes back,
+  # the busy mark not among them, a frame before the line is written,
+  # and a tester's move returns when the mark goes: so the status is
+  # read straight after the move, with nothing waited for. Three times.
+  def moves_keep_a_list_busy_until_a_refusal_is_written
+    3.times do
+      visit("/rgate/reset")
+      slides = Poetry::Ui::Testing::ReorderableList.new("#slides", session: @session)
+      watch_frames("#slides", "[data-slot='reorderable-list-status']")
+      slides.move("Pinned", :top)
+      busy_until_written(slides.status, "Pinned could not be moved.")
+    end
+  end
+
+  # The same, on a tree.
+  def moves_keep_a_tree_busy_until_a_refusal_is_written
+    3.times do
+      visit("/tgate/reset")
+      files = Poetry::Ui::Testing::Tree.new("#files", session: @session)
+      watch_frames("#files", "[data-slot='tree-status-text']")
+      files.move("pinned", :up)
+      busy_until_written(files.status, "Pinned could not be moved.")
+    end
+  end
+
   # A move the server takes may be answered with nothing to draw: a 200
   # typed as a Turbo Stream with an empty body, which is what a bare
   # `head :ok` sends to a Turbo form. The list asks for the page, as it
@@ -2000,6 +2034,38 @@ class PoetryTesterProofs
     raise "the line did not stay: #{yield.inspect}" unless yield.start_with?("Pinned could not be moved.")
     raise "the stream's own words did not stay: #{gate_notice.inspect}" if gate_notice != "Pinned stays where it is."
     raise "the page was asked for #{visits_seen} time(s) after a refusal that carried a stream" unless visits_seen.zero?
+  end
+
+  # Reads, on every frame from here on, whether a root wears its busy
+  # mark and what its status line says.
+  def watch_frames(root, line)
+    @session.execute_script(<<~JS, root, line)
+      const [root, line] = arguments
+      window.__frames = []
+      window.__watching = true
+      const read = () => {
+        const node = document.querySelector(root)
+        window.__frames.push([!!node && node.hasAttribute("data-busy"), node?.querySelector(line)?.textContent ?? ""])
+        if (window.__watching) requestAnimationFrame(read)
+      }
+      requestAnimationFrame(read)
+    JS
+  end
+
+  # A refusal, with the status as it read straight after the move: it
+  # says the words, and from the first busy frame to the frame the words
+  # were on the page no frame read the root as no longer busy.
+  def busy_until_written(status, words)
+    raise "the status read straight after the move: #{status.inspect}" unless status.start_with?(words)
+
+    sleep 0.1
+    frames = @session.evaluate_script("(() => { window.__watching = false; return window.__frames })()")
+    waiting = frames.drop_while { |busy, _line| !busy }.take_while { |_busy, line| line.empty? }
+    raise "no frame read the root busy with its line empty: #{frames.size} frames" if waiting.empty?
+
+    early = waiting.count { |busy, _line| !busy }
+    raise "#{early} of #{waiting.size} frames read the root as no longer busy before its line was written" unless
+      early.zero?
   end
 
   # A move answered with nothing to draw, once the move has returned: the

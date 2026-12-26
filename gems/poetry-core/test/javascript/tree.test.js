@@ -1600,6 +1600,11 @@ describe("poetry--core--tree moving rows", () => {
     return async () => {
       // An action that threw would pass every check that nothing happened.
       expect(errors).toEqual([])
+      // The moves are kept beside the controllers: one a test answered
+      // and never drew is settled here, or the next test's tree, with the
+      // same ids, would arrive as its answer.
+      document.dispatchEvent(new Event("turbo:render"))
+      await new Promise((resolve) => setTimeout(resolve, 40))
       document.removeEventListener("submit", turbo)
       document.body.innerHTML = ""
       await nextFrame()

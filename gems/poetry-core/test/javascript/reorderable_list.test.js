@@ -141,6 +141,11 @@ describe("poetry--core--reorderable-list", () => {
   })
 
   afterEach(async () => {
+    // The moves are kept beside the controllers: one a test answered and
+    // never drew is settled here, or the next test's list, with the same
+    // ids, would arrive as its answer.
+    document.dispatchEvent(new Event("turbo:render"))
+    await wait(40)
     document.removeEventListener("submit", turbo)
     await unmount()
     window.matchMedia = keep

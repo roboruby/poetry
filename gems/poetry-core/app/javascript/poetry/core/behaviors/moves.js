@@ -17,6 +17,13 @@
 // Once the server's order is on the page the move is announced from the
 // rows the server rendered.
 //
+// The root is busy until the move is settled, whatever drew the answer.
+// A morph puts the server's attributes back, and the server renders no
+// busy mark, so the morph is told to leave the root's; a root that
+// arrives as the answer wears the mark until it has settled. Nothing
+// then reads a root that is no longer busy and does not yet say what
+// became of the move.
+//
 // The controller keeps what only it knows and hands it in: which element
 // is a row, what a row is called, the row a key names, and whether the
 // rows on the page show a move.
@@ -25,6 +32,8 @@ import { useListen } from "@poetry/controllers/behaviors/listen"
 import { scopeOf } from "@poetry/controllers/helpers/scope"
 
 const MOVE = "[data-move]"
+// The root's two busy marks.
+const BUSY = ["aria-busy", "data-busy"]
 const STREAM = "text/vnd.turbo-stream.html"
 
 // How long a move waits for the server's order before the root stops
@@ -42,7 +51,7 @@ const pending = new Map()
  * listeners and the busy timer go with `teardown(controller)`). On
  * connect it settles the moves already answered when this root arrived:
  * a root that is the answer (a stream replaced it, a refresh replaced
- * the page).
+ * the page), busy until it has.
  *
  * @param {Object} controller - the Stimulus controller instance; its
  *   element is the root that turns busy
@@ -91,9 +100,22 @@ export function useMoves(controller, options) {
 
   const busy = () => element.hasAttribute("data-busy")
 
+  const busyMark = () => {
+    element.setAttribute("aria-busy", "true")
+    element.setAttribute("data-busy", "")
+  }
+
   const busyOff = () => {
     element.removeAttribute("aria-busy")
     element.removeAttribute("data-busy")
+  }
+
+  // Whether this root answers for a move: it holds the moved row, or,
+  // the row gone from the page, it is the root the move was sent from.
+  const answersFor = (id, move) => {
+    const row = document.getElementById(id)
+
+    return row ? owns(row) : move.list === element.id
   }
 
   // One of the messages with its {label} and {other} filled in, and the
@@ -167,16 +189,14 @@ export function useMoves(controller, options) {
           if (Date.now() - move.at > SETTLE_WAIT) pending.delete(id)
           continue
         }
-        const row = document.getElementById(id)
-        if (row ? owns(row) : move.list === element.id) settle(id, move, row)
+        if (answersFor(id, move)) settle(id, move, document.getElementById(id))
       }
     })
   }
 
   // Marks the root busy, and stops waiting after SETTLE_WAIT if no answer comes.
   const busyOn = () => {
-    element.setAttribute("aria-busy", "true")
-    element.setAttribute("data-busy", "")
+    busyMark()
     clearTimeout(settleTimer)
     settleTimer = setTimeout(() => {
       for (const [id, move] of pending) if (move.list === element.id) settle(id, move, document.getElementById(id))
@@ -205,6 +225,14 @@ export function useMoves(controller, options) {
       // An answer that cannot be read holds no stream.
     }
     if (!/<turbo-stream\s/.test(body)) refresh()
+  }
+
+  // A morph asks before it takes an attribute the server did not render.
+  // While a move of this root waits to be settled its busy marks are not
+  // the morph's to take.
+  const keepBusy = (event) => {
+    if (event.target !== element || !BUSY.includes(event.detail?.attributeName)) return
+    if ([...pending.values()].some((move) => move.list === element.id)) event.preventDefault()
   }
 
   // Settles once a stream is drawn: Turbo lets a listener wrap the
@@ -300,10 +328,13 @@ export function useMoves(controller, options) {
   useListen(controller, document, "turbo:render", () => settleOwned())
   useListen(controller, document, "turbo:morph", () => settleOwned())
   useListen(controller, document, "turbo:before-stream-render", (event) => afterStream(event))
+  useListen(controller, element, "turbo:before-morph-attribute", (event) => keepBusy(event))
   scopeOf(controller).defer(() => clearTimeout(settleTimer))
 
-  // Only the moves already answered when this root arrived.
+  // Only the moves already answered when this root arrived, and the
+  // root is busy until they are settled.
   const arrived = [...pending].filter(([, move]) => move.answered).map(([id]) => id)
+  if (arrived.some((id) => answersFor(id, pending.get(id)))) busyMark()
   if (arrived.length) settleOwned(new Set(arrived))
 
   return {
