@@ -120,6 +120,9 @@ class PoetryTesterProofs
                              "header's mixed state",
     data_table_follows_sort_and_filter: "data table reads the sorted column, follows a heading's link and " \
                                         "submits the filter",
+    tables_handles_say_the_width_drawn: "table handles say the width their column is drawn at: all of them when " \
+                                        "the window narrows, the ones not used once one is, and the last " \
+                                        "column's when the window widens again",
     reorderable_list_moves_by_button_and_keyboard: "reorderable list moves a row by button and by keyboard, " \
                                                    "keeps focus, and the order on the page is the server's",
     reorderable_list_drags_and_refuses: "reorderable list drags a row by its grip, and puts back a move the " \
@@ -1955,6 +1958,45 @@ class PoetryTesterProofs
     raise "a column with no sort link was sorted" unless unknown
   end
 
+  # The widths a resizable table's handles say, while the window changes
+  # under them. A screen reader reads a handle's aria-valuenow whenever
+  # its reader comes to it, with focus on it or not. The widths were
+  # written when the page loaded, and for a handle as it was used: a
+  # window that narrowed left every handle saying the wide page's widths,
+  # the first use of one handle left the others saying them still, and
+  # the last column, which takes the room the others leave, said a width
+  # it was no longer drawn at. Here the window narrows, a handle takes a
+  # key and the window widens again. Each time the proof first sees the
+  # columns move, and then every handle says the width its column is
+  # drawn at. It proves the controller, not a tester's moves, so its test
+  # sits outside test/browser/testers, as the menus' do.
+  def tables_handles_say_the_width_drawn
+    %w[table/resizable data_table/resizable_columns].each do |page|
+      visit("/previews/poetry/ui/#{page}")
+      loaded = handles_say_the_width_drawn("#{page} as loaded")
+
+      @session.current_window.resize_to(560, POETRY_BROWSER_VIEWPORT.last)
+      raise "#{page}: the columns did not narrow with the window" unless wait_for { head_widths.first < loaded.first }
+
+      narrowed = handles_say_the_width_drawn("#{page} once the window narrowed")
+
+      @session.execute_script("document.querySelector(\"[data-slot='table-resizer']\").focus()")
+      type(:right)
+      raise "#{page}: Right did not widen the first column by 10 pixels" unless
+        wait_for { head_widths.first == narrowed.first + 10 }
+
+      sized = handles_say_the_width_drawn("#{page} once the first handle took a key")
+
+      @session.current_window.resize_to(*POETRY_BROWSER_VIEWPORT)
+      raise "#{page}: the last column did not take the room of the wider window" unless
+        wait_for { head_widths.last > sized.last }
+
+      handles_say_the_width_drawn("#{page} once the window widened again")
+    end
+  ensure
+    @session.current_window.resize_to(*POETRY_BROWSER_VIEWPORT)
+  end
+
   # The registration guard finds nothing missing on a healthy page.
   def registration_guard_passes
     visit("/previews/poetry/ui/dialog/default")
@@ -2235,6 +2277,42 @@ class PoetryTesterProofs
                const rtl = getComputedStyle(row).direction === "rtl"
                return [parseFloat(rtl ? line.right : line.left), parseFloat(rtl ? line.left : line.right)] })()
     JS
+  end
+
+  # The width each head cell of the page's table is drawn at, in whole pixels.
+  def head_widths
+    @session.evaluate_script(
+      "[...document.querySelectorAll('thead th')].map((cell) => Math.round(cell.getBoundingClientRect().width))"
+    )
+  end
+
+  # Each handle of the page's table: its column's heading, the width the
+  # column is drawn at, and what the handle says of it in a number and in
+  # words.
+  def handle_widths
+    @session.evaluate_script(<<~JS)
+      [...document.querySelectorAll("[data-slot='table-resizer']")].map((handle) => {
+        const cell = handle.closest("th");
+        return [cell.textContent.trim(), Math.round(cell.getBoundingClientRect().width),
+                handle.getAttribute("aria-valuenow"), handle.getAttribute("aria-valuetext")];
+      })
+    JS
+  end
+
+  # Waits for every handle to say the width its column is drawn at, and
+  # names the ones that never do. Answers the head cells' widths.
+  def handles_say_the_width_drawn(at)
+    wrong = []
+    said = wait_for do
+      wrong = handle_widths.reject { |_, drawn, now, words| now == drawn.to_s && words == "#{drawn} pixels" }
+      wrong.empty?
+    end
+    raise "#{at}: the page has no handle" if handle_widths.empty?
+    unless said
+      raise "#{at}: " + wrong.map { |name, drawn, now, _| "#{name} is drawn #{drawn} wide and says #{now}" }.join(", ")
+    end
+
+    head_widths
   end
 
   # Counts, from here on, the visits Turbo makes on this page: a refresh is one.

@@ -1,5 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
+import { useMeasure } from "@poetry/controllers/behaviors/measure"
 import { directionOf } from "@poetry/controllers/helpers/direction"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 const EVENT_PREFIX = "poetry:table"
 
@@ -37,6 +39,13 @@ const DEFAULT_MAX = 800 // the widest, when it names no ceiling
  *   wears data-resizing. A column the page drew outside its bounds is
  *   not pulled in until a person moves it: it can come in, never go
  *   further out.
+ * - The width a handle says is the width its column is drawn at, used
+ *   or not. Each header cell that holds a handle is watched for its
+ *   size, so a window that narrows, a column beside it that a person
+ *   sizes, and the room the last column is left all reach the handle
+ *   in the frame that draws them. Nothing is measured between two such
+ *   frames, and a screen reader that reads a handle without giving it
+ *   focus hears the same width as one that does.
  * - Each change sends poetry:table:resize from the header cell, with the
  *   column's name (the handle's data-column), its width, and the widths
  *   of every named column, for a host that keeps them.
@@ -58,10 +67,19 @@ export default class TableResizeController extends Controller {
 
   #drag = null
   #refreshing = false
+  #watching = []
 
-  /** Writes each handle's column width onto it, as the page drew it. */
+  /**
+   * Has each handle say its column's width as the page draws it: now,
+   * and each time the page draws the column at another width.
+   */
   connect() {
-    this.#reflectAll()
+    this.#watch()
+  }
+
+  /** Stops watching the columns. */
+  disconnect() {
+    teardown(this)
   }
 
   /**
@@ -179,8 +197,10 @@ export default class TableResizeController extends Controller {
   /**
    * The root's turbo:morph-element action: once the morph has finished,
    * each handle says its column's width again (the morph put the
-   * server's words back). A morph answers for each element it keeps, so
-   * the burst is answered once.
+   * server's words back), and the header cells are watched afresh (the
+   * morph may have put another cell in a column's place, or added a
+   * column). A morph answers for each element it keeps, so the burst is
+   * answered once.
    */
   refresh() {
     if (this.#refreshing) return
@@ -188,7 +208,7 @@ export default class TableResizeController extends Controller {
     this.#refreshing = true
     queueMicrotask(() => {
       this.#refreshing = false
-      this.#reflectAll()
+      this.#watch()
     })
   }
 
@@ -196,7 +216,11 @@ export default class TableResizeController extends Controller {
    * Sets a handle's column to a width, within its bounds unless told
    * otherwise, grows or shrinks the table by the difference, and tells
    * the host. A width the column already has changes nothing and sends
-   * nothing.
+   * nothing. A cell is drawn at the width written on it, so its handle
+   * says the new width at once. The last column has none written: it is
+   * drawn at what the table leaves it, and the table is never narrower
+   * than its container, so its handle hears the width from the watch on
+   * its cell.
    *
    * @param {Element} handle
    * @param {number} wanted - the width asked for, in pixels
@@ -209,9 +233,11 @@ export default class TableResizeController extends Controller {
 
     if (width === current) return
 
-    if (cell !== this.#cellsOf(handle).at(-1)) cell.style.width = `${width}px`
+    if (cell !== this.#cellsOf(handle).at(-1)) {
+      cell.style.width = `${width}px`
+      this.#say(handle, width)
+    }
     this.element.style.width = `${parseFloat(this.element.style.width) + width - current}px`
-    this.#reflect(handle)
     this.dispatch("resize", {
       prefix: EVENT_PREFIX,
       target: cell,
@@ -318,21 +344,33 @@ export default class TableResizeController extends Controller {
   }
 
   /**
-   * Writes a handle's column width onto it: the number, and the words a
-   * screen reader says for it.
+   * Writes a column's width onto its handle: the number, in whole
+   * pixels, and the words a screen reader says for it.
    *
    * @param {Element} handle
+   * @param {number} pixels - the column's width
    */
-  #reflect(handle) {
-    const width = String(Math.round(this.#widthOf(handle)))
+  #say(handle, pixels) {
+    const width = String(Math.round(pixels))
 
     handle.setAttribute("aria-valuenow", width)
     handle.setAttribute("aria-valuetext", this.textValue.replace("%{width}", width))
   }
 
-  /** Writes every handle's column width onto it. */
-  #reflectAll() {
-    for (const handle of this.#handles()) this.#reflect(handle)
+  /**
+   * Watches the header cell of every handle: the handle says the width
+   * its cell is drawn at now, and again each time the page draws the
+   * cell at another width. A watch that was running stops first, so a
+   * cell a morph took away is let go.
+   */
+  #watch() {
+    for (const stop of this.#watching) stop()
+
+    this.#watching = this.#handles().map((handle) => {
+      const cell = this.#cellOf(handle)
+
+      return useMeasure(this, cell, () => this.#say(handle, cell.getBoundingClientRect().width))
+    })
   }
 
   /**

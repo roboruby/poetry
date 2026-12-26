@@ -10734,7 +10734,7 @@
       "path": "poetry--core--table-resize",
       "type": "controller",
       "superclass": null,
-      "docstring": "Columns a person sizes, on the Table. A header cell holds a handle at\nits end edge: a focusable separator. Dragging it, or pressing the arrow\nkeys on it, widens or narrows its column, and the table grows or\nshrinks with it, scrolling sideways in its container once it is wider\nthan the container. The next column never gives up its width.\n\n- Until a handle is first used, the table is laid out as the server\n  rendered it. The first press or key reads every column's drawn width\n  and writes it down: each header cell but the last gets its width, the\n  table gets their sum, and the table's layout is fixed from then on.\n  The last column is whatever the table's width leaves it, so while the\n  table is narrower than its container (it keeps a minimum width of the\n  container's), the last column takes the slack and no gap opens.\n- Widths are written through the style object, never as a style\n  attribute's text, which a Content Security Policy refuses.\n- The arrow keys move the edge 10 pixels (Left and Right swap where\n  text runs right to left), Home and End go to the column's narrowest\n  and widest, and Enter or a double click puts back the width the\n  server's layout gives the column. A pointer that cannot drag has the\n  keys.\n- A handle names its bounds in data-min-size and data-max-size (48 and\n  800 pixels when it names none), and says its column's width in\n  aria-valuenow and, in words, in aria-valuetext. While it is held it\n  wears data-resizing. A column the page drew outside its bounds is\n  not pulled in until a person moves it: it can come in, never go\n  further out.\n- Each change sends poetry:table:resize from the header cell, with the\n  column's name (the handle's data-column), its width, and the widths\n  of every named column, for a host that keeps them.\n- A Turbo morph would take the widths away with the style attributes\n  the server never rendered. The keep action, wired on the root, has\n  the morph leave those attributes alone once the table is sized, and\n  the refresh action writes each handle's width again afterwards.\n\n**Values**:\n- `text` (String, default: \"%{width} pixels\"): What a handle says of its column's width, with %{width} replaced by the width in pixels.\n\n**Events**: `poetry:table:resize`",
+      "docstring": "Columns a person sizes, on the Table. A header cell holds a handle at\nits end edge: a focusable separator. Dragging it, or pressing the arrow\nkeys on it, widens or narrows its column, and the table grows or\nshrinks with it, scrolling sideways in its container once it is wider\nthan the container. The next column never gives up its width.\n\n- Until a handle is first used, the table is laid out as the server\n  rendered it. The first press or key reads every column's drawn width\n  and writes it down: each header cell but the last gets its width, the\n  table gets their sum, and the table's layout is fixed from then on.\n  The last column is whatever the table's width leaves it, so while the\n  table is narrower than its container (it keeps a minimum width of the\n  container's), the last column takes the slack and no gap opens.\n- Widths are written through the style object, never as a style\n  attribute's text, which a Content Security Policy refuses.\n- The arrow keys move the edge 10 pixels (Left and Right swap where\n  text runs right to left), Home and End go to the column's narrowest\n  and widest, and Enter or a double click puts back the width the\n  server's layout gives the column. A pointer that cannot drag has the\n  keys.\n- A handle names its bounds in data-min-size and data-max-size (48 and\n  800 pixels when it names none), and says its column's width in\n  aria-valuenow and, in words, in aria-valuetext. While it is held it\n  wears data-resizing. A column the page drew outside its bounds is\n  not pulled in until a person moves it: it can come in, never go\n  further out.\n- The width a handle says is the width its column is drawn at, used\n  or not. Each header cell that holds a handle is watched for its\n  size, so a window that narrows, a column beside it that a person\n  sizes, and the room the last column is left all reach the handle\n  in the frame that draws them. Nothing is measured between two such\n  frames, and a screen reader that reads a handle without giving it\n  focus hears the same width as one that does.\n- Each change sends poetry:table:resize from the header cell, with the\n  column's name (the handle's data-column), its width, and the widths\n  of every named column, for a host that keeps them.\n- A Turbo morph would take the widths away with the style attributes\n  the server never rendered. The keep action, wired on the root, has\n  the morph leave those attributes alone once the table is sized, and\n  the refresh action writes each handle's width again afterwards.\n\n**Values**:\n- `text` (String, default: \"%{width} pixels\"): What a handle says of its column's width, with %{width} replaced by the width in pixels.\n\n**Events**: `poetry:table:resize`",
       "examples": [],
       "file": "app/javascript/poetry/core/table_resize_controller.js",
       "methods": [
@@ -10743,12 +10743,24 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Writes each handle's column width onto it, as the page drew it.",
+          "docstring": "Has each handle say its column's width as the page draws it: now,\nand each time the page draws the column at another width.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_resize_controller.js",
-          "line": 63
+          "line": 76
+        },
+        {
+          "name": "disconnect",
+          "scope": "instance",
+          "group": null,
+          "signature": "disconnect()",
+          "docstring": "Stops watching the columns.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/table_resize_controller.js",
+          "line": 81
         },
         {
           "name": "dragStart",
@@ -10768,7 +10780,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_resize_controller.js",
-          "line": 73
+          "line": 91
         },
         {
           "name": "dragMove",
@@ -10788,7 +10800,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_resize_controller.js",
-          "line": 95
+          "line": 113
         },
         {
           "name": "dragEnd",
@@ -10808,7 +10820,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_resize_controller.js",
-          "line": 109
+          "line": 127
         },
         {
           "name": "keydown",
@@ -10828,7 +10840,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_resize_controller.js",
-          "line": 127
+          "line": 145
         },
         {
           "name": "reset",
@@ -10848,7 +10860,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_resize_controller.js",
-          "line": 155
+          "line": 173
         },
         {
           "name": "keep",
@@ -10868,19 +10880,19 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_resize_controller.js",
-          "line": 171
+          "line": 189
         },
         {
           "name": "refresh",
           "scope": "instance",
           "group": null,
           "signature": "refresh()",
-          "docstring": "The root's turbo:morph-element action: once the morph has finished,\neach handle says its column's width again (the morph put the\nserver's words back). A morph answers for each element it keeps, so\nthe burst is answered once.",
+          "docstring": "The root's turbo:morph-element action: once the morph has finished,\neach handle says its column's width again (the morph put the\nserver's words back), and the header cells are watched afresh (the\nmorph may have put another cell in a column's place, or added a\ncolumn). A morph answers for each element it keeps, so the burst is\nanswered once.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_resize_controller.js",
-          "line": 185
+          "line": 205
         }
       ],
       "constants": []

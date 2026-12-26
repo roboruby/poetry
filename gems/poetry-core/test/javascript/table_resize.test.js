@@ -10,8 +10,9 @@ import { registerPoetryControllers } from "@poetry/controllers"
 // would give it; that the widths drawn are the widths written is proven
 // in Chrome. Held here: when the widths are first written down, the
 // arithmetic of a change (one column, the table, the last column), the
-// bounds, the keys both ways round, what the host is told, and what a
-// morph may and may not take back.
+// bounds, the keys both ways round, what the host is told, what a morph
+// may and may not take back, and that a handle says the width its column
+// is drawn at each time the page draws it at another.
 
 const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -45,26 +46,67 @@ const table = (id, heads, { text = null, body = "" } = {}) => `
 // name (120 to 300 pixels), kind (no bounds of its own) and size, the last.
 const COLUMNS = [head("name", { min: 120, max: 300 }), head("kind"), head("size")]
 
-// The widths the server's layout gives each column.
-const NATURAL = { name: 200, kind: 150, size: 100, pick: 40, extra: 80, inner: 60 }
+// The widths the server's layout gives each column, and the widths a
+// test finds them at: it may draw a column another way.
+const SERVED = Object.freeze({ name: 200, kind: 150, size: 100, pick: 40, extra: 80, inner: 60 })
+const NATURAL = { ...SERVED }
 
-// What a column of the first table with no width written measures once
-// the table's layout is fixed: a share of what is left, and no longer the
-// width its content asked for.
-const SHARE = { name: 111, kind: 111, size: 111 }
+// The width of the table's container. A table is never drawn narrower
+// than it; at 0 the table is as wide as the width written on it.
+let room = 0
 
 // A cell measures as the width written on it. With none written it
-// measures as the server laid it out, or, under a fixed layout, as its
-// share.
-function layOut() {
-  for (const cell of document.querySelectorAll("th, td")) {
-    cell.getBoundingClientRect = () => {
-      const fixed = cell.closest("table").style.tableLayout === "fixed"
+// measures as the server laid it out. Under a fixed layout the last cell
+// of a row measures as what the table leaves it once the other cells
+// have their widths: the table's own width, or its container's when that
+// is wider.
+function measure(cell) {
+  const table = cell.closest("table")
+  const cells = Array.from(cell.parentElement.cells)
 
-      return { width: parseFloat(cell.style.width) || (fixed && SHARE[cell.id]) || NATURAL[cell.id] || 0 }
+  if (parseFloat(cell.style.width)) return parseFloat(cell.style.width)
+  if (table.style.tableLayout !== "fixed" || cell !== cells.at(-1)) return NATURAL[cell.id] || 0
+
+  return Math.max(parseFloat(table.style.width), room) - cells.slice(0, -1).reduce((sum, other) => sum + measure(other), 0)
+}
+
+function layOut() {
+  for (const cell of document.querySelectorAll("th, td")) cell.getBoundingClientRect = () => ({ width: measure(cell) })
+}
+
+// jsdom has no ResizeObserver. This one reports as a browser does when
+// it draws a frame: each cell it watches that measures another width
+// than the one it last reported for it.
+class Sizes {
+  static live = []
+
+  constructor(report) {
+    this.report = report
+    this.seen = new Map()
+    Sizes.live.push(this)
+  }
+
+  observe(element) { this.seen.set(element, null) }
+
+  disconnect() { this.seen.clear() }
+}
+
+// The page draws a frame.
+function draw() {
+  for (const sizes of Sizes.live) {
+    for (const [element, last] of sizes.seen) {
+      const width = element.getBoundingClientRect().width
+
+      if (width === last) continue
+
+      sizes.seen.set(element, width)
+      sizes.report([{ target: element, contentRect: { width, height: 0 } }])
     }
   }
 }
+
+// The cells being watched, by id, in the order they were first watched.
+const watched = () => Sizes.live.flatMap((sizes) => Array.from(sizes.seen.keys())).map((element) => element.id)
 
 const pointer = (type, id, { x = 0, pointerId = 1, button = 0, pointerType = "touch" } = {}) => {
   const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, button })
@@ -103,6 +145,8 @@ describe("poetry--core--table-resize", () => {
   beforeEach(async () => {
     document.body.innerHTML = `<div id="host"></div>`
     captured = []
+    Sizes.live = []
+    globalThis.ResizeObserver = Sizes
     Element.prototype.setPointerCapture = function (pointerId) { captured.push([this.id, pointerId]) }
     application = Application.start()
     registerPoetryControllers(application)
@@ -114,7 +158,9 @@ describe("poetry--core--table-resize", () => {
       await nextFrame()
       application.stop()
       delete Element.prototype.setPointerCapture
-      Object.assign(NATURAL, { name: 200, kind: 150, size: 100 }) // a test may have drawn a column another way
+      delete globalThis.ResizeObserver
+      room = 0
+      Object.assign(NATURAL, SERVED)
     }
   })
 
@@ -162,6 +208,154 @@ describe("poetry--core--table-resize", () => {
     })
   })
 
+  describe("what a handle says, each time the page draws its column at another width", () => {
+    it("follows the column as the window narrows, on a table no one has sized", async () => {
+      await mount()
+      draw()
+
+      Object.assign(NATURAL, { name: 90, kind: 80, size: 70 })
+      draw()
+
+      expect(says("name")).toEqual(["90", "90 pixels"])
+      expect(says("kind")).toEqual(["80", "80 pixels"])
+      expect(says("size")).toEqual(["70", "70 pixels"])
+      expect(written()).toEqual(["", "", "", ""])
+    })
+
+    it("is the width drawn for a handle no one used, once another has been", async () => {
+      await mount()
+      Object.assign(NATURAL, { name: 90, kind: 80, size: 70 })
+      draw()
+
+      key("name", "ArrowRight")
+      draw()
+
+      expect(written()).toEqual(["100px", "80px", "", "250px"])
+      expect(says("name")).toEqual(["100", "100 pixels"])
+      expect(says("kind")).toEqual(["80", "80 pixels"])
+      expect(says("size")).toEqual(["70", "70 pixels"])
+    })
+
+    it("is what the container leaves the last column, when a column beside it is narrowed", async () => {
+      room = 450 // the table fills its container
+      await mount()
+
+      drag("name", -40)
+      draw()
+
+      expect(written()).toEqual(["160px", "150px", "", "410px"])
+      expect(says("name")).toEqual(["160", "160 pixels"])
+      expect(says("size")).toEqual(["140", "140 pixels"])
+    })
+
+    it("follows the last column as the window widens and narrows, on a table that has been sized", async () => {
+      await mount()
+      key("name", "ArrowRight")
+      draw()
+
+      expect(says("size")).toEqual(["100", "100 pixels"])
+
+      room = 900
+      draw()
+
+      expect(says("size")).toEqual(["540", "540 pixels"])
+      expect(says("name")).toEqual(["210", "210 pixels"])
+      expect(written()).toEqual(["210px", "150px", "", "460px"])
+
+      room = 300
+      draw()
+
+      expect(says("size")).toEqual(["100", "100 pixels"])
+    })
+
+    it("of the last column stays the width drawn when a key changes nothing a person sees, and End still takes it to its widest", async () => {
+      await mount()
+      pointer("pointerdown", "name", { x: 500 })
+      pointer("pointerup", "name", { x: 500 })
+      room = 600 // wider than the table: the last column is drawn 250 wide, 150 past what the table's own width leaves it
+      draw()
+
+      expect(says("size")).toEqual(["250", "250 pixels"])
+
+      key("size", "ArrowRight")
+      draw()
+
+      expect(written()).toEqual(["200px", "150px", "", "460px"])
+      expect(says("size")).toEqual(["250", "250 pixels"])
+
+      key("size", "End")
+      draw()
+
+      expect(written()).toEqual(["200px", "150px", "", "1150px"])
+      expect(says("size")).toEqual(["800", "800 pixels"])
+    })
+
+    it("leaves a column with no handle unwatched", async () => {
+      await mount([head("pick", { handle: false }), head("name"), head("size")])
+
+      expect(watched()).toEqual(["name", "size"])
+    })
+
+    it("after a morph, watches the cell it put in a column's place and a column it added, and lets go of the cell it took away", async () => {
+      await mount()
+      drag("name", 40)
+
+      const before = el("kind")
+
+      before.outerHTML = head("kind")
+      el("kind").insertAdjacentHTML("afterend", head("extra"))
+      layOut()
+      el("files").dispatchEvent(new CustomEvent("turbo:morph-element", { bubbles: true }))
+      await nextFrame()
+
+      expect(watched()).toEqual(["name", "kind", "extra", "size"])
+      expect(Sizes.live.some((sizes) => sizes.seen.has(before))).toBe(false)
+
+      Object.assign(NATURAL, { kind: 140, extra: 95 })
+      draw()
+
+      expect(says("kind")).toEqual(["140", "140 pixels"])
+      expect(says("extra")).toEqual(["95", "95 pixels"])
+      expect(says("size")).toEqual(["15", "15 pixels"]) // 490 less 240, 140 and 95
+    })
+
+    it("is watched while the table is on the page: nothing is once it is taken off, and all is again once it is put back", async () => {
+      await mount()
+
+      const files = el("files")
+
+      expect(watched()).toEqual(["name", "kind", "size"])
+
+      files.remove()
+      await nextFrame()
+
+      expect(watched()).toEqual([])
+
+      el("wrapper").append(files)
+      await nextFrame()
+
+      expect(watched()).toEqual(["name", "kind", "size"])
+
+      NATURAL.kind = 120
+      draw()
+
+      expect(says("kind")).toEqual(["120", "120 pixels"])
+      expect(raised).toEqual([])
+    })
+
+    it("where a browser reports no sizes, is the width drawn when the page loaded, and the width a key or a drag wrote", async () => {
+      delete globalThis.ResizeObserver
+      await mount()
+
+      expect(says("size")).toEqual(["100", "100 pixels"])
+
+      key("name", "ArrowRight")
+
+      expect(says("name")).toEqual(["210", "210 pixels"])
+      expect(raised).toEqual([])
+    })
+  })
+
   describe("the first press", () => {
     it("writes the drawn widths down: every cell but the last, the table as their sum, and a fixed layout", async () => {
       await mount()
@@ -198,19 +392,24 @@ describe("poetry--core--table-resize", () => {
       expect(written()).toEqual(["240px", "150px", "", "490px"])
     })
 
-    it("reads a width it has written from where it wrote it: the page is not measured again", async () => {
+    it("reads a width it has written from where it wrote it: a key or a drag measures nothing", async () => {
       await mount()
       pointer("pointerdown", "name", { x: 500 })
       pointer("pointerup", "name", { x: 500 })
+
+      const events = heard()
 
       for (const id of ["name", "kind", "size"]) {
         el(id).getBoundingClientRect = () => { throw new Error(`${id} was measured`) }
       }
       key("name", "ArrowRight")
       key("size", "ArrowRight")
+      drag("kind", 5)
 
-      expect(written()).toEqual(["210px", "150px", "", "470px"])
-      expect(says("size")).toEqual(["110", "110 pixels"])
+      expect(written()).toEqual(["210px", "155px", "", "475px"])
+      expect(says("name")).toEqual(["210", "210 pixels"])
+      expect(says("kind")).toEqual(["155", "155 pixels"])
+      expect(events.map(([id, detail]) => [id, detail.width])).toEqual([["name", 210], ["size", 110], ["kind", 155]])
       expect(raised).toEqual([])
     })
 
@@ -297,10 +496,14 @@ describe("poetry--core--table-resize", () => {
       drag("size", 30)
 
       expect(written()).toEqual(["200px", "150px", "", "480px"])
-      expect(says("size")).toEqual(["130", "130 pixels"])
       expect(events).toEqual([["size", { column: "size", width: 130, widths: { name: 200, kind: 150, size: 130 } }]])
 
+      draw()
+
+      expect(says("size")).toEqual(["130", "130 pixels"])
+
       drag("size", -500) // down to its floor
+      draw()
 
       expect(written()).toEqual(["200px", "150px", "", "398px"])
       expect(says("size")).toEqual(["48", "48 pixels"])
@@ -497,6 +700,7 @@ describe("poetry--core--table-resize", () => {
 
       key("kind", "Home")
       key("size", "End")
+      draw()
 
       expect(written()).toEqual(["300px", "48px", "", "1148px"])
       expect(says("size")).toEqual(["800", "800 pixels"])
@@ -569,8 +773,12 @@ describe("poetry--core--table-resize", () => {
     it("puts the last column back through the table's width", async () => {
       await mount()
       drag("size", 80)
+      draw()
+
+      expect(says("size")).toEqual(["180", "180 pixels"])
 
       key("size", "Enter")
+      draw()
 
       expect(written()).toEqual(["200px", "150px", "", "450px"])
       expect(says("size")).toEqual(["100", "100 pixels"])
