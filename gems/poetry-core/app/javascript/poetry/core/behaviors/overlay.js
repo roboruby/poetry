@@ -7,6 +7,7 @@
 // layers go on, what happens on open, what to settle before a hide, how
 // the open event reads. Rendered markup and sequencing are what the six
 // controllers did by hand; this is the skeleton, not the product.
+import { useTimeout } from "@poetry/controllers/behaviors/interval"
 import { useLayers } from "@poetry/controllers/behaviors/layers"
 import { useListen } from "@poetry/controllers/behaviors/listen"
 import { usePortal } from "@poetry/controllers/behaviors/portal"
@@ -67,6 +68,9 @@ const UNMOUNT_AUTO_FOCUS_EVENT = "poetry--core--focus-scope:unmount-auto-focus"
  *   press on it is that level's toggle, not an outside press
  * @param {(event: Event) => void} [options.onDismiss] - sees every
  *   dismiss event on the content before the machine acts
+ * @param {boolean} [options.returnLostFocus=false] - after a press
+ *   outside closed the popup, follow the press to its end and give
+ *   focus found on nothing, or still in the closed popup, to the trigger
  * @param {(target: Element, escaped: boolean) => void} [options.onDismissElsewhere]
  *   - a dismiss from a node inside the content that is not the content
  * @returns {Object} the machine: connect, show, hide, isOpen, portalPinned
@@ -198,6 +202,48 @@ export function useOverlay(controller, options) {
     if (owner.contains(origin) || (root && options.insideAlso?.(origin))) event.preventDefault()
   }
 
+  // Focus on nothing, or still in the popup that closed, goes to the
+  // trigger. A popup the same press opened again (a second right-click
+  // on a context menu's surface) keeps the focus it took.
+  const returnLostFocus = () => {
+    if (isOpen()) return
+
+    const active = document.activeElement
+
+    if (active && active !== document.body && !content()?.contains(active)) return
+
+    trigger()?.focus({ preventScroll: true })
+  }
+
+  // A press outside closes the popup and then lands on the page: on a
+  // control, which takes focus and keeps it, or on nothing focusable,
+  // where the browser leaves focus on the page body. So it takes focus
+  // from the trigger a moment after a modal popup's close returned it
+  // there (under the scrim every press lands on nothing), and a popup
+  // that is not modal, whose close returns nothing, drops the focus it
+  // held as it hides. The press is followed to its end, and focus then
+  // found on nothing is given to the trigger: after the release and
+  // never before, since focus moved while the button is down ends a
+  // selection the press began. A finger's press moves focus only once it
+  // has lifted, just ahead of its click, so the click is waited for too.
+  // A new press ends the watch.
+  const followOutsidePress = () => {
+    const settle = () => useTimeout(controller, returnLostFocus, 0)
+    const stop = () => {
+      for (const unlisten of watch) unlisten()
+    }
+    const last = () => {
+      stop()
+      settle()
+    }
+    const watch = [
+      useListen(controller, window, "pointerup", settle, { capture: true }),
+      useListen(controller, window, "pointercancel", last, { capture: true }),
+      useListen(controller, window, "click", last, { capture: true }),
+      useListen(controller, window, "pointerdown", stop, { capture: true })
+    ]
+  }
+
   const onDismiss = (event) => {
     const target = event.target instanceof Element ? event.target : null
 
@@ -205,10 +251,16 @@ export function useOverlay(controller, options) {
 
     options.onDismiss?.(event)
 
-    const escaped = event.detail?.originalEvent?.type === "keydown"
+    const cause = event.detail?.originalEvent?.type
+    const escaped = cause === "keydown"
 
-    if (target === content()) hide(escaped ? "escape-key" : "outside-press")
-    else options.onDismissElsewhere?.(target, escaped)
+    if (target !== content()) {
+      options.onDismissElsewhere?.(target, escaped)
+      return
+    }
+
+    if (options.returnLostFocus && cause === "pointerdown") followOutsidePress()
+    hide(escaped ? "escape-key" : "outside-press")
   }
 
   const onMountAutoFocus = (event) => {

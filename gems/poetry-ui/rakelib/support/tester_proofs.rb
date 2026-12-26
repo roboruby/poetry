@@ -16,6 +16,9 @@ class PoetryTesterProofs
     select_keyboard_sequence: "select drives the keyboard sequence",
     select_holds_several: "select on multiple adds options by pointer and by keyboard, stays open, lets one go " \
                           "and leaves alone an option already as asked",
+    selects_keep_focus_after_a_press_outside: "select closed by a press outside leaves focus on its trigger, " \
+                                              "under a modal one whatever the press was aimed at, and on the " \
+                                              "control pressed beside one that is not modal",
     menu_sequence: "menu opens, activates by pointer and by keyboard, and closes",
     menus_with_no_row_to_focus: "menu whose rows are all disabled takes focus itself from the keyboard, as a " \
                                 "submenu whose rows are does, and the keys that close each still do",
@@ -233,6 +236,68 @@ class PoetryTesterProofs
       said == "the select takes one value and lets none go - select another option in its place"
     raise "it opened to say so" if one.open?
     raise "value #{one.value.inspect}" unless one.value == "banana"
+  end
+
+  # Where focus is once a press outside has closed a select. A select is
+  # modal unless told otherwise: the page takes no press under it, so every
+  # press outside lands on nothing and focus stays with the trigger, as it
+  # does after Escape, and the control aimed at is not pressed. One that is
+  # not modal lets the press through: a control takes focus and keeps it,
+  # and a press on nothing leaves focus on the trigger. Left to the
+  # browser, each press on nothing ended with focus on the page body. No
+  # preview renders a select that is not modal, so the proof writes the
+  # controller's value before it opens one.
+  def selects_keep_focus_after_a_press_outside
+    closed = "[data-slot='select-content'][data-closed]"
+    visit("/previews/poetry/ui/select/valued")
+    select = Poetry::Ui::Testing::Select.new(root_for("select"), session: @session)
+    add_a_button_beside
+    count_presses_of_the_button_beside
+
+    %i[mouse keyboard].each do |via|
+      unfocus
+      select.open(via: via)
+      press_at(*NOWHERE)
+      @session.assert_selector(closed, visible: :all)
+      raise "opened by #{via}, a press on nothing left focus on #{focused}" unless focus_reaches?("select-trigger")
+    end
+
+    select.open
+    press_at(*centre_of("#beside"))
+    @session.assert_selector(closed, visible: :all)
+    raise "a press on a button under a modal select left focus on #{focused}" unless
+      focus_reaches?("select-trigger")
+    raise "a button under a modal select was pressed" unless presses_of_the_button_beside.zero?
+    raise "a press outside changed the value to #{select.value.inspect}" unless select.value == "banana"
+
+    visit("/previews/poetry/ui/select/multiple")
+    several = Poetry::Ui::Testing::Select.new(root_for("select"), session: @session)
+    several.select_option("Kangaroo")
+    press_at(*NOWHERE)
+    @session.assert_selector(closed, visible: :all)
+    raise "a press outside a select of several left focus on #{focused}" unless focus_reaches?("select-trigger")
+    raise "a press outside a select of several left #{several.value}" unless several.value == %w[cat dog kangaroo]
+
+    visit("/previews/poetry/ui/select/valued")
+    @session.execute_script(<<~JS)
+      document.querySelector("[data-slot='select']").setAttribute("data-poetry--core--select-modal-value", "false")
+    JS
+    plain = Poetry::Ui::Testing::Select.new(root_for("select"), session: @session)
+    add_a_button_beside
+    count_presses_of_the_button_beside
+    plain.open
+    press_at(*NOWHERE)
+    @session.assert_selector(closed, visible: :all)
+    raise "a press on nothing beside a select that is not modal left focus on #{focused}" unless
+      focus_reaches?("select-trigger")
+
+    plain.open
+    press_at(*centre_of("#beside"))
+    @session.assert_selector(closed, visible: :all)
+    raise "a press on a button beside a select that is not modal left focus on #{focused}" unless
+      @session.has_selector?("#beside:focus")
+    raise "the button beside a select that is not modal was pressed #{presses_of_the_button_beside} times" unless
+      presses_of_the_button_beside == 1
   end
 
   # The menu activates an item by pointer and by keyboard, lists its
@@ -1620,6 +1685,19 @@ class PoetryTesterProofs
       document.body.insertAdjacentHTML("beforeend",
         '<button id="beside" type="button" style="position: fixed; right: 40px; bottom: 40px">Beside</button>')
     JS
+  end
+
+  # Counts the clicks that reach the button beside, from here on.
+  def count_presses_of_the_button_beside
+    @session.execute_script(<<~JS)
+      window.__beside = 0
+      document.getElementById("beside").addEventListener("click", () => { window.__beside += 1 })
+    JS
+  end
+
+  # The clicks the button beside has taken since they were counted.
+  def presses_of_the_button_beside
+    @session.evaluate_script("window.__beside")
   end
 
   # Every contrast failure axe finds in an open menu while each of its

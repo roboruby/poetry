@@ -1,7 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { collectionItems } from "@poetry/controllers/helpers/collection"
 import { directionOf } from "@poetry/controllers/helpers/direction"
-import { useTimeout } from "@poetry/controllers/behaviors/interval"
 import { useListen } from "@poetry/controllers/behaviors/listen"
 import { useOverlay } from "@poetry/controllers/behaviors/overlay"
 import { useTypeahead } from "@poetry/controllers/behaviors/typeahead"
@@ -127,7 +126,9 @@ export default class MenuController extends Controller {
       activateLayers: (content) => this.#activateLayers(content),
       onOpen: (content, { seed, focus }) => { if (focus) this.#applyInitialFocus(content, seed) },
       beforeHide: (content) => this.#settle(content),
-      onDismiss: (event) => this.#followOutsidePress(event),
+      // A press outside ends with focus on the trigger, unless it gave
+      // focus to a control: the machine follows the press to its end.
+      returnLostFocus: true,
       onDismissElsewhere: (target, escaped) => this.#dismissSub(target, escaped),
       // A press on an open sub's own trigger is its toggle, not an outside
       // press: without the veto pointerdown closes the sub and the click
@@ -405,56 +406,6 @@ export default class MenuController extends Controller {
     const subTrigger = subContent && this.#subTriggerFor(subContent)
 
     if (subTrigger) this.#closeSubTree(subTrigger, { focusTrigger: escaped })
-  }
-
-  /**
-   * A press outside closes the menu (the machine does that) and then
-   * lands on the page: on a control, which takes focus and keeps it, or
-   * on nothing focusable, where the browser leaves focus on the page
-   * body. So it takes focus from the trigger a moment after a modal
-   * menu's close returned it there (under the scrim every press lands on
-   * nothing), and a menu that is not modal, whose close returns nothing,
-   * drops the focus it held as it hides. The press is followed to its
-   * end, and focus then found on nothing is given to the trigger: after
-   * the release and never before, since focus moved while the button is
-   * down ends a selection the press began. A finger's press moves focus
-   * only once it has lifted, just ahead of its click, so the click is
-   * waited for too. A new press ends the watch.
-   *
-   * @param {CustomEvent} event - a dismiss from the layer on the menu or on one of its sub levels
-   */
-  #followOutsidePress(event) {
-    if (event.target !== this.#content() || event.detail?.originalEvent?.type !== "pointerdown") return
-
-    const settle = () => useTimeout(this, () => this.#returnLostFocus(), 0)
-    const stop = () => {
-      for (const unlisten of watch) unlisten()
-    }
-    const last = () => {
-      stop()
-      settle()
-    }
-    const watch = [
-      useListen(this, window, "pointerup", settle, { capture: true }),
-      useListen(this, window, "pointercancel", last, { capture: true }),
-      useListen(this, window, "click", last, { capture: true }),
-      useListen(this, window, "pointerdown", stop, { capture: true })
-    ]
-  }
-
-  /**
-   * Focus on nothing, or still in the menu that closed, goes to the
-   * trigger. A menu the same press opened again (a second right-click on
-   * a context menu's surface) keeps the focus it took.
-   */
-  #returnLostFocus() {
-    if (this.#isOpen()) return
-
-    const active = document.activeElement
-
-    if (active && active !== document.body && !this.#content()?.contains(active)) return
-
-    this.#trigger()?.focus({ preventScroll: true })
   }
 
   #setStrategy(content, strategy) {

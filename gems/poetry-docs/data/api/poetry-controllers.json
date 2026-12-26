@@ -1386,6 +1386,13 @@
               "text": "sees every dismiss event on the content before the machine acts"
             },
             {
+              "name": "[options.returnLostFocus=false]",
+              "types": [
+                "boolean"
+              ],
+              "text": "after a press outside closed the popup, follow the press to its end and give focus found on nothing, or still in the closed popup, to the trigger"
+            },
+            {
               "name": "[options.onDismissElsewhere]",
               "types": [
                 "(target: Element, escaped: boolean) => void"
@@ -1401,7 +1408,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/behaviors/overlay.js",
-          "line": 74
+          "line": 78
         }
       ],
       "constants": []
@@ -7852,7 +7859,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 116
+          "line": 115
         },
         {
           "name": "disconnect",
@@ -7864,7 +7871,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 157
+          "line": 158
         },
         {
           "name": "openValueChanged",
@@ -7884,7 +7891,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 180
+          "line": 181
         },
         {
           "name": "toggle",
@@ -7896,7 +7903,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 190
+          "line": 191
         },
         {
           "name": "triggerKeydown",
@@ -7916,7 +7923,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 203
+          "line": 204
         },
         {
           "name": "open",
@@ -7957,7 +7964,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 230
+          "line": 231
         },
         {
           "name": "close",
@@ -7991,7 +7998,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 244
+          "line": 245
         },
         {
           "name": "activate",
@@ -8011,7 +8018,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 258
+          "line": 259
         },
         {
           "name": "keydown",
@@ -8031,7 +8038,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 281
+          "line": 282
         },
         {
           "name": "subEnter",
@@ -8051,7 +8058,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 334
+          "line": 335
         },
         {
           "name": "subLeave",
@@ -8071,7 +8078,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 348
+          "line": 349
         },
         {
           "name": "openSub",
@@ -8091,7 +8098,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 363
+          "line": 364
         },
         {
           "name": "closeSub",
@@ -8111,7 +8118,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 376
+          "line": 377
         }
       ],
       "constants": []
@@ -9993,7 +10000,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 177
+          "line": 180
         },
         {
           "name": "openValueChanged",
@@ -10013,7 +10020,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 190
+          "line": 193
         },
         {
           "name": "valueValueChanged",
@@ -10033,7 +10040,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 204
+          "line": 207
         },
         {
           "name": "toggle",
@@ -10045,7 +10052,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 213
+          "line": 216
         },
         {
           "name": "triggerKeydown",
@@ -10065,7 +10072,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 228
+          "line": 231
         },
         {
           "name": "open",
@@ -10099,7 +10106,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 259
+          "line": 262
         },
         {
           "name": "close",
@@ -10119,7 +10126,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 270
+          "line": 273
         },
         {
           "name": "setValue",
@@ -10139,7 +10146,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 282
+          "line": 285
         },
         {
           "name": "commit",
@@ -10159,7 +10166,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 301
+          "line": 304
         },
         {
           "name": "keydown",
@@ -10179,7 +10186,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 324
+          "line": 327
         },
         {
           "name": "nativeChanged",
@@ -10191,7 +10198,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 372
+          "line": 375
         },
         {
           "name": "syncScrollButtons",
@@ -10203,7 +10210,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 394
+          "line": 397
         },
         {
           "name": "scrollHoldStart",
@@ -10223,7 +10230,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 413
+          "line": 416
         },
         {
           "name": "scrollHoldStop",
@@ -10235,7 +10242,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 432
+          "line": 435
         }
       ],
       "constants": []

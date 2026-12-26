@@ -23,6 +23,43 @@ const click = (element) =>
 const pressEscape = () =>
   window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
 
+const mouse = (type, element) =>
+  element.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }))
+
+// What a mousedown's default does: focus goes to what was pressed when
+// that can hold focus, and leaves everything when it cannot.
+const land = (element) => {
+  mouse("mousedown", element)
+
+  if (element.matches("button, a[href], input, [tabindex]")) element.focus()
+  else document.activeElement?.blur()
+}
+
+// The first half of a mouse's press as a browser sends it: the
+// pointerdown, what its listeners left in the microtask queue (a layer
+// that closed on it disconnects there), then the mousedown.
+const pressDown = async (element) => {
+  mouse("pointerdown", element)
+  await flushMicrotasks()
+  land(element)
+}
+
+// The second half: the release and its click.
+const release = (element) => {
+  mouse("pointerup", element)
+  mouse("mouseup", element)
+  mouse("click", element)
+}
+
+// Under a modal listbox the page takes no press: each one lands on the
+// root element, as a press on an empty part of the page does.
+const nothing = () => document.documentElement
+
+const settled = async () => {
+  await nextFrame()
+  await nextFrame()
+}
+
 const pointerover = (element, relatedTarget = null) =>
   element.dispatchEvent(new MouseEvent("pointerover", { bubbles: true, relatedTarget }))
 
@@ -36,7 +73,8 @@ const FRUITS = [
   ["cherry", "Cherry"]
 ]
 
-const markup = ({ value = "", open = false, disabledValues = [], loop = false, label = "", triggerAria = "" } = {}) => {
+const markup = ({ value = "", open = false, disabledValues = [], loop = false, label = "", triggerAria = "",
+                  modal = null } = {}) => {
   const selectedLabel = FRUITS.find(([v]) => v === value)?.[1]
   return `
     <button id="outside">outside</button>
@@ -45,6 +83,7 @@ const markup = ({ value = "", open = false, disabledValues = [], loop = false, l
          data-controller="poetry--core--select"
          data-poetry--core--select-open-value="${open}"
          data-poetry--core--select-value-value="${value}"
+         ${modal === null ? "" : `data-poetry--core--select-modal-value="${modal}"`}
          data-poetry--core--select-loop-value="${loop}">
       <select id="native" data-slot="select-native" aria-hidden="true" tabindex="-1" name="fruit"
               data-action="change->poetry--core--select#nativeChanged">
@@ -586,6 +625,115 @@ describe("poetry--core--select", () => {
       await open()
 
       expect(document.activeElement).toBe(el("item-banana"))
+    })
+  })
+
+  // A press outside closes the listbox and then lands on the page. Left to
+  // the browser, focus ended on the page body: under a modal listbox every
+  // press lands on nothing, and it took focus from the trigger a moment
+  // after the close had returned it there.
+  describe("where focus is once a press outside is over", () => {
+    const openWithKey = async () => {
+      el("trigger").focus()
+      press(el("trigger"), "ArrowDown")
+      await flushMicrotasks()
+      await nextFrame()
+    }
+
+    it.each([
+      ["opened by a press", open],
+      ["opened by a key", openWithKey]
+    ])("modal, %s: a press on nothing focusable leaves focus on the trigger", async (_which, opening) => {
+      await opening()
+      expect(document.activeElement).toBe(el("item-banana"))
+
+      await pressDown(nothing())
+      release(nothing())
+      await settled()
+
+      expect(el("content").hasAttribute("data-closed")).toBe(true)
+      expect(document.activeElement).toBe(el("trigger"))
+      expect(el("native").value).toBe("banana")
+    })
+
+    it("focus is left alone while the button is down, and returns on the release", async () => {
+      await open()
+
+      await pressDown(nothing())
+      await settled()
+      expect(el("content").hasAttribute("data-closed")).toBe(true)
+      expect(document.activeElement).toBe(document.body)
+
+      release(nothing())
+      await settled()
+      expect(document.activeElement).toBe(el("trigger"))
+    })
+
+    it("not modal: a press on nothing focusable leaves focus on the trigger", async () => {
+      application.stop()
+      application = await mount({ value: "banana", modal: false })
+      await open()
+
+      await pressDown(nothing())
+      release(nothing())
+      await settled()
+
+      expect(el("content").hasAttribute("data-closed")).toBe(true)
+      expect(document.activeElement).toBe(el("trigger"))
+    })
+
+    it("not modal: a control the press landed on takes focus and keeps it", async () => {
+      application.stop()
+      application = await mount({ value: "banana", modal: false })
+      await open()
+
+      await pressDown(el("outside"))
+      release(el("outside"))
+      await settled()
+
+      expect(el("content").hasAttribute("data-closed")).toBe(true)
+      expect(document.activeElement).toBe(el("outside"))
+    })
+
+    it("a new press ends the watch: its release moves no focus", async () => {
+      application.stop()
+      application = await mount({ value: "banana", modal: false })
+      await open()
+
+      await pressDown(nothing()) // never released where the page could see it
+      await pressDown(nothing())
+      release(nothing())
+      await settled()
+
+      expect(document.activeElement).toBe(document.body)
+    })
+
+    it("Escape is followed by nothing: a later release moves no focus", async () => {
+      await open()
+
+      pressEscape()
+      await settled()
+      expect(document.activeElement).toBe(el("trigger"))
+
+      el("trigger").blur()
+      release(nothing())
+      await settled()
+
+      expect(document.activeElement).toBe(document.body)
+    })
+
+    it("a pick is followed by nothing: a later release moves no focus", async () => {
+      await open()
+
+      click(el("item-cherry"))
+      await settled()
+      expect(document.activeElement).toBe(el("trigger"))
+
+      el("trigger").blur()
+      release(nothing())
+      await settled()
+
+      expect(document.activeElement).toBe(document.body)
     })
   })
 })
@@ -1198,6 +1346,22 @@ describe("poetry--core--select with several values", () => {
 
       expect(el("display").textContent).toBe("Kangaroo")
       expect(chosen()).toEqual(["kangaroo"])
+    })
+  })
+
+  describe("a press outside", () => {
+    it("closes the list with what was chosen and leaves focus on the trigger", async () => {
+      await start({ values: ["dog"] })
+      await open()
+      click(el("item-cat"))
+
+      await pressDown(nothing())
+      release(nothing())
+      await settled()
+
+      expect(el("content").hasAttribute("data-closed")).toBe(true)
+      expect(document.activeElement).toBe(el("trigger"))
+      expect(chosen()).toEqual(["cat", "dog"])
     })
   })
 

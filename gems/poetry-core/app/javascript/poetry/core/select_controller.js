@@ -121,6 +121,9 @@ export default class SelectController extends Controller {
       modal: () => this.modalValue,
       reasons: true,
       vetoMountAutoFocus: true,
+      // A press outside ends with focus on the trigger, unless it gave
+      // focus to a control (which a modal listbox never lets it reach).
+      returnLostFocus: true,
       activateLayers: (content) => this.#activateLayers(content),
       onOpen: (content) => this.#opened(content),
       // Before a hide: the typeahead buffer and the scroll hold go first.
