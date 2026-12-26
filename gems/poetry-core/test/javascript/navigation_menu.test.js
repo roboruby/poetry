@@ -492,6 +492,40 @@ describe("poetry--core--navigation-menu viewport mode", () => {
     })
   })
 
+  // The size the popup changes from. The popup is as large as the panel in
+  // it, and the panel that is leaving is lifted out of flow as its exit
+  // begins: a popup sized by its panel then measures nothing. Its size is
+  // read before that, or every change of panel starts from 0 by 0 and the
+  // popup grows out of nothing. jsdom lays nothing out, so the sizes here
+  // are given: the popup's while the first panel is in flow, none once it
+  // is lifted or hidden.
+  it("a change of panel starts from the size the popup had, read before the panel that leaves is lifted", async () => {
+    application = await mountViewport()
+    el("trigger-products").click()
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    const popup = el("popup")
+    const leaving = el("panel-products")
+    const sized = () => !leaving.hidden && !leaving.hasAttribute("data-ending-style")
+    const given = (element, name, read) => Object.defineProperty(element, name, { configurable: true, get: read })
+    given(popup, "offsetWidth", () => (sized() ? 274 : 0))
+    given(popup, "offsetHeight", () => (sized() ? 132 : 0))
+    given(el("panel-solutions"), "offsetWidth", () => 402)
+    given(el("panel-solutions"), "offsetHeight", () => 92)
+
+    el("trigger-solutions").click()
+
+    expect(popup.style.getPropertyValue("--popup-width"), "pinned to the size it had").toBe("274px")
+    expect(popup.style.getPropertyValue("--popup-height")).toBe("132px")
+    expect(el("positioner").style.getPropertyValue("--positioner-width")).toBe("274px")
+    expect(el("positioner").style.getPropertyValue("--positioner-height")).toBe("132px")
+
+    await new Promise((resolve) => requestAnimationFrame(() => resolve()))
+
+    expect(popup.style.getPropertyValue("--popup-width"), "a frame later, to the size of the panel that came")
+      .toBe("402px")
+    expect(popup.style.getPropertyValue("--popup-height")).toBe("92px")
+  })
+
   it("entering the positioner cancels a pending close", async () => {
     application = await mountViewport()
     // Fake timers only AFTER Stimulus has booted (the Tabs lesson) - and

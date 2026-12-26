@@ -50,11 +50,18 @@ module Poetry
         # --popup-width/height old -> new so size transitions; panels stack
         # absolutely inside the viewport and size intrinsically. data-instant
         # (cold opens) suppresses both transitions for a frame.
+        #
+        # The popup's transition names its opacity and its scale beside its
+        # size: they are what a theme's starting and ending styles for the
+        # popup change (the ported themes start it at scale-90 and opacity-0),
+        # and a theme's own transition-property loses to this one, so a
+        # property left out here is never eased. A theme that gives the popup
+        # no starting style changes neither, and nothing moves.
         element :positioner, "absolute isolate z-50 w-(--positioner-width) h-(--positioner-height) " \
                              "transition-[top,left,right,bottom] duration-[0.35s] " \
                              "ease-[cubic-bezier(0.22,1,0.36,1)] data-instant:transition-none"
         element :popup, "cn-navigation-menu-popup relative h-(--popup-height) w-(--popup-width) " \
-                        "overflow-hidden transition-[width,height] duration-[0.35s] " \
+                        "overflow-hidden transition-[width,height,opacity,scale] duration-[0.35s] " \
                         "ease-[cubic-bezier(0.22,1,0.36,1)] data-instant:transition-none"
         # The ACTIVE panel sits in flow - after the settle reset returns the
         # size vars to auto, IT is what sizes the popup (all-absolute panels

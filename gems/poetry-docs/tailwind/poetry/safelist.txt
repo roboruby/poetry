@@ -1590,8 +1590,8 @@ transition-[opacity,translate]
 transition-[top,left,right,bottom]
 transition-[transform,opacity]
 transition-[translate,scale,opacity]
+transition-[width,height,opacity,scale]
 transition-[width,height,padding]
-transition-[width,height]
 transition-all
 transition-colors
 transition-none

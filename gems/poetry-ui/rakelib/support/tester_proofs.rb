@@ -3,6 +3,7 @@
 require "tmpdir"
 require_relative "motion_rows"
 require_relative "hooked_entry"
+require_relative "viewport_popup"
 
 # The shipped interaction testers (lib/poetry/ui/testing) proven against
 # poetry's own preview pages (and, for what needs Turbo, the dummy host's
@@ -167,6 +168,13 @@ class PoetryTesterProofs
                                             "that style puts it, and never steps away from rest on the way",
     sidebars_enter_from_their_starting_style: "sidebar's dialog for a narrow window, styled through the " \
                                               "starting-style hook, comes in from where that style puts it",
+    navigation_menus_ease_their_popup_in: "navigation menu's popup comes in from the starting style a theme " \
+                                          "gives it, by one whole transition of its opacity and one of its " \
+                                          "scale, and stands still on a cold open where a theme gives it none",
+    navigation_menus_keep_their_popup_drawn_through_a_change: "navigation menu's popup goes from the size it " \
+                                                              "had to the size of the panel that takes the " \
+                                                              "first one's place, and is never drawn smaller " \
+                                                              "than both",
     registration_guard_passes: "registration guard finds every poetry controller registered",
     registration_guard_names_the_stray: "registration guard names an unregistered poetry controller"
   }.freeze
@@ -519,6 +527,35 @@ class PoetryTesterProofs
     PoetryHookedEntry.new(@session).hold("/previews/poetry/ui/sidebar/default",
                                          slot: "sidebar-mobile", from: "-100%",
                                          opener: '[data-slot="sidebar-trigger"]', window: [600, 768])
+  end
+
+  # The popup of a navigation menu's viewport on a cold open. The eight
+  # ported themes start it at nine tenths of its size and transparent, and
+  # it wears that for its first two frames; what eases it from there is
+  # the dictionary's transition, which named the popup's width and height
+  # alone, so the popup stood two frames transparent and was then at rest
+  # at once. The proof holds, with motion on, that the first frame draws
+  # it at the starting style, that no frame after is fainter or smaller
+  # than the one before, and that its opacity and its scale each run one
+  # transition, whole. In a theme that gives the popup no starting style
+  # it holds first that nothing moves, and then the entry on a page
+  # dressed as a ported theme dresses it; run with a ported theme's assets
+  # (POETRY_THEME=luma) it holds the theme's own entry
+  # (rakelib/support/viewport_popup.rb).
+  def navigation_menus_ease_their_popup_in
+    PoetryViewportPopup.new(@session).enters
+  end
+
+  # The popup of a navigation menu's viewport while a second panel takes
+  # the first one's place. The popup is as large as the panel it shows,
+  # and eases from one size to the other. It read the size it had after
+  # the panel that was leaving had been lifted out of flow, when a popup
+  # sized by its panel measures nothing: every change began at 0 by 0, and
+  # the popup grew out of nothing over the panel coming in. With motion on,
+  # no frame of the change draws the popup narrower than the narrower of
+  # the two sizes or shorter than the shorter.
+  def navigation_menus_keep_their_popup_drawn_through_a_change
+    PoetryViewportPopup.new(@session).keeps_its_size_through_a_change
   end
 
   # Where focus is once a press outside has closed a popover. A popover is

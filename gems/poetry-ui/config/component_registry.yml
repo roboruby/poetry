@@ -9726,7 +9726,7 @@ components:
     - viewport_shell
     - viewport_panel
     - link
-    capsule: e3db403f9dac
+    capsule: 46c4e436d84a
     controllers:
     - identifier: poetry--core--navigation-menu
       targets: []

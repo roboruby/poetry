@@ -215,7 +215,15 @@ export default class NavigationMenuController extends Controller {
     if (this.#openValue === value) return
 
     const previous = this.#openValue
-    if (this.#viewport() && previous !== null) this.#stampDirection(previous, value)
+    let from = null
+    if (this.#viewport() && previous !== null) {
+      this.#stampDirection(previous, value)
+      // The popup is as large as the panel in it, and a panel is lifted out
+      // of flow as its exit begins: the size the popup changes from is read
+      // while the panel that is leaving still gives it one. Read after, an
+      // auto-sized popup measures 0 by 0 and grows out of nothing.
+      from = this.#popupSize()
+    }
     if (previous !== null) this.#hidePanel(previous)
 
     this.#openValue = value
@@ -233,7 +241,7 @@ export default class NavigationMenuController extends Controller {
       this.#cancelExit.get(value)?.()
       this.#cancelExit.delete(value)
       if (this.#viewport()) {
-        this.#showInViewport(panel, trigger, previous)
+        this.#showInViewport(panel, trigger, from)
       } else {
         panel.hidden = false
         enterPresence(panel)
@@ -279,11 +287,13 @@ export default class NavigationMenuController extends Controller {
     return this.element.querySelector(VIEWPORT_SELECTOR)
   }
 
-  #showInViewport(panel, trigger, previous) {
+  // from: the popup's size with the panel that is leaving, null on a cold
+  // open.
+  #showInViewport(panel, trigger, from) {
     const viewport = this.#viewport()
     const positioner = this.element.querySelector(POSITIONER_SELECTOR)
     const popup = this.element.querySelector(POPUP_SELECTOR)
-    const cold = previous === null
+    const cold = from === null
 
     // Lazy adoption: the server-rendered panel moves from its item into
     // the shared viewport on FIRST activation (the portal's Rails
@@ -293,13 +303,11 @@ export default class NavigationMenuController extends Controller {
       viewport.appendChild(panel)
     }
 
-    // The size choreography: pin the popup
-    // to the OLD size, reveal the new panel, measure its natural size
-    // (panels are absolutely stacked, so they size intrinsically), then
-    // pin the NEW size a frame later so width/height transition.
-    const oldWidth = popup.offsetWidth
-    const oldHeight = popup.offsetHeight
-
+    // The size choreography: pin the popup to the OLD size (read before
+    // the outgoing panel began to leave), reveal the new panel, measure
+    // its natural size (it sizes intrinsically), then pin the NEW size a
+    // frame later so width/height transition.
+    //
     // The starting style goes on while the panel is still display:none, so
     // the measure's style flush computes it as the panel's FIRST style. Put
     // on after the flush, a panel that is drawn at rest would move toward
@@ -320,7 +328,7 @@ export default class NavigationMenuController extends Controller {
       // samples getAnimations before the transition exists, resets to auto
       // synchronously, and the late new-size pin sticks forever (the D3
       // Chrome-proof catch: the morph never ran).
-      this.#pinSize(positioner, popup, oldWidth, oldHeight)
+      this.#pinSize(positioner, popup, from.width, from.height)
       this.#nextFrame(() => {
         this.#pinSize(positioner, popup, nextWidth, nextHeight)
         this.#nextFrame(() => this.#scheduleSizeReset(positioner, popup))
@@ -337,6 +345,12 @@ export default class NavigationMenuController extends Controller {
     // A panel shown again while it is still leaving runs on from where it is.
     if (!fresh) panel.removeAttribute("data-starting-style")
     this.#anchorPopper(trigger)
+  }
+
+  // The popup's box as it is laid out now.
+  #popupSize() {
+    const popup = this.element.querySelector(POPUP_SELECTOR)
+    return { width: popup.offsetWidth, height: popup.offsetHeight }
   }
 
   #closeViewport() {
