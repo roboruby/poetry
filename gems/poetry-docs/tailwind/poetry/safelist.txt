@@ -1190,6 +1190,7 @@ h-full
 h-max
 h-px
 h-svh
+has-[+[data-slot=tree-item]]:mb-3
 has-[+[role=row]]:mb-3
 has-[:empty]:hidden
 has-[>[data-align=block-end]]:flex-col

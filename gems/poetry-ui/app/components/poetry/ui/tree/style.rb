@@ -14,6 +14,14 @@ module Poetry
         # apart from what is written above it and from a row outside any
         # group written directly below it.
         element :group, "flex flex-col gap-px not-first:mt-3 has-[+[role=row]]:mb-3"
+        # A group of a reorderable tree, in the group's place: what it
+        # stands apart from below is a row of the tree's, by its slot. The
+        # status row that closes such a tree is a row of the grid too, and
+        # the tree's last group would stand apart from it, with a gap
+        # under the tree while the row is hidden. The line a refused move
+        # is written on stands as close under a group's last row as under
+        # a row outside any group.
+        element :movable_group, "flex flex-col gap-px not-first:mt-3 has-[+[data-slot=tree-item]]:mb-3"
         # A group's heading row: small, medium and muted, its text in line
         # with the start of the rows under it.
         element :group_heading, "px-2 py-1.5 text-xs font-medium text-muted-foreground"

@@ -31313,7 +31313,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 811
+          "line": 815
         }
       ],
       "constants": []

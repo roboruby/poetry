@@ -567,10 +567,14 @@ module Poetry
           { "data-reorderable" => "", "id" => tree_id }
         end
 
-        # A group's attributes: a rowgroup named by its heading.
+        # A group's attributes: a rowgroup named by its heading. In a
+        # reorderable tree it stands apart from a row of the tree's
+        # written below it, and never from the status row.
         # @api private
         def group_attributes(section)
-          element_attributes(:group, { "role" => "rowgroup", "aria-labelledby" => heading_id(section) })
+          attrs = { "role" => "rowgroup", "aria-labelledby" => heading_id(section) }
+          attrs["class"] = css(:movable_group) if reorderable
+          element_attributes(:group, attrs)
         end
 
         # A group's heading row: a row of the grid that is no row of the

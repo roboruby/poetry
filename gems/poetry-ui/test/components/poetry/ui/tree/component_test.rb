@@ -1369,6 +1369,41 @@ module Poetry
           assert_equal %w[last trash], moves(rendered, "help")["indent"]
         end
 
+        def test_a_group_of_a_reorderable_tree_stands_apart_from_a_row_below_it_and_never_from_the_status_row
+          rendered = tree(label: "Library", reorderable: true) do |library|
+            library.with_group(heading: "Favourites") do |group|
+              group.with_item(text: "Inbox", value: "inbox", url: "/inbox")
+            end
+            library.with_item(text: "Trash", value: "trash", url: "/trash")
+            library.with_group(heading: "Folders") do |group|
+              group.with_item(text: "Work", value: "work", url: "/work")
+            end
+          end
+          parts = rendered.css('[data-slot="tree"] > *')
+          groups = rendered.css('[data-slot="tree-group"]')
+
+          assert_equal(%w[tree-group tree-item tree-group tree-status], parts.map { |part| part["data-slot"] })
+          assert_equal(%w[rowgroup row rowgroup row], parts.map { |part| part["role"] },
+                       "the status row is a row of the grid, written directly below the last group")
+          assert_equal([%w[data-slot class role aria-labelledby]],
+                       groups.map { |group| group.attribute_nodes.map(&:name) }.uniq)
+          assert_equal [Style.css(:movable_group)], groups.map { |group| group["class"] }.uniq
+          assert_equal "flex flex-col gap-px not-first:mt-3 has-[+[data-slot=tree-item]]:mb-3",
+                       Style.css(:movable_group)
+          assert_equal Style.css(:group).split - %w[has-[+[role=row]]:mb-3],
+                       Style.css(:movable_group).split - %w[has-[+[data-slot=tree-item]]:mb-3],
+                       "the same group but for what it stands apart from"
+        end
+
+        def test_a_group_of_a_tree_that_is_not_reorderable_keeps_its_classes
+          [{}, { reorderable: false }, { selection_mode: :multiple }].each do |given|
+            groups = library(**given).css('[data-slot="tree-group"]')
+
+            assert_equal ["flex flex-col gap-px not-first:mt-3 has-[+[role=row]]:mb-3"],
+                         groups.map { |group| group["class"] }.uniq, given.inspect
+          end
+        end
+
         def test_every_row_of_a_reorderable_tree_adds_the_movable_class_after_its_other_marks
           rendered = movable(selection_mode: :single)
           current = tree(reorderable: true) { |files| files.with_item(text: "a", value: "a", url: "/a", current: true) }

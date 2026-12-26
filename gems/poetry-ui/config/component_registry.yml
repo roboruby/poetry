@@ -15177,6 +15177,7 @@ components:
     - item
     elements:
     - group
+    - movable_group
     - group_heading
     - item
     - current
@@ -15195,7 +15196,7 @@ components:
     - move
     - status
     - status_text
-    capsule: 657d7368e9cf
+    capsule: 36d4ea2862af
     controllers:
     - identifier: poetry--core--tree
       targets:
