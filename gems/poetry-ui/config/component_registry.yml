@@ -15220,7 +15220,7 @@ components:
     - move
     - status
     - status_text
-    capsule: 36d4ea2862af
+    capsule: 00f89d234cc7
     controllers:
     - identifier: poetry--core--tree
       targets:

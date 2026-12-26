@@ -89,6 +89,15 @@ class PoetryTesterProofs
     tree_keeps_what_a_refusal_with_a_stream_says: "tree keeps what a refused move says, and what the server's " \
                                                   "stream wrote with it, when a refusal carries a Turbo " \
                                                   "Stream: no refresh follows, as one does after a bare refusal",
+    tree_drags_a_row_to_a_level_in_right_to_left: "tree drags a row to a deeper and to a shallower level where " \
+                                                  "text runs right to left, the pointer travelling toward the " \
+                                                  "indent for deeper",
+    trees_indent_from_the_start_edge: "tree rows indent from the edge text starts at, left to right and right to " \
+                                      "left, in a plain tree and a grouped one: a closed parent's chevron points " \
+                                      "the way the text runs and an open one's points down",
+    trees_keep_their_parts_at_the_start_and_the_end: "reorderable tree keeps each row's grip at the start edge " \
+                                                     "and its moves at the end edge in both directions, and " \
+                                                     "starts the line a drag draws at the level's own indent",
     accordion_opens_one_and_closes_the_other: "accordion opens an item by keyboard and closes the one that was " \
                                               "open; a single one keeps its open item open",
     accordion_holds_several_open: "accordion on multiple holds several items open and closes one by pointer",
@@ -1494,6 +1503,63 @@ class PoetryTesterProofs
     raise "the server kept #{files.rows.inspect}" unless files.rows == order
   end
 
+  # A drag chooses its level by the pointer's sideways travel, measured
+  # between two grips on the page. Where text runs right to left the
+  # rows indent from the right, so the tester's drag travels left for a
+  # deeper level and right for a shallower one, and the gate keeps both.
+  def tree_drags_a_row_to_a_level_in_right_to_left
+    visit("/tgate/reset")
+    files = Poetry::Ui::Testing::Tree.new("#files", session: @session)
+
+    right_to_left
+    files.drag("notes", after: "contract")
+    order = %w[Documents Report Budget Contract Notes Photos Beach Pinned]
+    raise "Notes to Contract's level, after it: #{files.rows.inspect}, at level #{files.level("notes")}" unless
+      files.rows == order && files.level("notes") == 2
+
+    right_to_left
+    files.drag("report", after: "docs")
+    order = %w[Documents Budget Contract Notes Report Photos Beach Pinned]
+    raise "Report to Documents' level, after its rows: #{files.rows.inspect}, at level #{files.level("report")}" unless
+      files.rows == order && files.level("report") == 1
+
+    visit("/tgate")
+    raise "the server kept #{files.rows.inspect}" unless files.rows == order
+  end
+
+  # Every level stands one indent further from the edge text starts at,
+  # whichever way the text runs: the same indent in both directions, in
+  # a plain tree and in a grouped one. A closed parent's chevron points
+  # the way the text runs, an open one's points down.
+  def trees_indent_from_the_start_edge
+    directions = %w[ltr rtl]
+    indents = %w[default groups].flat_map do |example|
+      directions.map { |direction| tree_indent("/previews/poetry/ui/tree/#{example}", direction) }
+    end
+    raise "an indent is not the same in every tree and direction: #{indents.inspect}px" unless indents.uniq.size == 1
+  end
+
+  # In a reorderable tree the grip leads the row and the moves close it,
+  # whichever way the text runs: both stand as far from their edge right
+  # to left as left to right. The line a drag draws starts where a row
+  # of its level starts and ends where the rows end.
+  def trees_keep_their_parts_at_the_start_and_the_end
+    read = %w[ltr rtl].map do |direction|
+      visit("/previews/poetry/ui/tree/reorderable")
+      write_direction(direction)
+      rows = tree_rows_from_the_start
+      deeper = rows.find { |row| row["level"] == 2 }.fetch("grip") - rows.first.fetch("grip")
+      raise "#{direction}: a grip of level 2 stands #{deeper}px further in than one of level 1" unless deeper.positive?
+
+      [rows.map { |row| row.values_at("value", "grip", "moves") }, tree_drop_line("budget", 2)]
+    end
+    parts, lines = read.transpose
+    raise "the moves do not all end at one place: #{parts.first.inspect}" unless parts.first.map(&:last).uniq.size == 1
+    raise "grips and moves stand differently in the two directions: #{parts.inspect}" unless parts.uniq.size == 1
+    raise "a drag's line at level 2 starts and ends #{lines.inspect}px from its row's start and end" unless
+      lines.uniq.size == 1 && lines.first.first > lines.first.last
+  end
+
   # A single accordion: opening one closes the other, and the open one
   # stays open when it is pressed again.
   def accordion_opens_one_and_closes_the_other
@@ -1735,6 +1801,78 @@ class PoetryTesterProofs
 
       sleep 0.05
     end
+  end
+
+  # Writes the page's direction, as an app's layout does on its html element.
+  def write_direction(direction)
+    @session.execute_script("document.documentElement.setAttribute('dir', arguments[0])", direction)
+  end
+
+  # Turns the page right to left, and says so if the page did not turn.
+  def right_to_left
+    write_direction("rtl")
+    turned = @session.evaluate_script("getComputedStyle(document.querySelector(\"[data-slot='tree']\")).direction")
+    raise "the tree reads #{turned.inspect}" unless turned == "rtl"
+  end
+
+  # Each showing row of the page's first tree: its value, its level,
+  # whether it is open (nil with nothing under it), its chevron's turn,
+  # and how far its label and its grip stand from the edge text starts
+  # at, and its moves from the edge it ends at, in px.
+  def tree_rows_from_the_start
+    @session.evaluate_script(<<~JS)
+      (() => { const tree = document.querySelector("[data-slot='tree']")
+               const rtl = getComputedStyle(tree).direction === "rtl"
+               const box = tree.getBoundingClientRect()
+               const round = (px) => Math.round(px * 10) / 10
+               const start = (part) => part && round(rtl ? box.right - part.getBoundingClientRect().right
+                                                         : part.getBoundingClientRect().left - box.left)
+               const end = (part) => part && round(rtl ? part.getBoundingClientRect().left - box.left
+                                                       : box.right - part.getBoundingClientRect().right)
+               return [...tree.querySelectorAll("[data-slot='tree-item']")].filter((row) => !row.hidden).map((row) => {
+                 const toggle = row.querySelector("[data-slot='tree-item-toggle']")
+                 return { value: row.dataset.value, level: Number(row.getAttribute("aria-level")),
+                          open: toggle ? row.getAttribute("aria-expanded") === "true" : null,
+                          turn: toggle ? getComputedStyle(toggle).rotate : null,
+                          label: start(row.querySelector("[data-slot='tree-item-label']")),
+                          grip: start(row.querySelector("[data-slot='tree-item-grip']")),
+                          moves: end(row.querySelector("[data-slot='tree-item-moves']")) } }) })()
+    JS
+  end
+
+  # One tree page in one direction: every row stands one indent further
+  # from the start edge for each level, and every chevron is turned as
+  # its row and the direction say. Answers the indent, in px.
+  def tree_indent(page, direction)
+    visit(page)
+    write_direction(direction)
+    rows = tree_rows_from_the_start
+    first = rows.find { |row| row["level"] == 1 }.fetch("label")
+    step = rows.find { |row| row["level"] == 2 }.fetch("label") - first
+    raise "#{page}, #{direction}: level 2 stands #{step}px further in than level 1" unless step.positive?
+
+    turns = { true => "90deg", false => direction == "rtl" ? "180deg" : "none" }
+    rows.each do |row|
+      wanted = [first + ((row["level"] - 1) * step), turns[row["open"]]]
+      found = [row["label"], row["turn"]]
+      raise "#{page}, #{direction}: #{row["value"]} starts and is turned #{found.inspect}, not #{wanted.inspect}" unless
+        (found.first - wanted.first).abs < 0.6 && found.last == wanted.last
+    end
+    step
+  end
+
+  # The line a drag draws above a row at a level: how far it starts from
+  # the row's start edge and ends from its end edge, in px.
+  def tree_drop_line(value, level)
+    @session.evaluate_script(<<~JS, value, level.to_s)
+      (() => { const tree = document.querySelector("[data-slot='tree']")
+               const row = tree.querySelector("[data-value='" + arguments[0] + "']")
+               row.setAttribute("data-drop-position", "before")
+               tree.style.setProperty("--poetry-tree-drop-level", arguments[1])
+               const line = getComputedStyle(row, "::before")
+               const rtl = getComputedStyle(row).direction === "rtl"
+               return [parseFloat(rtl ? line.right : line.left), parseFloat(rtl ? line.left : line.right)] })()
+    JS
   end
 
   # Counts, from here on, the visits Turbo makes on this page: a refresh is one.

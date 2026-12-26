@@ -7,6 +7,10 @@ module Poetry
       # server-stamped --poetry-tree-level custom property, the chevron
       # rotates on the row's data-expanded (group-scoped), and focus rides
       # a ring on the row itself. data-slot selectors are the restyle seam.
+      # Every utility that names a side names the start or the end, never
+      # left or right: where text runs right to left a row indents from
+      # the right, its grip and its chevron lead it there, and its moves
+      # close it on the left.
       class Style < Poetry::Core::Style
         base "flex w-full flex-col gap-px outline-none"
 
@@ -26,8 +30,8 @@ module Poetry
         # with the start of the rows under it.
         element :group_heading, "px-2 py-1.5 text-xs font-medium text-muted-foreground"
         element :item, "group/tree-item flex cursor-default items-center gap-1.5 rounded-md " \
-                       "py-1.5 pr-2 text-sm outline-none " \
-                       "pl-[calc(0.5rem+(var(--poetry-tree-level)-1)*1.25rem)] " \
+                       "py-1.5 pe-2 text-sm outline-none " \
+                       "ps-[calc(0.5rem+(var(--poetry-tree-level)-1)*1.25rem)] " \
                        "hover:bg-accent/50 " \
                        "focus-visible:ring-[3px] focus-visible:ring-ring/50 " \
                        "data-disabled:pointer-events-none data-disabled:opacity-50"
@@ -51,8 +55,11 @@ module Poetry
         # beside it. A press anywhere on the row selects as the box does.
         element :checkbox, "after:inset-0"
         element :cell, "contents"
+        # The chevron of a closed row points the way the text runs, so it
+        # is turned round where text runs right to left; an open row's
+        # points down in both, and its rule outweighs the other.
         element :toggle, "inline-flex size-4 shrink-0 items-center justify-center rounded-sm " \
-                         "text-muted-foreground outline-none transition-transform " \
+                         "text-muted-foreground outline-none transition-transform rtl:rotate-180 " \
                          "group-data-[expanded]/tree-item:rotate-90 [&_svg]:size-3.5"
         # Leaves keep the chevron's footprint so labels align across levels.
         element :toggle_spacer, "inline-flex size-4 shrink-0"
@@ -68,8 +75,8 @@ module Poetry
         # --poetry-tree-drop-level starts; a row the held row would go
         # under is ringed and tinted instead.
         element :movable, "relative data-[dragging]:opacity-60 " \
-                          "before:pointer-events-none before:absolute before:right-2 before:hidden " \
-                          "before:left-[calc(0.5rem+(var(--poetry-tree-drop-level,1)-1)*1.25rem)] " \
+                          "before:pointer-events-none before:absolute before:end-2 before:hidden " \
+                          "before:start-[calc(0.5rem+(var(--poetry-tree-drop-level,1)-1)*1.25rem)] " \
                           "before:h-0.5 before:rounded-full before:bg-primary " \
                           "data-[drop-position=before]:before:-top-px data-[drop-position=before]:before:block " \
                           "data-[drop-position=after]:before:-bottom-px data-[drop-position=after]:before:block " \
@@ -79,18 +86,20 @@ module Poetry
         # scroll, says what the tree is doing (a row is held, a move is
         # waiting) through the root's own state, and is hidden where no
         # script can answer it.
-        element :grip, "-ml-1 inline-flex size-5 shrink-0 cursor-grab touch-none items-center justify-center " \
+        element :grip, "-ms-1 inline-flex size-5 shrink-0 cursor-grab touch-none items-center justify-center " \
                        "rounded-sm text-muted-foreground [&_svg]:size-3.5 " \
                        "[[data-slot=tree][data-dragging]_&]:cursor-grabbing " \
                        "[[data-slot=tree][data-busy]_&]:cursor-progress " \
                        "[@media(scripting:none)]:hidden"
         # A row's moves: its four buttons in a line, at the row's end.
-        element :moves, "ml-auto flex shrink-0 items-center gap-0.5 pl-1"
+        element :moves, "ms-auto flex shrink-0 items-center gap-0.5 ps-1"
         # A form of a row is no box of its own: its buttons stand in the
         # moves' line.
         element :form, "contents"
-        # Added to each move button: quiet beside the row's label.
-        element :move, "text-muted-foreground"
+        # Added to each move button: quiet beside the row's label, and its
+        # picture mirrored where text runs right to left, where a level
+        # in is a step to the left (Up and Down read the same mirrored).
+        element :move, "text-muted-foreground rtl:[&_svg]:-scale-x-100"
         # The status row shows only while its cell says something.
         element :status, "px-2 py-1.5 text-sm text-destructive has-[:empty]:hidden"
         element :status_text, "contents"

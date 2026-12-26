@@ -24,6 +24,7 @@
 -ml-1
 -ml-4
 -mr-0.5
+-ms-1
 -ms-2.5
 -mt-4
 -mx-1
@@ -245,13 +246,13 @@ basis-full
 before:-inset-y-1.5
 before:absolute
 before:bg-primary
+before:end-2
 before:h-0.5
 before:hidden
 before:inset-x-0
-before:left-[calc(0.5rem+(var(--poetry-tree-drop-level,1)-1)*1.25rem)]
 before:pointer-events-none
-before:right-2
 before:rounded-full
+before:start-[calc(0.5rem+(var(--poetry-tree-drop-level,1)-1)*1.25rem)]
 bg-(--color-bg)
 bg-[Canvas]
 bg-accent
@@ -1402,6 +1403,7 @@ p-6
 p-8
 pb-16
 pb-2
+pe-2
 pe-[calc(var(--cell-size)+--spacing(1))]
 peer
 peer-data-[size=default]/menu-button:top-1.5
@@ -1411,10 +1413,8 @@ peer-data-active/menu-button:text-sidebar-accent-foreground
 peer-disabled:cursor-not-allowed
 peer/field-label
 peer/menu-button
-pl-1
 pl-2
 pl-4
-pl-[calc(0.5rem+(var(--poetry-tree-level)-1)*1.25rem)]
 place-content-center
 place-items-center
 place-self-center
@@ -1422,9 +1422,10 @@ placeholder:text-muted-foreground
 pointer-events-auto
 pointer-events-none
 pr-1.5
-pr-2
+ps-1
 ps-2
 ps-[calc((var(--poetry-table-level)-1)*1.25rem)]
+ps-[calc(0.5rem+(var(--poetry-tree-level)-1)*1.25rem)]
 ps-[calc(var(--cell-size)+--spacing(1))]
 pt-1
 pt-24
@@ -1466,10 +1467,12 @@ rounded-xl
 row-span-2
 row-start-1
 row-start-2
+rtl:[&_svg]:-scale-x-100
 rtl:[&_svg]:rotate-180
 rtl:data-[orientation=horizontal]:translate-x-(--slider-end)
 rtl:data-[orientation=horizontal]:translate-x-(--slider-mid)
 rtl:data-[orientation=horizontal]:translate-x-(--slider-start)
+rtl:rotate-180
 rtl:slide-in-from-right-[350%]
 rtl:translate-x-1/2
 scale-0

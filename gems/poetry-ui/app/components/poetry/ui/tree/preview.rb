@@ -258,6 +258,37 @@ module Poetry
           end
         end
 
+        # dir=rtl: rows indent from the right, a closed parent's chevron
+        # points left and an open one's points down.
+        def rtl
+          render_component(label: "الملفات", dir: :rtl) do |tree|
+            tree.with_item(text: "المستندات", value: "documents", expanded: true) do |documents|
+              documents.with_item(text: "التقارير", value: "reports") do |reports|
+                reports.with_item(text: "الربع الأول", value: "first-quarter")
+              end
+              documents.with_item(text: "الميزانية", value: "budget")
+            end
+            tree.with_item(text: "الصور", value: "photos") do |photos|
+              photos.with_item(text: "الشاطئ", value: "beach")
+            end
+            tree.with_item(text: "ملاحظات", value: "notes")
+          end
+        end
+
+        # dir=rtl and reorderable: the grip leads each row on the right,
+        # its moves close it on the left, and the pictures of Outdent and
+        # Indent point the way a row goes.
+        def rtl_reorderable
+          render_component(label: "الملفات", dir: :rtl, reorderable: true, class: "w-80") do |tree|
+            tree.with_item(text: "المستندات", value: "documents", url: "/nodes/documents",
+                           expanded: true) do |documents|
+              documents.with_item(text: "التقرير", value: "report", url: "/nodes/report")
+              documents.with_item(text: "الميزانية", value: "budget", url: "/nodes/budget")
+            end
+            tree.with_item(text: "ملاحظات", value: "notes", url: "/nodes/notes")
+          end
+        end
+
         def empty
           render_component(label: "Files")
         end

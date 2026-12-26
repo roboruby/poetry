@@ -31356,7 +31356,7 @@
       "path": "Poetry::Ui::Tree::Style",
       "type": "class",
       "superclass": "Poetry::Core::Style",
-      "docstring": "Utility-only (the Separator/Spinner rule): rows indent off the\nserver-stamped --poetry-tree-level custom property, the chevron\nrotates on the row's data-expanded (group-scoped), and focus rides\na ring on the row itself. data-slot selectors are the restyle seam.",
+      "docstring": "Utility-only (the Separator/Spinner rule): rows indent off the\nserver-stamped --poetry-tree-level custom property, the chevron\nrotates on the row's data-expanded (group-scoped), and focus rides\na ring on the row itself. data-slot selectors are the restyle seam.\nEvery utility that names a side names the start or the end, never\nleft or right: where text runs right to left a row indents from\nthe right, its grip and its chevron lead it there, and its moves\nclose it on the left.",
       "examples": [],
       "file": "app/components/poetry/ui/tree/style.rb",
       "methods": [],

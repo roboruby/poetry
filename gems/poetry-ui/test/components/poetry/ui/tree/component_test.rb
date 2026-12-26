@@ -1328,7 +1328,7 @@ module Poetry
           assert_equal ["pointerdown->poetry--core--tree#pressStart"], buttons.map { |button|
             button["data-action"]
           }.uniq
-          assert_equal([true], buttons.map { |button| button["class"].split.include?(Style.css(:move)) }.uniq)
+          assert_equal([[]], buttons.map { |button| Style.css(:move).split - button["class"].split }.uniq)
         end
 
         def test_a_move_a_row_cannot_make_is_a_button_that_is_off_with_no_form_around_it
@@ -1528,6 +1528,66 @@ module Poetry
           assert_equal ['{"after":7}', ""], moves(rendered, 8)["outdent"]
           assert_equal ["place"], rendered.css("[data-move]:not([disabled])").map { |button| button["name"] }.uniq
           assert_equal ["folder"], rendered.css('[data-slot="tree-item-parent"]').map { |field| field["name"] }.uniq
+        end
+
+        # Where text runs right to left a row indents from the right: no
+        # utility of the tree's names left or right.
+        def test_every_utility_that_names_a_side_names_the_start_or_the_end
+          elements = %i[group movable_group group_heading item current current_ancestor selectable checkbox cell
+                        toggle toggle_spacer label label_before_toggle movable grip moves form move status status_text]
+          utilities = [Style.css, *elements.map { |element| Style.css(element) }].flat_map(&:split)
+          side = /\A-?(p[lr]|m[lr]|left|right|(rounded|border|scroll-[mp])-[lr]|text-(left|right))(-|\z)/
+          sided = utilities.select { |utility| utility.split(":").last.match?(side) }
+
+          assert_empty sided
+          assert_operator utilities.size, :>, 60
+        end
+
+        def test_a_row_indents_and_ends_by_the_start_and_the_end
+          assert_includes Style.css(:item).split, "ps-[calc(0.5rem+(var(--poetry-tree-level)-1)*1.25rem)]"
+          assert_includes Style.css(:item).split, "pe-2"
+          assert_equal %w[before:end-2 before:start-[calc(0.5rem+(var(--poetry-tree-drop-level,1)-1)*1.25rem)]],
+                       Style.css(:movable).split.grep(/\Abefore:(start|end)-/).sort
+          assert_includes Style.css(:grip).split, "-ms-1"
+          assert_equal %w[ms-auto ps-1], Style.css(:moves).split.grep(/\A[mp]s-/)
+        end
+
+        def test_a_closed_rows_chevron_turns_round_right_to_left_and_a_moves_picture_is_mirrored
+          assert_equal %w[rtl:rotate-180 group-data-[expanded]/tree-item:rotate-90],
+                       Style.css(:toggle).split.grep(/rotate/)
+          assert_equal "text-muted-foreground rtl:[&_svg]:-scale-x-100", Style.css(:move)
+          assert_equal [Style.css(:toggle)], rows(tree).filter_map { |row| row.at_css("button")&.[]("class") }.uniq
+          wears = move_buttons(movable, 9).map { |button| Style.css(:move).split - button["class"].split }
+
+          assert_equal [[]], wears.uniq
+        end
+
+        def test_the_rtl_preview_reads_right_to_left_with_an_open_parent_a_closed_one_and_a_row_alone
+          fragment = render_preview(:rtl, from: Preview)
+          root = fragment.at_css('[data-slot="tree"]')
+
+          assert_equal ["الملفات", "rtl", nil], [root["aria-label"], root["dir"], root["data-reorderable"]]
+          assert_equal [["المستندات", "true", false, "0", nil], ["التقارير", "false", false, "-1", nil],
+                        ["الربع الأول", nil, true, "-1", nil], ["الميزانية", nil, false, "-1", nil],
+                        ["الصور", "false", false, "-1", nil], ["الشاطئ", nil, true, "-1", nil],
+                        ["ملاحظات", nil, false, "-1", nil]], shown(fragment)
+          assert_equal %w[documents reports first-quarter budget photos beach notes], values(rows(fragment))
+          assert_equal(%w[1 2 3 2 1 2 1], rows(fragment).map { |row| row["aria-level"] })
+        end
+
+        def test_the_rtl_reorderable_preview_reads_right_to_left_and_moves_its_rows
+          fragment = render_preview(:rtl_reorderable, from: Preview)
+          root = fragment.at_css('[data-slot="tree"]')
+
+          assert_equal ["الملفات", "rtl", ""], [root["aria-label"], root["dir"], root["data-reorderable"]]
+          assert_includes root["class"].split, "w-80"
+          assert_equal [["المستندات", "1", "true", false, "/nodes/documents"],
+                        ["التقرير", "2", nil, false, "/nodes/report"],
+                        ["الميزانية", "2", nil, false, "/nodes/budget"],
+                        ["ملاحظات", "1", nil, false, "/nodes/notes"]], placed(fragment)
+          assert_equal %w[documents report budget notes], values(rows(fragment))
+          assert_equal [%w[last report], ['{"after":"documents"}', ""]],
+                       moves(fragment, "budget").values_at("indent", "outdent")
         end
 
         # The reorderable previews, row by row: its depth, whether it is
