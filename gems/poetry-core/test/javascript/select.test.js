@@ -66,6 +66,17 @@ const pointerover = (element, relatedTarget = null) =>
 const pointerout = (element, relatedTarget = null) =>
   element.dispatchEvent(new MouseEvent("pointerout", { bubbles: true, relatedTarget }))
 
+const pointermove = (element) =>
+  element.dispatchEvent(new MouseEvent("pointermove", { bubbles: true }))
+
+// A pointer that moves onto an element, as a browser sends it: the event
+// of entering it, then the movement itself. A list that opens under a
+// pointer at rest is sent the first and never the second.
+const moveOnto = (element, relatedTarget = null) => {
+  pointerover(element, relatedTarget)
+  pointermove(element)
+}
+
 const FRUITS = [
   ["apple", "Apple"],
   ["banana", "Banana"],
@@ -320,20 +331,20 @@ describe("poetry--core--select", () => {
   })
 
   describe("hover highlight (focus follows the pointer)", () => {
-    it("pointerover on an enabled option focuses it - the themes' focus: styling IS the hover highlight", async () => {
+    it("a pointer moving onto an enabled option focuses it - the themes' focus: styling IS the hover highlight", async () => {
       await open()
 
-      pointerover(el("item-cherry"))
+      moveOnto(el("item-cherry"))
 
       expect(document.activeElement).toBe(el("item-cherry"))
     })
 
-    it("pointerover on a DISABLED option clears the highlight to the content instead", async () => {
+    it("a pointer moving onto a DISABLED option clears the highlight to the content instead", async () => {
       application.stop()
       application = await mount({ value: "banana", disabledValues: ["blueberry"] })
       await open()
 
-      pointerover(el("item-blueberry"))
+      moveOnto(el("item-blueberry"))
 
       expect(document.activeElement).toBe(el("content"))
     })
@@ -341,7 +352,7 @@ describe("poetry--core--select", () => {
     it("leaving an option for blank space hands focus back to the content (highlight clears)", async () => {
       await open()
 
-      pointerover(el("item-cherry"))
+      moveOnto(el("item-cherry"))
       pointerout(el("item-cherry"), el("viewport"))
 
       expect(document.activeElement).toBe(el("content"))
@@ -351,11 +362,105 @@ describe("poetry--core--select", () => {
       await open()
       const before = document.activeElement
 
-      const touchOver = new MouseEvent("pointerover", { bubbles: true })
-      Object.defineProperty(touchOver, "pointerType", { value: "touch" })
-      el("item-cherry").dispatchEvent(touchOver)
+      for (const type of ["pointerover", "pointermove", "pointerover"]) {
+        const touch = new MouseEvent(type, { bubbles: true })
+        Object.defineProperty(touch, "pointerType", { value: "touch" })
+        el("item-cherry").dispatchEvent(touch)
+      }
 
       expect(document.activeElement).toBe(before)
+    })
+
+    // A list that opens under a pointer that has not moved is sent the
+    // events of a pointer entering the row there, and no movement.
+    describe("under a pointer at rest", () => {
+      it("a row that came under the pointer takes no highlight: the list opens on the chosen option", async () => {
+        await open()
+
+        pointerover(el("item-cherry"))
+
+        expect(document.activeElement).toBe(el("item-banana"))
+      })
+
+      it("a disabled row that came under the pointer does not clear the highlight either", async () => {
+        application.stop()
+        application = await mount({ value: "banana", disabledValues: ["blueberry"] })
+        await open()
+
+        pointerover(el("item-blueberry"))
+
+        expect(document.activeElement).toBe(el("item-banana"))
+      })
+
+      it("the first movement gives the highlight to the row the pointer stands on, and each row it enters after takes it", async () => {
+        await open()
+        pointerover(el("item-cherry"))
+
+        pointermove(el("item-cherry"))
+        expect(document.activeElement).toBe(el("item-cherry"))
+
+        pointerover(el("item-apple"))
+        expect(document.activeElement).toBe(el("item-apple"))
+      })
+
+      it("a movement over no row gives the highlight to none, and the next row entered takes it", async () => {
+        await open()
+
+        pointermove(el("viewport"))
+        expect(document.activeElement).toBe(el("item-banana"))
+
+        pointerover(el("item-cherry"))
+        expect(document.activeElement).toBe(el("item-cherry"))
+      })
+
+      it("a row that left the pointer keeps the focus the keyboard gave it", async () => {
+        await open()
+
+        pointerout(el("item-banana"), el("viewport"))
+
+        expect(document.activeElement).toBe(el("item-banana"))
+      })
+
+      it("a key puts the pointer at rest again: a row the keyboard scrolled under it takes no highlight", async () => {
+        await open()
+        moveOnto(el("item-apple"))
+        expect(document.activeElement).toBe(el("item-apple"))
+
+        press(el("item-apple"), "ArrowDown")
+        expect(document.activeElement).toBe(el("item-banana"))
+
+        // The list scrolled: another row stands under the pointer, which did not move.
+        pointerout(el("item-apple"), el("item-cherry"))
+        pointerover(el("item-cherry"))
+        expect(document.activeElement).toBe(el("item-banana"))
+
+        pointermove(el("item-cherry"))
+        expect(document.activeElement).toBe(el("item-cherry"))
+      })
+
+      it("a typed letter puts the pointer at rest as an arrow does", async () => {
+        await open()
+        moveOnto(el("item-apple"))
+
+        press(el("item-apple"), "c")
+        expect(document.activeElement).toBe(el("item-cherry"))
+
+        pointerover(el("item-blueberry"))
+        expect(document.activeElement).toBe(el("item-cherry"))
+      })
+
+      it("each open starts with the pointer at rest again", async () => {
+        await open()
+        moveOnto(el("item-cherry"))
+        expect(document.activeElement).toBe(el("item-cherry"))
+
+        pressEscape()
+        await nextFrame()
+        await open()
+        pointerover(el("item-apple"))
+
+        expect(document.activeElement).toBe(el("item-banana"))
+      })
     })
   })
 

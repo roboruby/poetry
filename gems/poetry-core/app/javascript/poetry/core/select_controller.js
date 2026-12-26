@@ -105,6 +105,12 @@ export default class SelectController extends Controller {
   #applied = ""
   #placeholder = ""
   #scrollFrame = null
+  // Whether the pointer has yet to move since the list opened or a key
+  // was last pressed in it. A row that comes to stand under a pointer at
+  // rest (the list opened there, or the keyboard scrolled it there) is
+  // sent the events of a pointer entering it, with no movement: such a
+  // row takes no highlight.
+  #pointerAtRest = true
 
   /**
    * Captures the placeholder, reconciles silently from the native select
@@ -328,6 +334,10 @@ export default class SelectController extends Controller {
     if (this.#claim(event)) return
     if (!this.#isOpen()) return
 
+    // A key puts the pointer at rest again: a row the keyboard scrolls
+    // under it must not take the focus the key just moved.
+    this.#pointerAtRest = true
+
     const target = event.target instanceof Element ? event.target : null
     const item = target?.closest(ITEM_SELECTOR) ?? null
 
@@ -445,6 +455,7 @@ export default class SelectController extends Controller {
     // Named before it shows: a morph since the last open puts the server's
     // naming back.
     this.#nameListbox()
+    this.#pointerAtRest = true
     this.#overlay.show(reason, { seed })
   }
 
@@ -1004,15 +1015,29 @@ export default class SelectController extends Controller {
     useListen(this, content, "scroll", () => this.syncScrollButtons())
     useListen(this, content, "pointerover", this.#onPointerover)
     useListen(this, content, "pointerout", this.#onPointerout)
+    useListen(this, content, "pointermove", this.#onPointermove)
     this.#overlay.wire()
+  }
+
+  // The first movement since the list opened, or since a key: the pointer
+  // is at rest no longer, and the row it stands on takes the highlight,
+  // as each row it enters does from here on.
+  #onPointermove = (event) => {
+    if (!this.#pointerAtRest) return
+
+    this.#pointerAtRest = false
+    this.#onPointerover(event)
   }
 
   // Focus follows the pointer (the menu family's hover-highlight rule):
   // themes style option highlight through focus:
   // alone, so hover highlight IS this focus move. Disabled options clear
-  // it; touch pointers never hover-highlight.
+  // it; touch pointers never hover-highlight. A pointer at rest is
+  // followed nowhere: the list opens on the chosen option whatever row
+  // came to stand under the pointer, and the arrow keys keep the focus
+  // they moved whatever row they scrolled there.
   #onPointerover = (event) => {
-    if (event.pointerType === "touch") return
+    if (this.#pointerAtRest || event.pointerType === "touch") return
 
     const target = event.target instanceof Element ? event.target : null
     const item = target?.closest(ITEM_SELECTOR)
@@ -1025,7 +1050,11 @@ export default class SelectController extends Controller {
 
   // Leaving an option for blank space hands focus back to the content so
   // the highlight clears; option-to-option travel refocuses via pointerover.
+  // A pointer at rest leaves nothing: a row that moved from under it
+  // keeps the focus the keyboard gave it.
   #onPointerout = (event) => {
+    if (this.#pointerAtRest) return
+
     const target = event.target instanceof Element ? event.target : null
     const item = target?.closest(ITEM_SELECTOR)
     const related = event.relatedTarget instanceof Element ? event.relatedTarget : null

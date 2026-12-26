@@ -19,6 +19,10 @@ class PoetryTesterProofs
     selects_keep_focus_after_a_press_outside: "select closed by a press outside leaves focus on its trigger, " \
                                               "under a modal one whatever the press was aimed at, and on the " \
                                               "control pressed beside one that is not modal",
+    selects_open_on_the_chosen_option_under_a_resting_pointer: "select opened from the keyboard while the pointer " \
+                                                               "rests where its list opens lands on the chosen " \
+                                                               "option, and the pointer's first movement takes " \
+                                                               "the highlight",
     popovers_keep_focus_after_a_press_outside: "popover closed by a press outside leaves focus on its trigger " \
                                                "when the press lands on nothing that holds focus, and on the " \
                                                "control pressed beside one that is not modal",
@@ -301,6 +305,100 @@ class PoetryTesterProofs
       @session.has_selector?("#beside:focus")
     raise "the button beside a select that is not modal was pressed #{presses_of_the_button_beside} times" unless
       presses_of_the_button_beside == 1
+  end
+
+  # A select opened from the keyboard while the pointer rests where its
+  # list opens. A browser sends the row that comes to stand under a resting
+  # pointer the events of a pointer entering it, with no movement, and the
+  # select followed them: focus went to that row, where it goes to the
+  # chosen option when the pointer is away. The proof waits for the browser
+  # to have sent the row its event before it reads where focus is, and then
+  # moves the pointer three pixels within the row, which takes the
+  # highlight as any movement onto a row does.
+  def selects_open_on_the_chosen_option_under_a_resting_pointer
+    visit("/previews/poetry/ui/select/valued")
+    select = Poetry::Ui::Testing::Select.new(root_for("select"), session: @session)
+    mouse = @session.driver.browser.mouse
+    row = "[data-slot='select-item'][data-value='blueberry']"
+    on_option = -> { @session.evaluate_script("document.activeElement.getAttribute('data-value')") }
+    @session.execute_script(<<~JS)
+      window.__entered = []
+      document.addEventListener("pointerover", (event) => {
+        const option = event.target.closest("[data-slot='select-item']")
+        if (option) window.__entered.push(option.getAttribute("data-value"))
+      }, true)
+    JS
+
+    mouse.move(x: 900, y: 600)
+    select.open(via: :keyboard)
+    raise "opened with the pointer away, focus was on #{on_option.call.inspect}" unless on_option.call == "banana"
+
+    left, top = centre_of(row)
+    select.close
+    raise "a row took the pointer's events with the pointer away" unless
+      @session.evaluate_script("window.__entered").empty?
+
+    mouse.move(x: left, y: top)
+    select.open(via: :keyboard)
+    entered = Timeout.timeout(Capybara.default_max_wait_time) do
+      sleep 0.05 until @session.evaluate_script("window.__entered").include?("blueberry")
+      true
+    rescue Timeout::Error
+      false
+    end
+    raise "the browser sent the row under the resting pointer no event: the proof saw nothing" unless entered
+    raise "opened under a resting pointer, focus was on #{on_option.call.inspect}" unless on_option.call == "banana"
+
+    mouse.move(x: left + 3, y: top + 1)
+    raise "the pointer's first movement left focus on #{on_option.call.inspect}" unless
+      @session.has_selector?("#{row}:focus")
+
+    selects_keep_the_keyboards_row_when_the_list_scrolls_under_the_pointer(mouse, on_option)
+  end
+
+  # The other way a row comes to stand under a pointer that is not moving:
+  # the arrow keys scroll the list. In a window too short for the list, the
+  # pointer moves onto the second row, which takes the highlight, and rests
+  # there while six arrows walk down: the list scrolls, the browser sends
+  # the row now under the pointer the events of a pointer entering it, and
+  # focus stays where the keys put it. The select followed those events and
+  # threw the keyboard back to the row under the pointer.
+  def selects_keep_the_keyboards_row_when_the_list_scrolls_under_the_pointer(mouse, on_option)
+    window = @session.driver.browser
+    window.resize(width: POETRY_BROWSER_VIEWPORT.first, height: 330)
+    visit("/previews/poetry/ui/select/scrollable")
+    select = Poetry::Ui::Testing::Select.new(root_for("select"), session: @session)
+    @session.execute_script(<<~JS)
+      window.__entered = []
+      document.addEventListener("pointerover", (event) => {
+        const option = event.target.closest("[data-slot='select-item']")
+        if (option) window.__entered.push(option.getAttribute("data-value"))
+      }, true)
+    JS
+    mouse.move(x: 900, y: 300)
+    select.open(via: :keyboard)
+    left, top = centre_of("[data-slot='select-item'][data-value='cst']")
+    mouse.move(x: left - 2, y: top)
+    mouse.move(x: left, y: top)
+    raise "the pointer moved onto a row and focus was on #{on_option.call.inspect}" unless
+      @session.has_selector?("[data-slot='select-item'][data-value='cst']:focus")
+
+    @session.execute_script("window.__entered = []")
+    walked = %w[mst pst gmt cet eet west].map do |value|
+      type(:down)
+      @session.has_selector?("[data-slot='select-item'][data-value='#{value}']:focus", wait: 1) || on_option.call
+    end
+    sent = Timeout.timeout(Capybara.default_max_wait_time) do
+      sleep 0.05 while @session.evaluate_script("window.__entered").empty?
+      true
+    rescue Timeout::Error
+      false
+    end
+    raise "the list never scrolled a row under the resting pointer: the proof saw nothing" unless sent
+    raise "six arrows down from the second row were thrown back by a resting pointer: #{walked}" unless
+      walked.all?(true) && on_option.call == "west"
+  ensure
+    window&.resize(width: POETRY_BROWSER_VIEWPORT.first, height: POETRY_BROWSER_VIEWPORT.last)
   end
 
   # Where focus is once a press outside has closed a popover. A popover is
