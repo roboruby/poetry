@@ -412,6 +412,368 @@ module Poetry
         assert_empty keyboard.typed + one_keyboard.typed
       end
 
+      # --- a tree whose rows a person moves ---
+
+      # A move button of the stand-in tree: on or off, somewhere on screen,
+      # and it tells its tree when it is clicked.
+      class MoveButton
+        attr_reader :name, :middle, :clicks
+
+        def initialize(tree, name, off:, middle:)
+          @tree = tree
+          @name = name
+          @off = off
+          @middle = middle
+          @clicks = []
+        end
+
+        def [](attribute) = (name if attribute == "data-move")
+
+        def disabled? = @off
+
+        def click(*keys)
+          clicks << keys
+          @tree.moved(name)
+        end
+      end
+
+      # A row's grip: where it starts, and its middle.
+      Grip = Struct.new(:row, :left, :middle)
+
+      # The grip of a driver that scrolls a node into view.
+      class ScrollingGrip < Grip
+        def scroll_to(node) = row.tree.scrolled << node.row.value
+      end
+
+      # A row's label.
+      Label = Struct.new(:words) do
+        def text(*) = " #{words} "
+      end
+
+      # A row of the stand-in tree: its value and its label, its move
+      # buttons, its grip, its own box, and where the rows under it end.
+      class MovableRow
+        attr_reader :tree, :value, :buttons, :grip, :top, :bottom, :block_bottom
+
+        def initialize(tree, value, level:, top:, block_bottom: top + 30, off: [], bare: false, grip: ScrollingGrip)
+          @tree = tree
+          @value = value
+          @top = top
+          @bottom = top + 30
+          @block_bottom = block_bottom
+          start = 8 + ((level - 1) * 20)
+          @grip = grip.new(self, start, [start + 10.0, top + 15.0])
+          names = bare ? [] : %w[up down outdent indent]
+          @buttons = names.each_with_index.map do |name, at|
+            MoveButton.new(tree, name, off: off.include?(name), middle: [200.0 + (at * 24), top + 15.0])
+          end
+        end
+
+        def [](attribute) = (value if attribute == "data-value")
+
+        def all(_selector, **) = buttons
+
+        def find(selector, **) = selector.include?("grip") ? grip : Label.new(value.capitalize)
+
+        def button(name) = buttons.find { |each| each.name == name }
+      end
+
+      # The stand-in tree a tester is given as its root. A move makes it
+      # say what it was told to say next, and leaves it busy for as many
+      # reads as it was told to stay busy (for ever when it is stuck).
+      class MovableTree
+        attr_reader :rows, :moves, :scrolled
+        attr_accessor :said, :says_next, :direction, :busy_reads
+
+        def initialize(grip: ScrollingGrip)
+          @rows = [
+            MovableRow.new(self, "docs", level: 1, top: 100, block_bottom: 220, off: %w[up outdent indent], grip: grip),
+            MovableRow.new(self, "report", level: 2, top: 130, off: %w[up indent], grip: grip),
+            MovableRow.new(self, "budget", level: 2, top: 160, grip: grip),
+            MovableRow.new(self, "notes", level: 2, top: 190, bare: true, grip: grip),
+            MovableRow.new(self, "photos", level: 1, top: 220, off: %w[down outdent], grip: grip)
+          ]
+          @moves = []
+          @scrolled = []
+          @said = ""
+          @direction = "ltr"
+          @busy_reads = 0
+          @after_move = 0
+        end
+
+        # How many reads of its busy mark the tree answers busy to after each move.
+        def stays_busy(reads) = @after_move = reads
+
+        def [](attribute)
+          return unless attribute == "data-busy" && busy_reads.positive?
+
+          self.busy_reads -= 1
+          ""
+        end
+
+        def all(_selector, **) = rows
+
+        def row(value) = rows.find { |each| each.value == value }
+
+        def moved(what)
+          moves << what
+          self.said = says_next if says_next
+          self.busy_reads = @after_move
+        end
+      end
+
+      # A mouse of a driver's own for the stand-in tree: a click lands on
+      # the move button whose middle it names, and letting go ends a drag.
+      class TreeMouse
+        attr_reader :calls
+
+        def initialize(tree)
+          @tree = tree
+          @calls = []
+        end
+
+        def click(**at)
+          calls << [:click, at]
+          button = @tree.rows.flat_map(&:buttons).find { |each| each.middle == at.values_at(:x, :y) }
+          @tree.moved(button.name)
+        end
+
+        def move(**at) = calls << [:move, at]
+
+        def down = calls << [:down]
+
+        def up
+          calls << [:up]
+          @tree.moved("drag")
+        end
+      end
+
+      # A keyboard of a driver's own for the stand-in tree: every chord is a move.
+      class TreeKeyboard
+        attr_reader :typed
+
+        def initialize(tree)
+          @tree = tree
+          @typed = []
+        end
+
+        def type(key)
+          typed << key
+          @tree.moved("key")
+        end
+      end
+
+      # A session that answers what a tree's tester asks of the page: what
+      # was announced, which way text runs, and where a node is.
+      class TreeSession
+        attr_reader :driver, :focused
+
+        def initialize(tree, driver)
+          @tree = tree
+          @driver = driver
+          @focused = []
+        end
+
+        def evaluate_script(script, node = nil)
+          return @tree.said if script.include?("announce-region")
+          return @tree.direction if script.include?("direction")
+          return [node.top, node.block_bottom] if script.include?("last.getBoundingClientRect().bottom")
+          return node.middle if script.include?("r.y + r.height / 2")
+          return node.bottom if script.end_with?("getBoundingClientRect().bottom")
+
+          node.left if script.end_with?("getBoundingClientRect().left")
+        end
+
+        def execute_script(script, node) = (@focused << node if script == "arguments[0].focus()")
+      end
+
+      def movable = @movable ||= MovableTree.new
+
+      # A tester of the stand-in tree on a driver with this mouse and this keyboard.
+      def mover(mouse: nil, keyboard: nil, tree: movable)
+        poetry_tree(tree, session: TreeSession.new(tree, Driver.new(Armed.new(mouse, keyboard))))
+      end
+
+      # A tester of the stand-in tree on a driver, whatever it holds.
+      def mover_on(driver, tree: movable) = poetry_tree(tree, session: TreeSession.new(tree, driver))
+
+      def clicked = movable.rows.flat_map(&:buttons).reject { |button| button.clicks.empty? }.map(&:name)
+
+      test "a tree's move presses the row's own button with the driver's mouse, at its middle" do
+        mouse = TreeMouse.new(movable)
+        tester = mover(mouse: mouse)
+
+        assert_same tester, tester.move("budget", :down)
+        assert_equal [[:click, { x: 224.0, y: 175.0 }]], mouse.calls
+        assert_equal %w[down], movable.moves
+        assert_empty clicked, "the node is not clicked where the driver has a mouse"
+
+        tester.move("Report", :outdent)
+
+        assert_equal [:click, { x: 248.0, y: 145.0 }], mouse.calls.last, "a row is found by its label too"
+        assert_equal %w[down outdent], movable.moves
+      end
+
+      test "a tree's move is a click on the button where the driver has no mouse, or no browser to ask" do
+        UNARMED.each do |driver|
+          @movable = nil
+          tester = mover_on(driver)
+
+          assert_same tester, tester.move("budget", :indent), driver.inspect
+          assert_equal [[]], movable.row("budget").button("indent").clicks
+          assert_equal %w[indent], clicked
+          assert_equal %w[indent], movable.moves
+        end
+      end
+
+      test "a tree's move refuses a button that is off and a row that has none, and presses nothing" do
+        mouse = TreeMouse.new(movable)
+        tester = mover(mouse: mouse)
+        off = assert_raises(Capybara::ExpectationNotMet) { tester.move("report", :up) }
+        none = assert_raises(Capybara::ExpectationNotMet) { tester.move("notes", :down) }
+        by_key = assert_raises(Capybara::ExpectationNotMet) { tester.move("photos", :down, via: :keyboard) }
+
+        assert_equal '"report" cannot move up now (its button is off)', off.message
+        assert_equal '"notes" cannot move down now (its button is off)', none.message
+        assert_equal '"photos" cannot move down now (its button is off)', by_key.message
+        assert_empty mouse.calls
+        assert_empty movable.moves
+      end
+
+      test "a tree's move from the keyboard gives the row focus and types the move's keys, pressing no button" do
+        keyboard = TreeKeyboard.new(movable)
+        mouse = TreeMouse.new(movable)
+        tester = mover(mouse: mouse, keyboard: keyboard)
+
+        assert_same tester, tester.move("budget", :up, via: :keyboard)
+        %i[down outdent indent].each { |move| tester.move("budget", move, via: :keyboard) }
+
+        assert_equal [%i[alt up], %i[alt down], %i[alt shift left], %i[alt shift right]], keyboard.typed
+        assert_equal [movable.row("budget")] * 4, tester.session.focused
+        assert_empty mouse.calls
+        assert_empty clicked
+        assert_equal %w[key key key key], movable.moves
+      end
+
+      test "where text runs right to left the keys of Indent and Outdent change places" do
+        movable.direction = "rtl"
+        keyboard = TreeKeyboard.new(movable)
+        tester = mover(keyboard: keyboard)
+        tester.move("budget", :indent, via: :keyboard).move("budget", :outdent, via: :keyboard)
+        tester.move("budget", :up, via: :keyboard)
+
+        assert_equal [%i[alt shift left], %i[alt shift right], %i[alt up]], keyboard.typed
+      end
+
+      test "a tree's move returns once the tree is no longer busy, and says so when it stays busy" do
+        movable.stays_busy(3)
+        tester = mover(mouse: TreeMouse.new(movable))
+
+        assert_same tester, tester.move("budget", :up)
+        assert_equal 0, movable.busy_reads, "it read the busy mark until the tree had settled"
+        refute_predicate tester, :busy?
+
+        movable.stays_busy(1_000_000)
+        error = Capybara.using_wait_time(0.1) do
+          assert_raises(Capybara::ExpectationNotMet) { tester.move("budget", :up) }
+        end
+
+        assert_equal "the given node still waiting for the server's answer", error.message
+        assert_predicate tester, :busy?
+      end
+
+      test "a tree reads what was announced since its last move, and nothing where nothing new was said" do
+        tester = mover(mouse: TreeMouse.new(movable))
+
+        assert_equal "", Capybara.using_wait_time(0.1) { tester.announced }, "an empty region"
+
+        movable.said = "Report moved up."
+        movable.says_next = "Budget moved down."
+        tester.move("budget", :down)
+
+        assert_equal "Budget moved down.", tester.announced
+
+        movable.says_next = nil
+        tester.move("budget", :up)
+
+        assert_equal "", Capybara.using_wait_time(0.1) { tester.announced }, "the last move's words still stand there"
+      end
+
+      test "a tree's drag says so when the driver has no pointer: no browser, or a browser with no mouse" do
+        UNARMED.each do |driver|
+          error = assert_raises(Capybara::ExpectationNotMet, driver.inspect) do
+            mover_on(driver).drag("budget", before: "report")
+          end
+
+          assert_equal "drag needs a driver with a raw pointer (Cuprite)", error.message, driver.inspect
+        end
+        assert_empty movable.moves
+      end
+
+      test "a tree's drag takes the row by its grip and lets go two pixels inside the top of the row it lands above" do
+        mouse = TreeMouse.new(movable)
+        tester = mover(mouse: mouse)
+
+        assert_same tester, tester.drag("budget", before: "docs")
+        assert_equal [[:move, { x: 38.0, y: 175.0 }], [:down], [:move, { x: 18.0, y: 102, steps: 12 }], [:up]],
+                     mouse.calls
+        assert_equal %w[budget], movable.scrolled, "the grip is scrolled into view first"
+        assert_equal %w[drag], movable.moves
+      end
+
+      test "a tree's drag lands below a row inside the last row under it, as far sideways as the grips stand apart" do
+        mouse = TreeMouse.new(movable)
+        tester = mover(mouse: mouse)
+        tester.drag("photos", after: "docs")
+        tester.drag("photos", after: "Report")
+        tester.drag("report", after: "photos")
+
+        assert_equal [{ x: 18.0, y: 218, steps: 12 }, { x: 38.0, y: 158, steps: 12 }, { x: 18.0, y: 248, steps: 12 }],
+                     mouse.calls.select { |name, at| name == :move && at.key?(:steps) }.map(&:last)
+        assert_equal [{ x: 18.0, y: 235.0 }, { x: 18.0, y: 235.0 }, { x: 38.0, y: 145.0 }],
+                     mouse.calls.select { |name, at| name == :move && !at.key?(:steps) }.map(&:last)
+      end
+
+      test "a tree's drag onto a row lets go over the middle of that row's own box, with no sideways travel" do
+        mouse = TreeMouse.new(movable)
+        tester = mover(mouse: mouse)
+
+        assert_same tester, tester.drag("budget", onto: "docs")
+        assert_equal [[:move, { x: 38.0, y: 175.0 }], [:down], [:move, { x: 38.0, y: 115, steps: 12 }], [:up]],
+                     mouse.calls
+      end
+
+      test "a grip that cannot be scrolled to is taken where it is" do
+        @movable = MovableTree.new(grip: Grip)
+        mouse = TreeMouse.new(movable)
+        mover(mouse: mouse).drag("budget", before: "report")
+
+        assert_equal [:move, { x: 38.0, y: 132, steps: 12 }], mouse.calls[2]
+        assert_empty movable.scrolled
+      end
+
+      test "a tree's drag waits for the tree to settle, and marks what was announced before it" do
+        movable.said = "Report moved up."
+        movable.stays_busy(2)
+        tester = mover(mouse: TreeMouse.new(movable))
+        tester.drag("budget", before: "report")
+
+        assert_equal 0, movable.busy_reads
+        assert_equal "", Capybara.using_wait_time(0.1) { tester.announced }, "the drag announced nothing new"
+
+        movable.says_next = "Budget moved before Report."
+        tester.drag("budget", before: "report")
+
+        assert_equal "Budget moved before Report.", tester.announced
+
+        movable.stays_busy(1_000_000)
+        error = Capybara.using_wait_time(0.1) do
+          assert_raises(Capybara::ExpectationNotMet) { tester.drag("budget", onto: "docs") }
+        end
+
+        assert_equal "the given node still waiting for the server's answer", error.message
+      end
+
       # --- tabs, by keyboard ---
 
       def tabs(list, keyboard) = poetry_tabs(list, session: Session.new(list, Driver.new(Armed.new(nil, keyboard))))
