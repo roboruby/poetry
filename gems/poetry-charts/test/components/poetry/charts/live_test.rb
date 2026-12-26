@@ -71,6 +71,7 @@ module Poetry
         assert_equal 4, frame["barGap"]
         assert_equal "10%", frame["barCategoryGap"]
         assert_equal [4, 4, 0, 0], frame.dig("series", "desktop", "radius")
+        assert frame["categoryLabelBand"], "the renderer cuts a label to the band under its bar"
       end
 
       def test_horizontal_bar_speaks_through_the_y_axis
@@ -84,6 +85,7 @@ module Poetry
 
         assert_equal "month", parsed.dig("spec", "axes", "y", "dataKey")
         assert_equal "horizontal", parsed.dig("frame", "layout")
+        refute parsed.dig("frame", "categoryLabelBand"), "labels beside the bars have no band to be cut to"
       end
 
       def test_a_horizontal_chart_s_grown_strip_and_label_cut_ride_the_frame
