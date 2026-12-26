@@ -31,6 +31,13 @@ const CONTENT_LAYER_CONTROLLERS = ["poetry--core--focus-scope", "poetry--core--d
  * set from modal. Close reverses: presence exit -> hidden -> tokens removed
  * -> focus-scope's disconnect restores focus to the trigger (suppressed for
  * outside-press when non-modal: focus follows the click).
+ *
+ * AFTER A PRESS OUTSIDE focus is with the trigger unless the press gave
+ * it to a control. Under a modal popover the page takes no press, so it
+ * is always the trigger; beside one that is not modal a control that was
+ * pressed takes focus and keeps it, and a press on nothing focusable,
+ * which the browser would leave on the page body, leaves it on the
+ * trigger. The machine follows the press to its end to see which.
  */
 export default class PopoverController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -58,6 +65,7 @@ export default class PopoverController extends Controller {
       layers: CONTENT_LAYER_CONTROLLERS,
       eventPrefix: EVENT_PREFIX,
       modal: () => this.modalValue,
+      returnLostFocus: true,
       activateLayers: (content) => this.#activateLayers(content),
       openDetail: () => ({})
     })

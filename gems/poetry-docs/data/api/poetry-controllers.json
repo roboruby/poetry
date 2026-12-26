@@ -8914,7 +8914,7 @@
       "path": "poetry--core--popover",
       "type": "controller",
       "superclass": null,
-      "docstring": "The Popover controller (the popper-consumer trio's click-open member):\nthe shared overlay machine with ALL item machinery deleted - no\ntypeahead, no roving, no subs, no collection. What remains is exactly\nthe APG dialog-pattern-lite: the trigger toggles a role=dialog panel,\nfocus MOVES INTO the content on open (focus-scope's mount default -\ndeliberately NOT vetoed, the contrast with the menu family's\ndata-open-reason contract) and RETURNS to the trigger on close; the\ntrap is enforced only when modal (the default is modal: FALSE - the\ndeliberate contrast with the menu family's true).\n\nSTRUCTURAL RESOLUTION, no targets: the content is found via the trigger's\naria-controls id (portal-safe - the menu-controller pattern verbatim);\ncontent-level listeners are wired programmatically in connect for the same\nreason.\n\nThe layer stack is ACTIVATED on open: focus-scope + dismissable are\nappended to the content's data-controller (a statically-connected trap on\nhidden content would steal focus at page load; a static dismissable would\nswallow topmost-Esc), with trapped / disable-outside-pointer-events both\nset from modal. Close reverses: presence exit -> hidden -> tokens removed\n-> focus-scope's disconnect restores focus to the trigger (suppressed for\noutside-press when non-modal: focus follows the click).\n\n**Values**:\n- `open` (Boolean, default: false): Whether the popover is open.\n- `modal` (Boolean, default: false): Whether the open popover traps focus and blocks outside pointer events.\n\n**Events**: `poetry:popover:closed`, `poetry:popover:open`",
+      "docstring": "The Popover controller (the popper-consumer trio's click-open member):\nthe shared overlay machine with ALL item machinery deleted - no\ntypeahead, no roving, no subs, no collection. What remains is exactly\nthe APG dialog-pattern-lite: the trigger toggles a role=dialog panel,\nfocus MOVES INTO the content on open (focus-scope's mount default -\ndeliberately NOT vetoed, the contrast with the menu family's\ndata-open-reason contract) and RETURNS to the trigger on close; the\ntrap is enforced only when modal (the default is modal: FALSE - the\ndeliberate contrast with the menu family's true).\n\nSTRUCTURAL RESOLUTION, no targets: the content is found via the trigger's\naria-controls id (portal-safe - the menu-controller pattern verbatim);\ncontent-level listeners are wired programmatically in connect for the same\nreason.\n\nThe layer stack is ACTIVATED on open: focus-scope + dismissable are\nappended to the content's data-controller (a statically-connected trap on\nhidden content would steal focus at page load; a static dismissable would\nswallow topmost-Esc), with trapped / disable-outside-pointer-events both\nset from modal. Close reverses: presence exit -> hidden -> tokens removed\n-> focus-scope's disconnect restores focus to the trigger (suppressed for\noutside-press when non-modal: focus follows the click).\n\nAFTER A PRESS OUTSIDE focus is with the trigger unless the press gave\nit to a control. Under a modal popover the page takes no press, so it\nis always the trigger; beside one that is not modal a control that was\npressed takes focus and keeps it, and a press on nothing focusable,\nwhich the browser would leave on the page body, leaves it on the\ntrigger. The machine follows the press to its end to see which.\n\n**Values**:\n- `open` (Boolean, default: false): Whether the popover is open.\n- `modal` (Boolean, default: false): Whether the open popover traps focus and blocks outside pointer events.\n\n**Events**: `poetry:popover:closed`, `poetry:popover:open`",
       "examples": [],
       "file": "app/javascript/poetry/core/popover_controller.js",
       "methods": [
@@ -8928,7 +8928,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/popover_controller.js",
-          "line": 54
+          "line": 61
         },
         {
           "name": "disconnect",
@@ -8940,7 +8940,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/popover_controller.js",
-          "line": 73
+          "line": 81
         },
         {
           "name": "openValueChanged",
@@ -8960,7 +8960,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/popover_controller.js",
-          "line": 85
+          "line": 93
         },
         {
           "name": "toggle",
@@ -8972,7 +8972,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/popover_controller.js",
-          "line": 97
+          "line": 105
         },
         {
           "name": "open",
@@ -8984,7 +8984,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/popover_controller.js",
-          "line": 103
+          "line": 111
         },
         {
           "name": "close",
@@ -9004,7 +9004,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/popover_controller.js",
-          "line": 113
+          "line": 121
         }
       ],
       "constants": []

@@ -19,6 +19,9 @@ class PoetryTesterProofs
     selects_keep_focus_after_a_press_outside: "select closed by a press outside leaves focus on its trigger, " \
                                               "under a modal one whatever the press was aimed at, and on the " \
                                               "control pressed beside one that is not modal",
+    popovers_keep_focus_after_a_press_outside: "popover closed by a press outside leaves focus on its trigger " \
+                                               "when the press lands on nothing that holds focus, and on the " \
+                                               "control pressed beside one that is not modal",
     menu_sequence: "menu opens, activates by pointer and by keyboard, and closes",
     menus_with_no_row_to_focus: "menu whose rows are all disabled takes focus itself from the keyboard, as a " \
                                 "submenu whose rows are does, and the keys that close each still do",
@@ -298,6 +301,59 @@ class PoetryTesterProofs
       @session.has_selector?("#beside:focus")
     raise "the button beside a select that is not modal was pressed #{presses_of_the_button_beside} times" unless
       presses_of_the_button_beside == 1
+  end
+
+  # Where focus is once a press outside has closed a popover. A popover is
+  # not modal unless told so: the press reaches the page, a control takes
+  # focus and keeps it, and a press on nothing leaves focus on the trigger.
+  # Under a modal one the page takes no press, so every press outside lands
+  # on nothing: focus stays with the trigger, as it does after Escape, and
+  # the control aimed at is not pressed. Left to the browser, each press on
+  # nothing ended with focus on the page body.
+  def popovers_keep_focus_after_a_press_outside
+    trigger = "[data-slot='popover-trigger']"
+    open = "[data-slot='popover-content'][data-open]"
+    closed = "[data-slot='popover-content'][data-closed]"
+    opened = lambda do
+      press_at(*centre_of(trigger))
+      @session.assert_selector(open)
+      raise "an open popover left focus on #{focused}" unless
+        @session.has_selector?("[data-slot='popover-content'] :focus")
+    end
+
+    visit("/previews/poetry/ui/popover/default")
+    add_a_button_beside
+    count_presses_of_the_button_beside
+    opened.call
+    press_at(*NOWHERE)
+    @session.assert_selector(closed, visible: :all)
+    raise "a press on nothing beside a popover left focus on #{focused}" unless focus_reaches?("popover-trigger")
+
+    opened.call
+    press_at(*centre_of("#beside"))
+    @session.assert_selector(closed, visible: :all)
+    raise "a press on a button beside a popover left focus on #{focused}" unless
+      @session.has_selector?("#beside:focus")
+    raise "the button beside a popover was pressed #{presses_of_the_button_beside} times" unless
+      presses_of_the_button_beside == 1
+
+    visit("/previews/poetry/ui/popover/modal")
+    add_a_button_beside
+    count_presses_of_the_button_beside
+    opened.call
+    press_at(*NOWHERE)
+    @session.assert_selector(closed, visible: :all)
+    raise "a press on nothing under a modal popover left focus on #{focused}" unless
+      focus_reaches?("popover-trigger")
+
+    @session.execute_script("document.querySelector(arguments[0]).focus()", trigger)
+    type(:Enter)
+    @session.assert_selector(open)
+    press_at(*centre_of("#beside"))
+    @session.assert_selector(closed, visible: :all)
+    raise "opened by keyboard, a press on a button under a modal popover left focus on #{focused}" unless
+      focus_reaches?("popover-trigger")
+    raise "a button under a modal popover was pressed" unless presses_of_the_button_beside.zero?
   end
 
   # The menu activates an item by pointer and by keyboard, lists its

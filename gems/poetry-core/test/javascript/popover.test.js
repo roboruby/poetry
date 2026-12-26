@@ -22,6 +22,45 @@ const controllersOf = (id) => (el(id).getAttribute("data-controller") ?? "").spl
 const pressEscape = () =>
   window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
 
+const flushMicrotasks = () => Promise.resolve().then(() => Promise.resolve())
+
+const mouse = (type, element) =>
+  element.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }))
+
+// What a mousedown's default does: focus goes to what was pressed when
+// that can hold focus, and leaves everything when it cannot.
+const land = (element) => {
+  mouse("mousedown", element)
+
+  if (element.matches("button, a[href], input, [tabindex]")) element.focus()
+  else document.activeElement?.blur()
+}
+
+// The first half of a mouse's press as a browser sends it: the
+// pointerdown, what its listeners left in the microtask queue (a layer
+// that closed on it disconnects there), then the mousedown.
+const pressDown = async (element) => {
+  mouse("pointerdown", element)
+  await flushMicrotasks()
+  land(element)
+}
+
+// The second half: the release and its click.
+const release = (element) => {
+  mouse("pointerup", element)
+  mouse("mouseup", element)
+  mouse("click", element)
+}
+
+// Under a modal popover the page takes no press: each one lands on the
+// root element, as a press on an empty part of the page does.
+const nothing = () => document.documentElement
+
+const settled = async () => {
+  await nextFrame()
+  await nextFrame()
+}
+
 const record = (type, target) => {
   const seen = []
   target.addEventListener(type, (event) => seen.push(event.detail))
@@ -209,6 +248,97 @@ describe("poetry--core--popover", () => {
 
       expect(el("content").hidden).toBe(true)
       expect(document.activeElement).toBe(el("trigger"))
+    })
+  })
+
+  // A press outside closes the popover and then lands on the page. Left to
+  // the browser, a press on nothing focusable ended with focus on the page
+  // body: under a modal popover every press lands on nothing, and it took
+  // focus from the trigger a moment after the close had returned it there;
+  // a popover that is not modal returns no focus as it closes.
+  describe("where focus is once a press outside is over", () => {
+    const openOn = async (options) => {
+      await mount(options)
+      el("trigger").focus()
+      el("trigger").click()
+      await nextFrame()
+      expect(document.activeElement).toBe(el("field"))
+    }
+
+    it.each([
+      ["modal", { modal: true }],
+      ["not modal", {}]
+    ])("%s: a press on nothing focusable leaves focus on the trigger", async (_which, options) => {
+      await openOn(options)
+
+      await pressDown(nothing())
+      release(nothing())
+      await settled()
+
+      expect(el("content").hidden).toBe(true)
+      expect(document.activeElement).toBe(el("trigger"))
+    })
+
+    it("not modal: a control the press landed on takes focus and keeps it", async () => {
+      await openOn()
+
+      await pressDown(el("outside"))
+      release(el("outside"))
+      await settled()
+
+      expect(el("content").hidden).toBe(true)
+      expect(document.activeElement).toBe(el("outside"))
+    })
+
+    it("focus is left alone while the button is down, and returns on the release", async () => {
+      await openOn()
+
+      await pressDown(nothing())
+      await settled()
+      expect(el("content").hidden).toBe(true)
+      expect(document.activeElement).toBe(document.body)
+
+      release(nothing())
+      await settled()
+      expect(document.activeElement).toBe(el("trigger"))
+    })
+
+    it("a press inside the popover is followed by nothing", async () => {
+      await openOn()
+
+      await pressDown(el("inner"))
+      release(el("inner"))
+      await settled()
+
+      expect(el("content").hasAttribute("data-open")).toBe(true)
+      expect(document.activeElement).toBe(el("inner"))
+    })
+
+    it("Escape is followed by nothing: a later release moves no focus", async () => {
+      await openOn({ modal: true })
+
+      pressEscape()
+      await settled()
+      expect(document.activeElement).toBe(el("trigger"))
+
+      el("trigger").blur()
+      release(nothing())
+      await settled()
+
+      expect(document.activeElement).toBe(document.body)
+    })
+
+    it("a popover the same press opened again keeps the focus it took", async () => {
+      await openOn()
+
+      await pressDown(nothing())
+      el("trigger").click() // a host's script that opens it again before the release
+      await nextFrame()
+      mouse("pointerup", nothing())
+      await settled()
+
+      expect(el("content").hasAttribute("data-open")).toBe(true)
+      expect(document.activeElement).toBe(el("field"))
     })
   })
 
