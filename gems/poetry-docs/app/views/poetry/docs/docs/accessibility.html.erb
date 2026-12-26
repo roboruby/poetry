@@ -201,10 +201,13 @@
         <li>
           A date or time field's segments are read as one group named by
           the field's label, disabled with the field, and each segment
-          says invalid when the field is. An arrow, a page key, Home or
-          End changes a segment when pressed alone; with Ctrl, Alt or
-          Meta held it changes nothing and is left to the screen reader
-          and the platform. Alt with ArrowDown opens a date picker's
+          says invalid when the field is. A key acts on a segment when
+          pressed alone or with Shift. With Ctrl, Alt or Meta held, no key
+          steps a segment, moves to another, advances or erases: the
+          chord is left to the screen reader and the platform, so Alt
+          with ArrowLeft goes back a page where a browser means that, and
+          Ctrl or Command with Enter reaches a page's own shortcut. Alt
+          with ArrowDown opens a date picker's
           calendar from its trigger. Typing an hour fills an empty
           AM/PM with the AM it shows, so 9 then 30 gives 9:30 AM. A number
           field's steppers carry the field's name ("Increase Quantity"),

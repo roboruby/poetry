@@ -6620,7 +6620,7 @@
       "path": "poetry--core--date-field",
       "type": "controller",
       "superclass": null,
-      "docstring": "The segmented date/time editor. The component renders a real native\n<input type=date|time> that IS the form value (no JS = native pickers;\nits ISO value format is exactly the wire contract), plus an empty group.\nThis controller builds per-segment role=spinbutton spans from\nIntl.DateTimeFormat.formatToParts - so the LOCALE decides segment order\nand literals - and syncs segments -> native input eagerly whenever the\nvalue is complete and valid, constraining on blur (February 31st is\nrepresentable mid-edit; commit clamps).\n\nHour is stored in the locale's hour cycle with a separate dayPeriod\nsegment; the cycle itself is INFERRED by formatting (two Intl bugs make\nresolvedOptions() untrustworthy - helpers/incomplete_date.js).\n\nLatin-digit typing only (the NumberField documented divergence); the\nDISPLAY uses Intl.NumberFormat, so locales that render non-latin digits\nstill see their own numerals.\n\nA chord is not a step: with Alt, Ctrl or Meta held, an arrow, a page\nkey, Home or End changes no segment and is left to the browser, since\nthe chord belongs to the platform and to assistive technology (Alt\nwith ArrowDown opens a picker, the others move through the page). The\nkeydown still bubbles, so a wrapper can open a calendar on it.\n\n**Targets**: `group`, `input`\n\n**Values**:\n- `locale` (String, default: \"\"): The BCP 47 locale the segments format in; empty follows the document language.\n- `hourCycle` (String, default: \"\"): The clock convention, h12 or h23; empty follows the locale.\n- `seconds` (Boolean, default: false): optional pin: h11|h12|h23|h24\n- `placeholder` (String, default: \"\"): The ISO value the segments open on before the field has one.\n- `labels` (Object, default: {}): ISO seed for arrow fills\n- `placeholders` (Object, default: {}): segment-name fallbacks (i18n)\n\n**Events**: `poetry:date-field:change`",
+      "docstring": "The segmented date/time editor. The component renders a real native\n<input type=date|time> that IS the form value (no JS = native pickers;\nits ISO value format is exactly the wire contract), plus an empty group.\nThis controller builds per-segment role=spinbutton spans from\nIntl.DateTimeFormat.formatToParts - so the LOCALE decides segment order\nand literals - and syncs segments -> native input eagerly whenever the\nvalue is complete and valid, constraining on blur (February 31st is\nrepresentable mid-edit; commit clamps).\n\nHour is stored in the locale's hour cycle with a separate dayPeriod\nsegment; the cycle itself is INFERRED by formatting (two Intl bugs make\nresolvedOptions() untrustworthy - helpers/incomplete_date.js).\n\nLatin-digit typing only (the NumberField documented divergence); the\nDISPLAY uses Intl.NumberFormat, so locales that render non-latin digits\nstill see their own numerals.\n\nA chord is the platform's, never a segment's: with Alt, Ctrl or Meta\nheld, no key steps a segment, moves to another, advances or erases. The\nkey is left to the browser, unprevented, since the chord belongs to the\nplatform and to assistive technology (Alt with ArrowDown opens a picker,\nAlt with ArrowLeft goes back a page, Ctrl or Meta with Enter is a page's\nown shortcut). The keydown still bubbles, so a wrapper can open a\ncalendar on it. A chord's Backspace or Delete comes back from the\nbrowser as a request to delete a word or a line, and that request is\nrefused: a segment holds a value, not text. Shift is no chord.\n\n**Targets**: `group`, `input`\n\n**Values**:\n- `locale` (String, default: \"\"): The BCP 47 locale the segments format in; empty follows the document language.\n- `hourCycle` (String, default: \"\"): The clock convention, h12 or h23; empty follows the locale.\n- `seconds` (Boolean, default: false): optional pin: h11|h12|h23|h24\n- `placeholder` (String, default: \"\"): The ISO value the segments open on before the field has one.\n- `labels` (Object, default: {}): ISO seed for arrow fills\n- `placeholders` (Object, default: {}): segment-name fallbacks (i18n)\n\n**Events**: `poetry:date-field:change`",
       "examples": [],
       "file": "app/javascript/poetry/core/date_field_controller.js",
       "methods": [
@@ -6634,7 +6634,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_field_controller.js",
-          "line": 81
+          "line": 86
         },
         {
           "name": "disconnect",
@@ -6646,7 +6646,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_field_controller.js",
-          "line": 103
+          "line": 108
         },
         {
           "name": "focusGap",
@@ -6666,7 +6666,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_field_controller.js",
-          "line": 119
+          "line": 124
         },
         {
           "name": "settle",
@@ -6686,7 +6686,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_field_controller.js",
-          "line": 598
+          "line": 610
         }
       ],
       "constants": []

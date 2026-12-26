@@ -31,6 +31,7 @@
 
 ### Changed
 
+- The Accessibility guide says that in a date or time field no key in a chord with Ctrl, Alt or Meta steps a segment, moves to another, advances or erases, and what the platform does with two of them.
 - The Accessibility guide says what a chord does in a date or time field (Ctrl, Alt or Meta with an arrow, a page key, Home or End changes no segment) and that Alt with ArrowDown opens a date picker's calendar from its trigger.
 - The Radio Group's "With description" example gives each option its line with the item's `description:`. It stacked two spans inside `label:` by hand, which put the description in the radio's name and forced a text size the theme owns; the line is now described by the radio and sized by the theme.
 - The Core library, MCP and Command Line pages, with their markdown mirrors, say where a component's known problems appear: the `full` contract and the rest line of `bin/poetry show`.

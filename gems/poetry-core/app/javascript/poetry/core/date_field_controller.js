@@ -11,9 +11,9 @@ const EVENT_PREFIX = "poetry:date-field"
 const isApplePlatform = () => /iP(hone|ad|od)/.test(navigator.userAgent) ||
   (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
 
-// The keys that change a segment's value: a step, a page step, or a jump
-// to a limit.
-const VALUE_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"])
+// The keys that erase. Held with Alt, Ctrl or Meta, each comes back from
+// the browser as a request to delete a word or a line.
+const ERASE_KEYS = new Set(["Backspace", "Delete"])
 
 const EDITABLE = {
   date: ["year", "month", "day"],
@@ -39,11 +39,15 @@ const EDITABLE = {
  * DISPLAY uses Intl.NumberFormat, so locales that render non-latin digits
  * still see their own numerals.
  *
- * A chord is not a step: with Alt, Ctrl or Meta held, an arrow, a page
- * key, Home or End changes no segment and is left to the browser, since
- * the chord belongs to the platform and to assistive technology (Alt
- * with ArrowDown opens a picker, the others move through the page). The
- * keydown still bubbles, so a wrapper can open a calendar on it.
+ * A chord is the platform's, never a segment's: with Alt, Ctrl or Meta
+ * held, no key steps a segment, moves to another, advances or erases. The
+ * key is left to the browser, unprevented, since the chord belongs to the
+ * platform and to assistive technology (Alt with ArrowDown opens a picker,
+ * Alt with ArrowLeft goes back a page, Ctrl or Meta with Enter is a page's
+ * own shortcut). The keydown still bubbles, so a wrapper can open a
+ * calendar on it. A chord's Backspace or Delete comes back from the
+ * browser as a request to delete a word or a line, and that request is
+ * refused: a segment holds a value, not text. Shift is no chord.
  */
 export default class DateFieldController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -68,6 +72,7 @@ export default class DateFieldController extends Controller {
   #segments = [] // [{ element, type }]
   #segmentDigits = {} // per-type display width, measured from the locale
   #entered = "" // digit accumulator for the focused segment
+  #chordErase = false // the last key down was Backspace or Delete in a chord
   #compositionSnapshot = null
   #dayPeriodNames = null // { am, pm }
   #onSelectionChange = () => this.#collapseSelectionInSegment()
@@ -393,9 +398,13 @@ export default class DateFieldController extends Controller {
   // --- keyboard ---
 
   #onKeydown(event, element, type) {
+    const chord = event.altKey || event.ctrlKey || event.metaKey
+
+    // Remembered for the editing request that follows the key (#onBeforeinput).
+    this.#chordErase = chord && ERASE_KEYS.has(event.key)
     if (event.isComposing || this.inputTarget.readOnly) return
-    // A chord on a key that changes the value is the platform's, never a step.
-    if (VALUE_KEYS.has(event.key) && (event.altKey || event.ctrlKey || event.metaKey)) return
+    // A chord is the platform's: no step, no move, no advance and no erase.
+    if (chord) return
 
     switch (event.key) {
       case "ArrowUp": this.#step(event, element, type, 1); break
@@ -509,7 +518,10 @@ export default class DateFieldController extends Controller {
     event.preventDefault()
 
     if (event.inputType.startsWith("delete")) {
-      this.#erase(element, type)
+      // What a chord's Backspace or Delete asks for (a word, a line) is
+      // refused; a request that follows no such key (a phone's keyboard,
+      // which sends no chord) erases as it always did.
+      if (!this.#chordErase) this.#erase(element, type)
       return
     }
 

@@ -219,6 +219,105 @@ describe("poetry--core--date-field", () => {
     })
   })
 
+  // The same rule for the keys that move between segments, advance and
+  // erase: in a chord they are the platform's (Alt with ArrowLeft goes
+  // back a page, Ctrl or Meta with Enter is a page's own shortcut, and a
+  // chord's Backspace asks to delete a word or a line).
+  describe("chords (Alt, Ctrl or Meta with a key that moves, advances or erases)", () => {
+    const CHORDS = [{ altKey: true }, { ctrlKey: true }, { metaKey: true }]
+    const KEYS = ["ArrowLeft", "ArrowRight", "Enter", "Backspace", "Delete"]
+    const shown = () => segments().map((s) => s.textContent)
+    // What the browser asks of an editable element; answers false once a
+    // handler has refused it.
+    const ask = (element, inputType) => element.dispatchEvent(
+      new InputEvent("beforeinput", { inputType, bubbles: true, cancelable: true })
+    )
+
+    it("move no focus, erase nothing, send no change, and are left to the browser", async () => {
+      await mount({ value: "2026-06-15" })
+      const changes = []
+
+      el("native").addEventListener("change", () => changes.push(el("native").value))
+      segment("day").focus()
+      // press answers false once a handler has prevented the key.
+      const left = KEYS.flatMap((key) => CHORDS.map((chord) => press(segment("day"), key, chord)))
+
+      expect(left).toEqual(Array(15).fill(true))
+      expect(document.activeElement).toBe(segment("day"))
+      expect(shown()).toEqual(["6", "15", "2026"])
+      expect(el("native").value).toBe("2026-06-15")
+      expect(changes).toEqual([])
+    })
+
+    it("leave the bare keys, and the keys with Shift, doing what they did", async () => {
+      await mount({ value: "2026-06-15" })
+
+      segment("day").focus()
+      press(segment("day"), "ArrowLeft", { ctrlKey: true })
+      expect(press(segment("day"), "ArrowLeft")).toBe(false)
+      expect(document.activeElement).toBe(segment("month"))
+
+      press(segment("month"), "ArrowRight", { shiftKey: true })
+      expect(document.activeElement).toBe(segment("day"))
+
+      press(segment("day"), "Enter", { metaKey: true })
+      expect(document.activeElement).toBe(segment("day"))
+      press(segment("day"), "Enter")
+      expect(document.activeElement).toBe(segment("year"))
+
+      press(segment("year"), "Backspace", { altKey: true })
+      expect(press(segment("year"), "Backspace")).toBe(false)
+      press(segment("year"), "Delete", { shiftKey: true })
+      expect(shown()).toEqual(["6", "15", "20"])
+    })
+
+    it("refuse the deletion the browser asks for after a chord's Backspace or Delete", async () => {
+      await mount({ value: "2026-06-15" })
+      const requests = [
+        ["Backspace", { altKey: true }, "deleteWordBackward"], ["Backspace", { ctrlKey: true }, "deleteWordBackward"],
+        ["Backspace", { metaKey: true }, "deleteSoftLineBackward"], ["Delete", { altKey: true }, "deleteWordForward"],
+        ["Delete", { ctrlKey: true }, "deleteWordForward"]
+      ]
+
+      const allowed = requests.map(([key, chord, inputType]) => {
+        press(segment("year"), key, chord)
+        return ask(segment("year"), inputType)
+      })
+
+      // Each request is prevented, so the browser deletes no text either.
+      expect(allowed).toEqual([false, false, false, false, false])
+      expect(shown()).toEqual(["6", "15", "2026"])
+      expect(el("native").value).toBe("2026-06-15")
+    })
+
+    it("still erase on a deletion that follows no chord, as a phone's keyboard sends it", async () => {
+      await mount({ value: "2026-06-15" })
+
+      // A chord first, so the next key is seen to clear what it left behind.
+      press(segment("year"), "Backspace", { ctrlKey: true })
+      press(segment("year"), "Unidentified")
+      expect(ask(segment("year"), "deleteWordBackward")).toBe(false)
+      expect(shown()).toEqual(["6", "15", "202"])
+
+      press(segment("year"), "Unidentified")
+      ask(segment("year"), "deleteContentBackward")
+      expect(shown()).toEqual(["6", "15", "20"])
+    })
+
+    it("change no segment of a time field and move no focus there", async () => {
+      await mount({ type: "time", value: "09:30" })
+
+      segment("minute").focus()
+      KEYS.forEach((key) => CHORDS.forEach((chord) => press(segment("minute"), key, chord)))
+      press(segment("minute"), "Backspace", { ctrlKey: true })
+      ask(segment("minute"), "deleteWordBackward")
+
+      expect(document.activeElement).toBe(segment("minute"))
+      expect(shown()).toEqual(["9", "30", "AM"])
+      expect(el("native").value).toBe("09:30")
+    })
+  })
+
   describe("typing (digit accumulation)", () => {
     it("accumulating digits auto-advances when no further digit fits", async () => {
       await mount()
