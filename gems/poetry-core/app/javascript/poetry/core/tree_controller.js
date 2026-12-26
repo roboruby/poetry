@@ -22,6 +22,13 @@ const BOX = "[data-slot='tree-item-checkbox']"
 const ROW = "[data-slot='tree-item']"
 const FORM = "[data-slot='tree-item-form']"
 const FIELD = "[data-slot='tree-item-field']"
+// The hidden field of a row's form that carries the parent a move puts
+// the row under.
+const PARENT = "[data-slot='tree-item-parent']"
+
+// The share of a row's height, at its top and at its bottom, where a
+// held row lands beside it; between the two it lands under it.
+const EDGE_BAND = 0.25
 
 /**
  * The Tree engine (the flat-treegrid contract): the
@@ -60,21 +67,30 @@ const FIELD = "[data-slot='tree-item-field']"
  * box's checked controller, so the form hears a native change, and the
  * echoes of its own writes are muted while it applies them.
  *
- * A tree whose root says data-reorderable lets a person move a row among
- * the rows of its own parent, the rows under it going with it. Each row
- * holds a form whose Up and Down buttons each send one move and work
- * with no JavaScript; Alt with Up or Down presses the focused row's
- * button; and a grip drags the row to a line between its siblings. A
- * move names records, never an index: JSON {"before": value} or
- * {"after": value}, always a sibling. No row moves on the page until the
- * server answers: while a row is held it is only marked (data-dragging
- * on it and on the root), and the row the line is drawn at says
- * data-drop-position (before or after) with the line's depth in
- * --poetry-tree-drop-level on the root. The saving half is the moves
- * behavior: one move at a time (aria-busy and data-busy on the root),
- * the server's answer decides what the page shows, a refused move says
- * so on the status row, and the move is announced from the rows the
- * server rendered. A row keeps focus through its own move.
+ * A tree whose root says data-reorderable lets a person move a row,
+ * the rows under it going with it: among its siblings, and to another
+ * parent. Each row holds forms whose buttons each send one move and
+ * work with no JavaScript: Up and Down for its place among its
+ * siblings, Outdent and Indent for its level. Alt with Up or Down, and
+ * Alt and Shift with the arrow that points out of or into the tree's
+ * indent, press the focused row's buttons. A grip drags the row to a
+ * line between two rows, at the level the pointer's sideways travel
+ * chooses where the line could stand at several, or onto a row, to go
+ * under it. A move names records, never an index: the position is
+ * "first", "last", or JSON {"before": value} / {"after": value}, always
+ * a sibling under the new parent, and a second field names that parent
+ * (empty at the top level). No row moves on the page until the server
+ * answers: while a row is held it is only marked (data-dragging on it
+ * and on the root), and the row the drop is drawn at says
+ * data-drop-position (before or after for the line, with its depth in
+ * --poetry-tree-drop-level on the root; on for the row it would go
+ * under). A row cannot land under itself, and stays in its group. The
+ * saving half is the moves behavior: one move at a time (aria-busy and
+ * data-busy on the root), the server's answer decides what the page
+ * shows, a refused move says so on the status row, and the move is
+ * announced from the rows the server rendered. A row keeps focus
+ * through its own move, and a closed row it went under by a button or
+ * a key is opened so the row still shows.
  */
 export default class TreeController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -87,8 +103,9 @@ export default class TreeController extends Controller {
     // The selection announcement of a tree that takes several rows, with %{count}
     // replaced by the number of selected rows.
     selectedLabel: { type: String, default: "%{count} selected" },
-    // The announcements of a reorderable tree, with {label} and {other}
-    // filled in: before, after, first, last, unmoved and failed.
+    // The announcements of a reorderable tree, with {label}, {other} and
+    // {parent} filled in: before, after, first, last, into, unmoved and
+    // failed.
     messages: { type: Object, default: {} }
   }
 
@@ -135,7 +152,9 @@ export default class TreeController extends Controller {
    * the row's box, and in multiple mode Shift with Up or Down extends
    * the selection to the row moved onto and Ctrl or Cmd with A selects
    * every row that is not disabled. In a reorderable tree Alt with Up or
-   * Down presses the row's own Up or Down button, and moves no focus.
+   * Down presses the row's own Up or Down button, Alt and Shift with the
+   * expand or the collapse arrow its Indent or its Outdent, and none of
+   * the four moves focus.
    *
    * @param {KeyboardEvent} event
    */
@@ -299,7 +318,8 @@ export default class TreeController extends Controller {
     const grip = event.currentTarget
     grip.setPointerCapture?.(event.pointerId)
     this.#drag = {
-      pointerId: event.pointerId, row, grip, y: event.clientY, target: null, marked: null,
+      pointerId: event.pointerId, row, grip, x: event.clientX, from: event.clientX, y: event.clientY,
+      target: null, marked: null,
       stopKeys: useListen(this, document, "keydown", (keyEvent) => this.#dragKey(keyEvent))
     }
     this.#edges.hold()
@@ -309,7 +329,8 @@ export default class TreeController extends Controller {
 
   /**
    * The grip's pointermove action: the line is drawn where the row would
-   * land, and near a scrolling edge the view scrolls.
+   * land, or the row it would go under is marked, and near a scrolling
+   * edge the view scrolls.
    *
    * @param {PointerEvent} event
    */
@@ -317,14 +338,16 @@ export default class TreeController extends Controller {
     const drag = this.#drag
     if (!drag || event.pointerId !== drag.pointerId) return
 
+    drag.x = event.clientX
     drag.y = event.clientY
     this.#aim()
     this.#edges.at(drag.y)
   }
 
   /**
-   * The grip's pointerup action: with a line drawn, the row's form sends
-   * the move the line stands for; with none, nothing is sent.
+   * The grip's pointerup action: with a drop drawn, the row's form sends
+   * the move it stands for, the parent in the form's own parent field
+   * for the time of the sending; with none, nothing is sent.
    *
    * @param {PointerEvent} event
    */
@@ -334,7 +357,14 @@ export default class TreeController extends Controller {
 
     const { row, target } = drag
     this.#endDrag()
-    if (target) this.#moves.send(row, target.move)
+    if (!target) return
+
+    const field = row.querySelector(PARENT)
+    const stands = field.value
+
+    field.value = target.parent
+    this.#moves.send(row, target.move, { parent: target.parent, tokens: { parent: target.under } })
+    field.value = stands
   }
 
   /**
@@ -836,28 +866,32 @@ export default class TreeController extends Controller {
       messages: () => this.messagesValue,
       status: () => (this.hasStatusTarget ? this.statusTarget : null),
       label: (row) => this.#labelOf(row),
-      find: (key) => this.#rows().find((row) => this.#valueOf(row) === key),
+      find: (key) => this.#rowOf(key),
       arrived: (move, row) => this.#arrived(move, row),
-      sent: (row) => this.#sent(row),
+      sent: (row, button, form) => this.#sent(row, form),
       refocus: (move, row) => this.#focusRow(row),
-      settled: () => this.#applyVisibility()
+      settled: (move, row) => this.#settled(move, row)
     })
     this.#edges = useEdgeScroll(this, { within: () => this.#drag?.row, scrolled: () => this.#aim() })
   }
 
   /**
-   * Alt with Up or Down on a row of a reorderable tree: presses the row's
-   * own Up or Down button, when it is not off. Focus does not move either
-   * way.
+   * The keys that move a row of a reorderable tree, each a press of the
+   * row's own button, when it is not off: Alt with Up or Down, and Alt
+   * and Shift with the arrow that expands (Indent) or the one that
+   * collapses (Outdent), which swap where text runs right to left.
+   * Focus does not move either way.
    *
    * @param {KeyboardEvent} event
    * @param {Element} row - the row that has focus
-   * @returns {boolean} whether the key was one of the two
+   * @returns {boolean} whether the key was one of the four
    */
   #moveKey(event, row) {
-    if (!this.#moves || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return false
+    if (!this.#moves || !event.altKey || event.ctrlKey || event.metaKey) return false
 
-    const name = { ArrowUp: "up", ArrowDown: "down" }[event.key]
+    const [inward, outward] = directionOf(row) === "rtl" ? ["ArrowLeft", "ArrowRight"] : ["ArrowRight", "ArrowLeft"]
+    const keys = event.shiftKey ? { [inward]: "indent", [outward]: "outdent" } : { ArrowUp: "up", ArrowDown: "down" }
+    const name = keys[event.key]
     if (!name) return false
 
     event.preventDefault()
@@ -870,34 +904,59 @@ export default class TreeController extends Controller {
 
   /**
    * What a button's move records as it is sent: the row takes focus (a
-   * move button takes none), and asks for it back once the server's rows
-   * are on the page.
+   * move button takes none) and asks for it back once the server's rows
+   * are on the page, and the parent the button's form names is kept,
+   * with its label for what is announced.
    *
    * @param {Element} row - the row that moves
-   * @returns {{ focus: string }}
+   * @param {HTMLFormElement} form - the form the pressed button sends
+   * @returns {{ focus: string, parent: string, tokens: { parent: string } }}
    */
-  #sent(row) {
+  #sent(row, form) {
     this.#focusRow(row)
 
-    return { focus: "row" }
+    const parent = form.querySelector(PARENT).value
+
+    return { focus: "row", parent, tokens: { parent: this.#labelOf(this.#rowOf(parent)) } }
   }
 
   /**
    * Whether the server's rows show the move that was asked for: the row
-   * stands directly before, or after, the sibling the move named.
+   * stands under the parent the move named, and there directly before
+   * or after the sibling it named, or first or last. A row that went
+   * first or last under a parent is said to have moved into it.
    *
    * @param {Object} move - the move as it was sent
    * @param {Element | null} row - the row as the server rendered it
-   * @returns {boolean}
+   * @returns {boolean | string} true, false, or the message that says where it went
    */
   #arrived(move, row) {
-    if (!row) return false
+    if (!row || this.#valueOf(this.#parentOf(row)) !== move.parent) return false
     if (move.to === "before") return this.#valueOf(this.#siblingOf(row, 1)) === move.key
     if (move.to === "after") return this.#valueOf(this.#siblingOf(row, -1)) === move.key
-    if (move.to === "first") return !this.#siblingOf(row, -1)
-    if (move.to === "last") return !this.#siblingOf(row, 1)
 
-    return false
+    const edge = { first: -1, last: 1 }[move.to]
+    if (!edge || this.#siblingOf(row, edge)) return false
+
+    return move.parent ? "into" : true
+  }
+
+  /**
+   * Once a move has ended and the server's rows are on the page: the
+   * rows' showing and the tab stop are put right, and a row that a
+   * button or a key sent under a closed row is shown again by opening
+   * the rows above it.
+   *
+   * @param {Object} move - the move as it was sent
+   * @param {Element | null} row - the row as the server rendered it
+   */
+  #settled(move, row) {
+    this.#applyVisibility()
+    if (!move.focus || !row?.hidden) return
+
+    for (let above = this.#parentOf(row); above; above = this.#parentOf(above)) {
+      if (above.getAttribute("aria-expanded") === "false") this.#toggle(above)
+    }
   }
 
   /**
@@ -920,70 +979,241 @@ export default class TreeController extends Controller {
     const drag = this.#drag
     if (!drag) return
 
-    drag.target = this.#targetAt(drag.row, drag.y)
+    drag.target = this.#targetAt(drag)
     this.#mark(drag.target)
   }
 
   /**
-   * Where a held row would land with the pointer at a height: among its
-   * own siblings, each taken with the rows showing under it as one block.
-   * The row goes after the last sibling whose block's middle is above the
-   * pointer, or before the first sibling when none is. Where it already
-   * stands is no place to land.
+   * Where a held row would land under the pointer. Over the middle of a
+   * row that is not disabled, under that row, as its last. Over a row's
+   * top or bottom edge, in the gap above or below it; over the held row
+   * or a row under it, in the gap the held row stands in. A row cannot
+   * land among the rows under it, and stays in its run: its group, or
+   * the rows it stands with outside any group.
    *
-   * @param {Element} row - the held row
-   * @param {number} y - the pointer's clientY
-   * @returns {{ move: Object, row: Element, position: string, level: number } | null}
-   *   the move, the row the line is drawn at, the side of it, and the line's depth
+   * @param {Object} drag - the drag: its row and where the pointer is
+   * @returns {Object | null} the move, the parent, and what to mark; null
+   *   where the row already stands and where there is nowhere to land
    */
-  #targetAt(row, y) {
-    const others = this.#siblings(row).filter((each) => each !== row)
-    let above = null
+  #targetAt(drag) {
+    const showing = this.#runOf(drag.row).filter((each) => !each.hidden)
+    const held = new Set(this.#blockOf(drag.row))
+    const free = showing.filter((each) => !held.has(each))
+    const under = showing.find((each) => drag.y < each.getBoundingClientRect().bottom) ?? showing.at(-1)
 
-    for (const other of others) {
-      const top = other.getBoundingClientRect().top
-      const bottom = this.#lastShowingIn(other).getBoundingClientRect().bottom
+    if (held.has(under)) {
+      const at = showing.indexOf(drag.row)
+      const above = showing[at - 1] ?? null
+      const below = showing.slice(at).find((each) => !held.has(each)) ?? null
 
-      if (y <= (top + bottom) / 2) break
-      above = other
+      return this.#between(drag, above, below, [this.#lastShowingIn(drag.row), "after"])
     }
 
-    if (above === this.#siblingOf(row, -1)) return null
+    const { top, bottom } = under.getBoundingClientRect()
+    const band = (bottom - top) * (under.hasAttribute("data-disabled") ? 0.5 : EDGE_BAND)
 
-    const level = this.#levelOf(row)
+    if (drag.y >= top + band && drag.y < bottom - band) return this.#onto(drag.row, under)
 
-    if (above) {
-      const move = { to: "after", key: this.#valueOf(above), other: this.#labelOf(above) }
+    const at = free.indexOf(under)
 
-      return { move, row: this.#lastShowingIn(above), position: "after", level }
-    }
-
-    const [below] = others
-    const move = { to: "before", key: this.#valueOf(below), other: this.#labelOf(below) }
-
-    return { move, row: below, position: "before", level }
+    return drag.y < top + band
+      ? this.#between(drag, free[at - 1] ?? null, under, [under, "before"])
+      : this.#between(drag, under, free[at + 1] ?? null, [under, "after"])
   }
 
   /**
-   * Draws the line of a drag: the row it stands at says
-   * data-drop-position, and the root carries the line's depth. With no
-   * target the last line is taken away.
+   * A landing under a row, as its last: nothing where the held row is
+   * that row's last already.
    *
-   * @param {{ row: Element, position: string, level: number } | null} target
+   * @param {Element} row - the held row
+   * @param {Element} parent - the row it would go under
+   * @returns {Object | null}
+   */
+  #onto(row, parent) {
+    if (this.#parentOf(row) === parent && !this.#siblingOf(row, 1)) return null
+
+    return {
+      move: { to: "last" }, parent: this.#valueOf(parent), under: this.#labelOf(parent),
+      row: parent, position: "on", level: null
+    }
+  }
+
+  /**
+   * A landing in the gap between two rows that show, one above the
+   * other (either may be missing at an end of the run). The line can
+   * stand as deep as the first row under the row above, when that row
+   * is open, and as shallow as the row below; between the two the
+   * pointer's sideways travel since the press chooses, a level for each
+   * indent it has crossed.
+   *
+   * @param {Object} drag - the drag: its row and where the pointer is
+   * @param {Element | null} above - the row above the gap
+   * @param {Element | null} below - the row below the gap
+   * @param {[Element, string]} mark - the row the line is drawn at, and the side of it
+   * @returns {Object | null}
+   */
+  #between(drag, above, below, [marked, position]) {
+    const deepest = above ? this.#levelOf(above) + (above.getAttribute("aria-expanded") === "true" ? 1 : 0) : 1
+    const shallowest = below ? this.#levelOf(below) : 1
+    const level = Math.min(Math.max(this.#levelAt(drag), shallowest), deepest)
+    const place = this.#placeIn(above, below, level)
+
+    if (!place || this.#stands(drag.row, place.move)) return null
+
+    const { parent, move } = place
+
+    return { move, parent: this.#valueOf(parent), under: this.#labelOf(parent), row: marked, position, level }
+  }
+
+  /**
+   * The parent and the move of a landing in a gap at a level. With no
+   * row above, before the row below, at the top level. Deeper than the
+   * row above, under that row, before the row below, its first. No
+   * deeper than the row above, after that row, or after the row above
+   * it at that level, under that row's parent. An open row above with
+   * no row of its own below is a row whose only rows are the held ones:
+   * the held row stands there, and there is no move to make.
+   *
+   * @param {Element | null} above - the row above the gap
+   * @param {Element | null} below - the row below the gap
+   * @param {number} level - the depth the row lands at
+   * @returns {{ parent: Element | null, move: Object } | null}
+   */
+  #placeIn(above, below, level) {
+    const before = () => ({ to: "before", key: this.#valueOf(below), other: this.#labelOf(below) })
+
+    if (!above) return { parent: null, move: before() }
+    if (level > this.#levelOf(above)) {
+      return below && this.#levelOf(below) === level ? { parent: above, move: before() } : null
+    }
+
+    const beside = this.#ancestorAt(above, level)
+    const move = { to: "after", key: this.#valueOf(beside), other: this.#labelOf(beside) }
+
+    return { parent: this.#parentOf(beside), move }
+  }
+
+  /**
+   * Whether a row already stands where a move beside a row would put
+   * it: directly before that row, or directly after it.
+   *
+   * @param {Element} row
+   * @param {{ to: string, key: string }} move
+   * @returns {boolean}
+   */
+  #stands(row, move) {
+    return this.#valueOf(this.#siblingOf(row, move.to === "before" ? 1 : -1)) === move.key
+  }
+
+  /**
+   * The level the pointer asks for: the held row's own, and one more or
+   * one fewer for each indent the pointer has travelled sideways since
+   * the press (toward the indent for deeper). Where no indent can be
+   * measured every row showing is of one depth, and there is no other
+   * level to ask for.
+   *
+   * @param {Object} drag
+   * @returns {number}
+   */
+  #levelAt(drag) {
+    const indent = this.#indent(drag.row)
+    const toward = directionOf(drag.row) === "rtl" ? -1 : 1
+    const travelled = indent ? Math.round(((drag.x - drag.from) * toward) / indent) : 0
+
+    return this.#levelOf(drag.row) + travelled
+  }
+
+  /**
+   * The indent of one level on this page (px), measured between the
+   * grip of the held row and the grip of a row showing at another
+   * depth; 0 where there is none.
+   *
+   * @param {Element} row - the held row
+   * @returns {number}
+   */
+  #indent(row) {
+    const level = this.#levelOf(row)
+    const other = this.#runOf(row).find((each) => !each.hidden && this.#levelOf(each) !== level)
+    const start = (each) => each.querySelector("[data-slot='tree-item-grip']").getBoundingClientRect().left
+
+    return other ? Math.abs((start(other) - start(row)) / (this.#levelOf(other) - level)) : 0
+  }
+
+  /**
+   * A row, or the row above it at a shallower depth.
+   *
+   * @param {Element} row
+   * @param {number} level - the depth wanted, no deeper than the row's own
+   * @returns {Element}
+   */
+  #ancestorAt(row, level) {
+    let each = row
+
+    while (this.#levelOf(each) > level) each = this.#parentOf(each)
+
+    return each
+  }
+
+  /**
+   * A row's run: the rows it stands with, itself among them, top to
+   * bottom, hidden ones too - a group's rows, or the rows between two
+   * groups.
+   *
+   * @param {Element} row
+   * @returns {Element[]}
+   */
+  #runOf(row) {
+    const run = [row]
+
+    for (let each = row.previousElementSibling; each?.matches(ROW); each = each.previousElementSibling) run.unshift(each)
+    for (let each = row.nextElementSibling; each?.matches(ROW); each = each.nextElementSibling) run.push(each)
+
+    return run
+  }
+
+  /**
+   * A row with every row under it, hidden ones too.
+   *
+   * @param {Element} row
+   * @returns {Element[]}
+   */
+  #blockOf(row) {
+    const level = this.#levelOf(row)
+    const block = [row]
+
+    for (let each = row.nextElementSibling; each?.matches(ROW) && this.#levelOf(each) > level; each = each.nextElementSibling) {
+      block.push(each)
+    }
+
+    return block
+  }
+
+  /**
+   * The row a value names.
+   *
+   * @param {string} value
+   * @returns {Element | undefined}
+   */
+  #rowOf(value) {
+    return this.#rows().find((row) => this.#valueOf(row) === value)
+  }
+
+  /**
+   * Draws a drag's drop: the row it stands at says data-drop-position,
+   * and for a line the root carries its depth. With no target, and for
+   * a landing under a row, the last line's depth is taken away.
+   *
+   * @param {{ row: Element, position: string, level: number | null } | null} target
    */
   #mark(target) {
     const drag = this.#drag
 
     drag.marked?.removeAttribute("data-drop-position")
     drag.marked = target?.row ?? null
+    target?.row.setAttribute("data-drop-position", target.position)
 
-    if (!target) {
-      this.element.style.removeProperty("--poetry-tree-drop-level")
-      return
-    }
-
-    target.row.setAttribute("data-drop-position", target.position)
-    this.element.style.setProperty("--poetry-tree-drop-level", String(target.level))
+    if (target?.level) this.element.style.setProperty("--poetry-tree-drop-level", String(target.level))
+    else this.element.style.removeProperty("--poetry-tree-drop-level")
   }
 
   /** Ends a drag: the line and the marks go, and the grip lets go of the pointer. */
@@ -997,22 +1227,6 @@ export default class TreeController extends Controller {
     drag.grip.releasePointerCapture?.(drag.pointerId)
     drag.row.removeAttribute("data-dragging")
     this.element.removeAttribute("data-dragging")
-  }
-
-  /**
-   * A row's siblings, itself among them, top to bottom: the rows of its
-   * depth under the same parent, in the same group or run of rows.
-   *
-   * @param {Element} row
-   * @returns {Element[]}
-   */
-  #siblings(row) {
-    const found = [row]
-
-    for (let each = this.#siblingOf(row, -1); each; each = this.#siblingOf(each, -1)) found.unshift(each)
-    for (let each = this.#siblingOf(row, 1); each; each = this.#siblingOf(each, 1)) found.push(each)
-
-    return found
   }
 
   /**

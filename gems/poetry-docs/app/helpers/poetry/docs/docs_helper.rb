@@ -258,11 +258,24 @@ module Poetry
         ERB
       end
 
-      # The two values a reorderable Tree's move sends, and what each means.
+      # The four positions a reorderable Tree's move sends, and what each
+      # means under the parent the move names.
       def tree_moves
         [
-          [ '{"before":42}', "just before record 42, one of its siblings" ],
-          [ '{"after":42}', "just after record 42, one of its siblings" ]
+          [ "first", "to the top of its new parent's rows" ],
+          [ "last", "to the bottom of its new parent's rows" ],
+          [ '{"before":42}', "just before record 42, a row of its new parent" ],
+          [ '{"after":42}', "just after record 42, a row of its new parent" ]
+        ]
+      end
+
+      # The keys that move the focused row of a reorderable Tree.
+      def tree_move_keys
+        [
+          [ "Alt + Up", "before the sibling above it" ],
+          [ "Alt + Down", "after the sibling below it" ],
+          [ "Alt + Shift + Right", "under the sibling above it, as its last (Indent)" ],
+          [ "Alt + Shift + Left", "after its parent, a level out (Outdent)" ]
         ]
       end
 
@@ -289,7 +302,8 @@ module Poetry
         RUBY
       end
 
-      # The Tree page's model: a folder positioned within its parent.
+      # The Tree page's model: a folder positioned within its parent, which
+      # refuses a parent that is the folder itself or stands under it.
       def tree_reorder_models
         <<~RUBY.strip
           # Gemfile
@@ -303,6 +317,16 @@ module Poetry
             positioned on: :parent
 
             scope :roots, -> { where(parent_id: nil).order(:position, :id) }
+
+            validate :parent_is_not_under_it
+
+            private
+
+            def parent_is_not_under_it
+              above = parent
+              above = above.parent while above && above != self
+              errors.add(:parent, "can't be the folder itself or a folder inside it") if above
+            end
           end
         RUBY
       end
@@ -319,13 +343,14 @@ module Poetry
 
             def update
               folder = Current.user.folders.find(params.expect(:id))
-              folder.update!(position: params.expect(:position))
+              parent = Current.user.folders.find(params[:parent_id]) if params[:parent_id].present?
+              folder.update!(parent: parent, position: params.expect(:position))
 
               respond_to do |format|
                 format.turbo_stream { head :no_content }
                 format.html { redirect_back_or_to folders_path, status: :see_other }
               end
-            rescue Positioning::Error
+            rescue Positioning::Error, ActiveRecord::RecordInvalid
               respond_to do |format|
                 format.turbo_stream { head :unprocessable_content }
                 format.html { redirect_back_or_to folders_path, alert: "That folder can't go there.", status: :see_other }
@@ -368,9 +393,11 @@ module Poetry
 
               folders.move("Budget", :up, via: :keyboard)
               folders.drag("Photos", before: "Documents")
+              folders.drag("Report", onto: "Photos")
 
-              assert_equal %w[Photos Documents Budget Report], folders.rows
+              assert_equal %w[Photos Report Documents Budget], folders.rows
               assert_equal %w[Photos Documents], Folder.roots.map(&:name)
+              assert_equal folders(:photos), folders(:report).reload.parent
             end
           end
         RUBY

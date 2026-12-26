@@ -48,15 +48,17 @@ const pending = new Map()
  * @param {string} options.field - the selector of the hidden field, inside
  *   a row's form, that a drag sends its move in
  * @param {() => Object} options.messages - the announcements, with {label}
- *   and {other} filled in: before, after, first, last, unmoved and failed
+ *   and {other} filled in, and whatever a move recorded as `tokens`:
+ *   before, after, first, last, unmoved and failed
  * @param {() => Element | null} options.status - the line a refused move
  *   is shown on
  * @param {(row: Element | null | undefined) => string} options.label - a
  *   row's name in what is announced
  * @param {(key: string) => Element | null | undefined} options.find - the
  *   row a move's key names
- * @param {(move: Object, row: Element | null) => boolean} options.arrived
- *   - whether the rows on the page show the move that was asked for
+ * @param {(move: Object, row: Element | null) => boolean | string} options.arrived
+ *   - whether the rows on the page show the move that was asked for; a
+ *   word in place of true names the message that says so
  * @param {(move: Object) => void} [options.refused] - sees a move the
  *   server refused, before the refresh is asked for
  * @param {(row: Element, button: Element, form: HTMLFormElement) => Object} [options.sent]
@@ -89,10 +91,11 @@ export function useMoves(controller, options) {
     element.removeAttribute("data-busy")
   }
 
-  // One of the messages with its {label} and {other} filled in.
+  // One of the messages with its {label} and {other} filled in, and the
+  // tokens the move recorded.
   const fill = (name, move) => {
     const template = options.messages()[name] ?? ""
-    const tokens = { label: move.label ?? "", other: move.other ?? "" }
+    const tokens = { ...move.tokens, label: move.label ?? "", other: move.other ?? "" }
 
     return template.replace(/\{(\w+)\}/g, (match, token) => (token in tokens ? tokens[token] : match))
   }
@@ -139,7 +142,8 @@ export function useMoves(controller, options) {
     }
 
     showStatus("")
-    announce(fill(options.arrived(move, row) ? move.to : "unmoved", move))
+    const arrived = options.arrived(move, row)
+    announce(fill(arrived === true ? move.to : arrived || "unmoved", move))
     refocus(move, row)
   }
 

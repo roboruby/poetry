@@ -21,13 +21,14 @@ module Poetry
       #   files.expand("src", via: :keyboard)
       #   assert_includes files.rows, "main.rb"
       #
-      # A reorderable tree holds, in every row, a grip and a form with an
-      # Up and a Down button that send a move to the server. While a move
-      # waits for its answer the tree is busy; when the server's order is
-      # back the rows on the page are that order, a refused move says so
-      # on the status row, and the move is announced. Each move here
-      # returns once the tree is no longer busy, so the rows read next
-      # are the server's.
+      # A reorderable tree holds, in every row, a grip and four buttons
+      # that send a move to the server: Up and Down for the row's place
+      # among its siblings, Outdent and Indent for its level. While a
+      # move waits for its answer the tree is busy; when the server's
+      # order is back the rows on the page are that order, a refused move
+      # says so on the status row, and the move is announced. Each move
+      # here returns once the tree is no longer busy, so the rows read
+      # next are the server's.
       #
       # @example Selecting a run of files
       #   files = poetry_tree("#files")
@@ -40,9 +41,15 @@ module Poetry
       #   assert_equal %w[Documents Budget Report], files.rows
       #   files.drag("Report", before: "Budget")
       #   assert_equal %w[Documents Report Budget], files.rows
+      #
+      # @example Moving a row to another folder
+      #   files = poetry_tree("#files")
+      #   files.drag("Budget", onto: "Archive")
+      #   files.move("Report", :indent, via: :keyboard)
+      #   assert_equal 2, files.level("Budget")
       class Tree < Tester
         # The moves a row's buttons make in a reorderable tree.
-        MOVES = %i[up down].freeze
+        MOVES = %i[up down outdent indent].freeze
 
         # The labels of the rows that are showing, top to bottom.
         #
@@ -196,14 +203,15 @@ module Poetry
         end
 
         # Moves a row with one of its buttons, then waits for the server's
-        # order. via: :keyboard focuses the row and presses Alt with the
-        # arrow; :mouse presses the button.
+        # order. via: :keyboard focuses the row and presses the move's
+        # keys (Alt with Up or Down; Alt and Shift with the arrow that
+        # points out of or into the indent); :mouse presses the button.
         #
         # @param row [String, Symbol] the row's value or label
-        # @param move [Symbol] :up or :down
+        # @param move [Symbol] :up, :down, :outdent or :indent
         # @param via [Symbol] :mouse or :keyboard
         # @return [Tree] self
-        # @raise [ArgumentError] for a move that is not one of the two
+        # @raise [ArgumentError] for a move that is not one of the four
         # @raise [Capybara::ExpectationNotMet] when the button is off, or the tree stays busy
         def move(row, move, via: :mouse)
           raise ArgumentError, "move must be one of #{MOVES.inspect}, got #{move.inspect}" unless MOVES.include?(move)
@@ -216,34 +224,41 @@ module Poetry
           @said_before = announcement
           if via == :keyboard
             focus(item(row))
-            keys([:alt, move])
+            keys(move_chord(item(row), move))
           else
             press(button)
           end
           settle_move
         end
 
-        # Drags a row by its grip to just before or just after one of its
-        # siblings with a real pointer, then waits for the server's order.
+        # Drags a row by its grip with a real pointer, then waits for the
+        # server's order: to just before or just after another row, as
+        # that row's sibling under its parent, or onto a row, to go under
+        # it as its last. The pointer travels sideways as far as the two
+        # rows' grips stand apart, which is how a person chooses the level
+        # where a folder ends.
         #
         # @param row [String, Symbol] the row's value or label
-        # @param before [String, Symbol, nil] the sibling it should land above
-        # @param after [String, Symbol, nil] the sibling it should land below, under the rows showing under it
+        # @param before [String, Symbol, nil] the row it should land above, as its sibling
+        # @param after [String, Symbol, nil] the row it should land below, as its sibling, under the rows
+        #   showing under that row
+        # @param onto [String, Symbol, nil] the row it should go under
         # @return [Tree] self
-        # @raise [ArgumentError] unless exactly one of before: and after: is given
+        # @raise [ArgumentError] unless exactly one of before:, after: and onto: is given
         # @raise [Capybara::ExpectationNotMet] when the driver has no pointer to drag with
-        def drag(row, before: nil, after: nil)
-          raise ArgumentError, "drag takes one of before: or after:" unless [before, after].compact.size == 1
+        def drag(row, before: nil, after: nil, onto: nil)
+          given = [before, after, onto].compact
+          raise ArgumentError, "drag takes one of before:, after: or onto:" unless given.size == 1
 
           mouse = pointer
           grip = item(row).find("[data-slot='tree-item-grip']", visible: :all)
           grip.scroll_to(grip) if grip.respond_to?(:scroll_to)
           from_x, from_y = center(grip)
-          top, bottom = block(item(before || after))
+          to_x, to_y = landing(row, from_x, before: before, after: after, onto: onto)
           @said_before = announcement
           mouse.move(x: from_x, y: from_y)
           mouse.down
-          mouse.move(x: from_x, y: before ? top + 2 : bottom - 2, steps: 12)
+          mouse.move(x: to_x, y: to_y, steps: 12)
           mouse.up
           settle_move
         end
@@ -326,6 +341,44 @@ module Poetry
           item(row).all("[data-move]", visible: :all)
         end
 
+        # The keys of a move: Alt with Up or Down, and Alt and Shift with
+        # the arrow that opens a row (Indent) or the one that closes it
+        # (Outdent).
+        def move_chord(row, move)
+          return [:alt, move] if %i[up down].include?(move)
+
+          [:alt, :shift, arrow(row, open: move == :indent)]
+        end
+
+        # Where the pointer lets go for a drag: over the middle of the row
+        # to go under, with no sideways travel; else two pixels inside the
+        # top of the row to land above, or inside the bottom of the last
+        # row showing under the row to land below, as far sideways as the
+        # row's grip stands from the dragged row's.
+        def landing(row, from_x, before:, after:, onto:)
+          target = item(before || after || onto)
+          top, bottom = block(target)
+          return [from_x, top + ((own_bottom(target) - top) / 2)] if onto
+
+          [from_x + grip_start(target) - grip_start(item(row)), before ? top + 2 : bottom - 2]
+        end
+
+        # Where a row's grip starts on screen.
+        def grip_start(node)
+          session.evaluate_script("arguments[0].getBoundingClientRect().left",
+                                  node.find("[data-slot='tree-item-grip']", visible: :all))
+        end
+
+        # The bottom of a row's own box on screen.
+        def own_bottom(node)
+          session.evaluate_script("arguments[0].getBoundingClientRect().bottom", node)
+        end
+
+        # Whether text runs right to left where a row is.
+        def rtl?(node)
+          session.evaluate_script("getComputedStyle(arguments[0]).direction", node) == "rtl"
+        end
+
         # Waits until the tree is no longer busy: the server's order is on
         # the page.
         def settle_move
@@ -369,8 +422,7 @@ module Poetry
         # The arrow that opens or closes: Right opens where text runs left
         # to right, Left where it runs right to left.
         def arrow(row, open:)
-          rtl = session.evaluate_script("getComputedStyle(arguments[0]).direction", row) == "rtl"
-          open == rtl ? :left : :right
+          open == rtl?(row) ? :left : :right
         end
       end
     end

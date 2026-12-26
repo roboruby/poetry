@@ -168,13 +168,17 @@ en:
       # A reorderable tree's move buttons' names; %{label} is the row's.
       up: "Move %{label} up"
       down: "Move %{label} down"
+      outdent: "Move %{label} out a level"
+      indent: "Move %{label} in a level"
       # Announced once the server's order is on the page. The controller
-      # fills in {label} (the row) and {other} (the row it went beside).
+      # fills in {label} (the row), {other} (the row it went beside) and
+      # {parent} (the row it went under).
       messages:
         before: "{label} moved before {other}."
         after: "{label} moved after {other}."
         first: "{label} moved to the top."
         last: "{label} moved to the bottom."
+        into: "{label} moved into {parent}."
         unmoved: "{label} was not moved. The tree shows the saved order."
         failed: "{label} could not be moved. The tree shows the saved order."
     tag_group:

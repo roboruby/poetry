@@ -333,79 +333,102 @@ describe("useMoves", () => {
   })
 
   it("records what the controller adds to a button's move, as the move is sent and not when it is refused", async () => {
-  const added = []
-  more = {
-    sent: (row, button, form) => {
-      added.push([row.id, button.id, form.id])
-      return { from: "a button", focus: "row" }
-    },
-    refused: (move) => seen.refused.push(move)
-  }
-  await mount()
-
-  el("top-b").click()
-  el("top-c").click()
-  expect(added, "the second move was refused while the first waits").toEqual([["row-b", "top-b", "form-b"]])
-
-  submitEnd("form-b", { success: false, fetchResponse: {} })
-  expect(seen.refused[0]).toMatchObject({ to: "first", label: "Bravo", from: "a button", focus: "row" })
-})
-
-it("lets the controller say where focus returns, only when a move asked for it and focus fell to the page", async () => {
-  const returned = []
-  more = { sent: () => ({ focus: "row" }), refocus: (move, row) => returned.push([move.focus, row.id]) }
-  await mount(`${table()}<button id="elsewhere">Elsewhere</button>`)
-
-  el("top-b").click()
-  submitEnd("form-b", { success: true, fetchResponse: { redirected: false, contentType: "" } })
-  el("body-grid").prepend(el("row-b"))
-  document.dispatchEvent(new Event("turbo:morph"))
-  await announced("Bravo is now first.")
-  expect(returned).toEqual([["row", "row-b"]])
-
-  el("top-c").click()
-  el("elsewhere").focus()
-  submitEnd("form-c", { success: true, fetchResponse: { redirected: false, contentType: "" } })
-  el("body-grid").prepend(el("row-c"))
-  document.dispatchEvent(new Event("turbo:morph"))
-  await announced("Charlie is now first.")
-  expect(returned, "the person moved focus: it stays").toHaveLength(1)
-
-  el("elsewhere").blur()
-  probe().moves.send(el("row-a"), { to: "first" })
-  submitEnd("form-a", { success: true, fetchResponse: { redirected: false, contentType: "" } })
-  el("body-grid").prepend(el("row-a"))
-  document.dispatchEvent(new Event("turbo:morph"))
-  await announced("Alpha is now first.")
-  expect(returned, "a drag asked for no focus").toHaveLength(1)
-})
-
-it("tells the controller when a move ends, refused or not, before the rows are read", async () => {
-  const order = []
-  more = {
-    settled: (move, row) => order.push(["settled", move.to, row?.id ?? null]),
-    arrived: (move, row) => {
-      order.push(["arrived", move.to])
-      return !row.previousElementSibling
+    const added = []
+    more = {
+      sent: (row, button, form) => {
+        added.push([row.id, button.id, form.id])
+        return { from: "a button", focus: "row" }
+      },
+      refused: (move) => seen.refused.push(move)
     }
-  }
-  await mount()
+    await mount()
 
-  el("top-b").click()
-  submitEnd("form-b", { success: true, fetchResponse: { redirected: false, contentType: "" } })
-  el("body-grid").prepend(el("row-b"))
-  document.dispatchEvent(new Event("turbo:morph"))
-  await announced("Bravo is now first.")
-  expect(order).toEqual([["settled", "first", "row-b"], ["arrived", "first"]])
+    el("top-b").click()
+    el("top-c").click()
+    expect(added, "the second move was refused while the first waits").toEqual([["row-b", "top-b", "form-b"]])
 
-  el("top-c").click()
-  submitEnd("form-c", { success: false, fetchResponse: {} })
-  document.dispatchEvent(new Event("turbo:render"))
-  await announced("Charlie was refused.")
-  expect(order.at(-1)).toEqual(["settled", "first", "row-c"])
-})
+    submitEnd("form-b", { success: false, fetchResponse: {} })
+    expect(seen.refused[0]).toMatchObject({ to: "first", label: "Bravo", from: "a button", focus: "row" })
+  })
 
-it("stops waiting after eight seconds, and leaves nothing behind at teardown", async () => {
+  it("lets the controller say where focus returns, only when a move asked for it and focus fell to the page", async () => {
+    const returned = []
+    more = { sent: () => ({ focus: "row" }), refocus: (move, row) => returned.push([move.focus, row.id]) }
+    await mount(`${table()}<button id="elsewhere">Elsewhere</button>`)
+
+    el("top-b").click()
+    submitEnd("form-b", { success: true, fetchResponse: { redirected: false, contentType: "" } })
+    el("body-grid").prepend(el("row-b"))
+    document.dispatchEvent(new Event("turbo:morph"))
+    await announced("Bravo is now first.")
+    expect(returned).toEqual([["row", "row-b"]])
+
+    el("top-c").click()
+    el("elsewhere").focus()
+    submitEnd("form-c", { success: true, fetchResponse: { redirected: false, contentType: "" } })
+    el("body-grid").prepend(el("row-c"))
+    document.dispatchEvent(new Event("turbo:morph"))
+    await announced("Charlie is now first.")
+    expect(returned, "the person moved focus: it stays").toHaveLength(1)
+
+    el("elsewhere").blur()
+    probe().moves.send(el("row-a"), { to: "first" })
+    submitEnd("form-a", { success: true, fetchResponse: { redirected: false, contentType: "" } })
+    el("body-grid").prepend(el("row-a"))
+    document.dispatchEvent(new Event("turbo:morph"))
+    await announced("Alpha is now first.")
+    expect(returned, "a drag asked for no focus").toHaveLength(1)
+  })
+
+  it("tells the controller when a move ends, refused or not, before the rows are read", async () => {
+    const order = []
+    more = {
+      settled: (move, row) => order.push(["settled", move.to, row?.id ?? null]),
+      arrived: (move, row) => {
+        order.push(["arrived", move.to])
+        return !row.previousElementSibling
+      }
+    }
+    await mount()
+
+    el("top-b").click()
+    submitEnd("form-b", { success: true, fetchResponse: { redirected: false, contentType: "" } })
+    el("body-grid").prepend(el("row-b"))
+    document.dispatchEvent(new Event("turbo:morph"))
+    await announced("Bravo is now first.")
+    expect(order).toEqual([["settled", "first", "row-b"], ["arrived", "first"]])
+
+    el("top-c").click()
+    submitEnd("form-c", { success: false, fetchResponse: {} })
+    document.dispatchEvent(new Event("turbo:render"))
+    await announced("Charlie was refused.")
+    expect(order.at(-1)).toEqual(["settled", "first", "row-c"])
+  })
+
+  it("announces the message the controller names for a move that arrived, filled with the tokens the move recorded", async () => {
+    const verdicts = ["inside", true, "", false]
+    more = {
+      messages: () => ({ ...MESSAGES, inside: "{label} is now inside {folder}, {other}." }),
+      arrived: () => verdicts.shift()
+    }
+    await mount()
+
+    probe().moves.send(el("row-a"), { to: "after", key: "b", other: "after Bravo" }, { tokens: { folder: "Reports", label: "never this" } })
+    submitEnd("form-a", { success: true, fetchResponse: { redirected: false, contentType: "" } })
+    document.dispatchEvent(new Event("turbo:morph"))
+    await announced("Alpha is now inside Reports, after Bravo.")
+
+    for (const said of ["Bravo is now first.", "Bravo stayed.", "Bravo stayed."]) {
+      el("top-b").click()
+      submitEnd("form-b", { success: true, fetchResponse: { redirected: false, contentType: "" } })
+      document.dispatchEvent(new Event("turbo:morph"))
+      await announced(said)
+      // Emptied, so the same words said again are seen to be said again.
+      document.querySelector("[aria-live=polite]").textContent = ""
+    }
+  })
+
+  it("stops waiting after eight seconds, and leaves nothing behind at teardown", async () => {
     await mount()
     vi.useFakeTimers()
     try {

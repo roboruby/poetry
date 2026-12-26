@@ -5,8 +5,10 @@
     rows. Its chevron (a leaf's spacer) is written once too, as
     toggle_markup, and called before the label or after it, as
     toggle_position: says. A reorderable tree's row starts with its grip
-    and ends with its form, whose buttons work with no JavaScript and
-    through which a drag sends its move; the status row closes the grid. %>
+    and ends with its moves: a form for Up and Down, through which a drag
+    sends its move too, then Outdent and Indent, each a form of its own
+    that names the parent it moves the row under, or a button that is off
+    where the move cannot be made. The status row closes the grid. %>
 <%= element_tag(:div, **root_attributes) do %>
   <% if rows.any? %>
     <% row_markup = lambda do |row, index| %>
@@ -40,11 +42,25 @@
           <% end %>
           <% toggle_markup.call if toggle_at_end? %>
           <% if reorderable %>
-            <%= form_with(url: row.url, method: :patch, html: form_attributes) do %>
-              <%= element_tag(:input, **field_attributes) %>
-              <% moves_for(row).each do |move| %>
-                <%= render Poetry::Ui::Button::Component.new(**move_options(row, move)) do %>
-                  <%= render Poetry::Ui::Icon::Component.new(name: MOVES.fetch(move.name)) %>
+            <% move_markup = lambda do |move| %>
+              <%= render Poetry::Ui::Button::Component.new(**move_options(row, move)) do %>
+                <%= render Poetry::Ui::Icon::Component.new(name: MOVES.fetch(move.name)) %>
+              <% end %>
+            <% end %>
+            <%= element_tag(:span, **moves_attributes) do %>
+              <%= form_with(url: row.url, method: :patch, html: form_attributes) do %>
+                <%= element_tag(:input, **field_attributes) %>
+                <%= element_tag(:input, **parent_attributes(row.under)) %>
+                <% place_moves(row).each(&move_markup) %>
+              <% end %>
+              <% level_moves(row).each do |move| %>
+                <% if move.disabled %>
+                  <% move_markup.call(move) %>
+                <% else %>
+                  <%= form_with(url: row.url, method: :patch, html: form_attributes) do %>
+                    <%= element_tag(:input, **parent_attributes(move.parent)) %>
+                    <% move_markup.call(move) %>
+                  <% end %>
                 <% end %>
               <% end %>
             <% end %>

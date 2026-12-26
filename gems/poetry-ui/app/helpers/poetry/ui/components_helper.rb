@@ -1319,8 +1319,9 @@ module Poetry
       # Hierarchical expandable list (flat treegrid): items via the
       # nested with_item builder, expansion persisted by the host through
       # poetry:tree:toggle. reorderable: true lets a person move a row
-      # among its siblings, each move a PATCH to the item's url: that
-      # names the sibling it goes beside.
+      # among its siblings and to another parent, each move a PATCH to
+      # the item's url: that names the parent it goes under and the
+      # sibling it goes beside.
       #
       # @example
       #     <%= poetry_tree(label: "Files") do |tree| %>

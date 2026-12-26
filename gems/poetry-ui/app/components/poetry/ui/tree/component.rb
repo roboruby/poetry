@@ -56,24 +56,34 @@ module Poetry
       # start to its chevron. A selecting tree's box stays first in the
       # row either way.
       #
-      # reorderable: true lets a person move a row among the rows of its
-      # own parent, the rows under it going with it. Every item then needs
-      # a value: (the id a move names) and a url: (where its PATCH goes,
-      # the record's own update route). Each row gains a grip a pointer
-      # drags it by and a form with an Up and a Down button, each a PATCH
-      # that works with no JavaScript; Alt with Up or Down presses the
-      # focused row's button. A move names records, never an index: the
-      # field (param:, position unless named) carries JSON
-      # {"before":id} or {"after":id}, always a sibling, the values the
-      # positioning gem reads. No row moves on the page until the server
-      # answers: a drag draws a line where the row would land. One move
-      # at a time; then the page shows the server's order (a refresh, a
-      # Turbo Stream or a redirect), and a refused move leaves the row
-      # where it was and says so on the tree's status row and to
-      # assistive technology. Row ids are made from value:, and the
-      # tree's from id:, key: or its label, so a morph that brings the
-      # order back pairs every row with itself and the folders a person
-      # opened stay open.
+      # reorderable: true lets a person move a row, the rows under it
+      # going with it: among the rows of its own parent, and to another
+      # parent. Every item then needs a value: (the id a move names) and
+      # a url: (where its PATCH goes, the record's own update route).
+      # Each row gains a grip a pointer drags it by and four buttons,
+      # each a PATCH that works with no JavaScript: Up and Down for its
+      # place among its siblings, Outdent (after its parent, a level
+      # out) and Indent (under the sibling above it, as its last). Alt
+      # with Up or Down, and Alt and Shift with Left or Right, press the
+      # focused row's buttons. A drag lands a row on a line between two
+      # rows, at the level the pointer's sideways travel chooses where a
+      # folder ends, or onto a row, to go under it. A move names
+      # records, never an index, in two fields: the position (param:,
+      # position unless named) is first, last, or JSON {"before":id} /
+      # {"after":id}, always a sibling under the new parent, the values
+      # the positioning gem reads; the parent (parent_param:, parent_id
+      # unless named) is the new parent's value, empty at the top level.
+      # The tree offers no move of a row under itself, and the server
+      # still refuses one. No row moves on the page until the server
+      # answers: a drag draws a line where the row would land, or marks
+      # the row it would go under. One move at a time; then the page
+      # shows the server's order (a refresh, a Turbo Stream or a
+      # redirect), and a refused move leaves the row where it was and
+      # says so on the tree's status row and to assistive technology.
+      # Row ids are made from value:, and the tree's from id:, key: or
+      # its label, so a morph that brings the order back pairs every row
+      # with itself and the folders a person opened stay open. In a tree
+      # with groups a row stays in its group.
       #
       # @example
       #   <%= poetry_tree(label: "Files") do |tree| %>
@@ -141,18 +151,22 @@ module Poetry
           "A chevron after the label (a sidebar's look) is toggle_position: :end on the tree, never " \
           "a CSS order on the toggle: the option writes the label first in the document, which is " \
           "the order a screen reader reads.",
-          "Rows a person puts in order take reorderable: true on the tree, never a sortable script of " \
-          "your own over its rows: give every item value: (the record's id, what a move names) and " \
-          "url: (the record's own update route). Each row gets a grip and a form with Up and Down " \
-          "buttons that work with no JavaScript, and Alt with Up or Down moves the focused row.",
-          "A move names records, never an index: the field (param:, default position) is JSON " \
-          "{\"before\":id} or {\"after\":id}, naming a sibling, the positioning gem's own values, so " \
-          "the controller is @node.update!(position: params.expect(:position)) on a model positioned " \
-          "within its parent.",
+          "Rows a person puts in order, or moves from one parent to another, take reorderable: true " \
+          "on the tree, never a sortable script of your own over its rows: give every item value: " \
+          "(the record's id, what a move names) and url: (the record's own update route). Each row " \
+          "gets a grip and Up, Down, Outdent and Indent buttons that work with no JavaScript; Alt " \
+          "with Up or Down, and Alt and Shift with Left or Right, move the focused row.",
+          "A move names records, never an index, in two fields: the position (param:, default " \
+          "position) is first, last, or JSON {\"before\":id} / {\"after\":id}, naming a sibling under " \
+          "the new parent, the positioning gem's own values; the parent (parent_param:, default " \
+          "parent_id) is the new parent's id, empty at the top level. The controller looks the " \
+          "parent up among the records the person may change and calls @node.update!(parent: parent, " \
+          "position: params.expect(:position)) on a model positioned within its parent.",
           "Answer a move sent by Turbo with 204 (the tree asks for a refresh) or a Turbo Stream, a " \
           "refused one with 422, and a form sent with no JavaScript with a 303 redirect back; put " \
           "turbo_refreshes_with method: :morph, scroll: :preserve in the layout, so the refresh keeps " \
-          "the folders a person opened.",
+          "the folders a person opened. Refuse a row moved under itself or under a row of its own, " \
+          "with a validation on the model: the tree offers no such move, and a request can still ask.",
           "Never put a reorderable tree inside a form: every row holds a form of its own, and HTML " \
           "drops a form nested in another, so the row's buttons would submit the outer one. A tree " \
           "that selects and reorders therefore posts no selection through a form around it: follow " \
@@ -166,12 +180,14 @@ module Poetry
         TOGGLE_POSITIONS = %i[start end].freeze
 
         # The moves a reorderable tree's row can make, in the order its
-        # buttons render, each with the icon it shows.
-        MOVES = { up: :"chevron-up", down: :"chevron-down" }.freeze
+        # buttons render, each with the icon it shows: two for its place
+        # among its siblings, two for its level.
+        MOVES = { up: :"chevron-up", down: :"chevron-down", outdent: :"list-indent-decrease",
+                  indent: :"list-indent-increase" }.freeze
 
         # The announcements a reorderable tree's controller fills in
-        # ({label}, {other}).
-        MESSAGES = %i[before after first last unmoved failed].freeze
+        # ({label}, {other}, {parent}).
+        MESSAGES = %i[before after first last into unmoved failed].freeze
 
         use_stimulus do
           on :root do
@@ -245,12 +261,18 @@ module Poetry
                                                "to the chevron). A selecting tree's box stays first either way."
 
         option :reorderable, :boolean, default: false,
-                                       doc: "true lets a person move a row among the rows of its own parent: " \
-                                            "every row gets a grip and a form with Up and Down buttons, each a " \
-                                            "PATCH to the item's url:, and every item then needs a value: and a " \
-                                            "url:. false renders the tree with none of it, url: or not."
+                                       doc: "true lets a person move a row among the rows of its own parent " \
+                                            "and to another parent: every row gets a grip and Up, Down, Outdent " \
+                                            "and Indent buttons, each a PATCH to the item's url:, and every item " \
+                                            "then needs a value: and a url:. false renders the tree with none " \
+                                            "of it, url: or not."
         option :param, :string, default: "position",
-                                doc: "The name of the field a reorderable tree sends a move in."
+                                doc: "The name of the field a reorderable tree sends a move's position in: " \
+                                     "first, last, or JSON naming the sibling the row goes before or after."
+        option :parent_param, :string, default: "parent_id",
+                                       doc: "The name of the field a reorderable tree sends a move's parent " \
+                                            "in: the value of the row the moved row goes under, empty at the " \
+                                            "top level."
 
         validates :selection_mode, inclusion: { in: SELECTION_MODES }
         validates :toggle_position, inclusion: { in: TOGGLE_POSITIONS }
@@ -309,8 +331,9 @@ module Poetry
                                   "it is until the server answers",
                "data-drop-position" => { condition: "a held row would land at this row: draw the line " \
                                                     "above it (before) or under it (after), indented by " \
-                                                    "--poetry-tree-drop-level",
-                                         values: %w[before after] }
+                                                    "--poetry-tree-drop-level, or mark the row itself " \
+                                                    "(on), which the held row would go under",
+                                         values: %w[before after on] }
              },
              vars: {
                "--poetry-tree-level" => "the 1-based depth - indentation is " \
@@ -344,11 +367,20 @@ module Poetry
         part "tree-item-grip", "What a pointer drags a row by (reorderable trees only): first in " \
                                "the row, hidden from assistive technology, which moves rows with " \
                                "the buttons, and hidden when scripting is off"
-        part "tree-item-form", "A row's form (reorderable trees only), last in the row: a PATCH to " \
-                               "the item's url: whose buttons each send one move. The buttons are " \
-                               "Poetry Buttons that say data-move (up, down), take no Tab and are " \
-                               "named for the row - \"Move Budget up\""
-        part "tree-item-field", "The hidden field a drag sends its move in, switched off otherwise"
+        part "tree-item-moves", "A row's moves (reorderable trees only), last in the row: its forms " \
+                                "and their buttons, in the order Up, Down, Outdent, Indent. The " \
+                                "buttons are Poetry Buttons that say data-move (up, down, outdent, " \
+                                "indent), take no Tab and are named for the row - \"Move Budget up\"; " \
+                                "a move the row cannot make is a disabled button with no form"
+        part "tree-item-form", "A form of a row: a PATCH to the item's url: that sends one move, the " \
+                               "position in its button and the parent in a hidden field. The first " \
+                               "holds Up and Down, the parent the row has, and the field a drag " \
+                               "sends through; Outdent and Indent each have their own, with the " \
+                               "parent the move names"
+        part "tree-item-field", "The hidden field a drag sends its position in, switched off otherwise"
+        part "tree-item-parent", "The hidden field of a form that names the parent its move puts the " \
+                                 "row under (parent_param:), empty at the top level; a drag writes the " \
+                                 "first form's for the time of its sending"
         part "tree-status", "The row that closes a reorderable tree (role=row): it shows only while " \
                             "it says a move was refused, and is no row of the tree's - never a Tab " \
                             "stop, and no key or press lands on it"
@@ -462,18 +494,39 @@ module Poetry
           MESSAGES.to_h { |name| [name, t("poetry.tree.messages.#{name}")] }.to_json
         end
 
-        # The moves a row's buttons send, each with whether it is off: Up
-        # goes before the sibling above and Down after the sibling below,
-        # so the first of its siblings has no Up and the last no Down, and
-        # a disabled row has neither.
+        # The moves among a row's siblings, each with whether it is off:
+        # Up goes before the sibling above and Down after the sibling
+        # below, under the parent the row has, so the first of its
+        # siblings has no Up and the last no Down, and a disabled row has
+        # neither.
         #
         # @param row [Row]
         # @return [Array<Move>]
         # @api private
-        def moves_for(row)
+        def place_moves(row)
           [
-            Move.new(name: :up, value: beside(:before, row.above), disabled: row.disabled || row.above.nil?),
-            Move.new(name: :down, value: beside(:after, row.below), disabled: row.disabled || row.below.nil?)
+            Move.new(name: :up, position: beside(:before, row.above), parent: row.under,
+                     disabled: row.disabled || row.above.nil?),
+            Move.new(name: :down, position: beside(:after, row.below), parent: row.under,
+                     disabled: row.disabled || row.below.nil?)
+          ]
+        end
+
+        # The moves between levels, each with whether it is off: Outdent
+        # goes after the row's parent, under that row's own parent, so a
+        # top-level row has none; Indent goes under the sibling above, as
+        # its last, so the first of its siblings has none; and a disabled
+        # row has neither.
+        #
+        # @param row [Row]
+        # @return [Array<Move>]
+        # @api private
+        def level_moves(row)
+          [
+            Move.new(name: :outdent, position: beside(:after, row.under), parent: row.over,
+                     disabled: row.disabled || row.under.nil?),
+            Move.new(name: :indent, position: ("last" unless row.above.nil?), parent: row.above,
+                     disabled: row.disabled || row.above.nil?)
           ]
         end
 
@@ -487,7 +540,7 @@ module Poetry
         # @api private
         def move_options(row, move)
           { type: :submit, variant: :ghost, size: :"icon-xs", disabled: move.disabled,
-            label: t("poetry.tree.#{move.name}", label: row.text), name: param, value: move.value, class: css(:move),
+            label: t("poetry.tree.#{move.name}", label: row.text), name: param, value: move.position, class: css(:move),
             **element_attributes({ "data-move" => move.name, "tabindex" => "-1" }, stimulus: :move) }
         end
 
@@ -609,16 +662,29 @@ module Poetry
           element_attributes(:grip, { "data-slot" => "tree-item-grip", "aria-hidden" => "true" })
         end
 
+        # The attributes of what holds a row's forms and their buttons.
+        # @api private
+        def moves_attributes
+          element_attributes(:moves, { "data-slot" => "tree-item-moves" })
+        end
+
         # A row's form's attributes, for form_with's html:.
         # @api private
         def form_attributes
           { "data-slot" => "tree-item-form", "class" => css(:form) }
         end
 
-        # The hidden field a drag sends its move in, switched off.
+        # The hidden field a drag sends its position in, switched off.
         # @api private
         def field_attributes
           { "data-slot" => "tree-item-field", "type" => "hidden", "name" => param, "disabled" => true }
+        end
+
+        # The hidden field that names the parent a form's move puts the
+        # row under: a row's value, or nothing at the top level.
+        # @api private
+        def parent_attributes(value)
+          { "data-slot" => "tree-item-parent", "type" => "hidden", "name" => parent_param, "value" => value.to_s }
         end
 
         # The status row's attributes: a row of the grid that is no row of
@@ -699,22 +765,24 @@ module Poetry
 
         # One flattened row (built by #flatten below). Three say whether
         # the row is selected, and whether the row showing above it and the
-        # one below are too; the last three are a reorderable tree's: where
-        # the row's move is sent, and the values of the siblings directly
-        # above and below it (nil at an edge of its siblings).
+        # one below are too; the last five are a reorderable tree's: where
+        # the row's move is sent, the values of the siblings directly
+        # above and below it (nil at an edge of its siblings), the value
+        # of the row it stands under (nil at the top level) and the value
+        # of the row that one stands under.
         # @api private
         Row = Struct.new(
           :text, :value, :href, :level, :posinset, :setsize,
           :expanded, :expandable, :disabled, :hidden, :current, :current_ancestor,
           :selected, :selected_above, :selected_below,
-          :url, :above, :below,
+          :url, :above, :below, :under, :over,
           keyword_init: true
         )
 
-        # One move button of a reorderable tree's row: its name, the value
-        # it sends and whether it is off.
+        # One move button of a reorderable tree's row: its name, the
+        # position and the parent it sends, and whether it is off.
         # @api private
-        Move = Data.define(:name, :value, :disabled)
+        Move = Data.define(:name, :position, :parent, :disabled)
 
         # One section of the tree (built by #build_sections below): a
         # group, with its number among the groups, or a run of top-level
@@ -775,14 +843,17 @@ module Poetry
           runs = root_items.slice_when { |above, below| above.is_a?(Group) || below.is_a?(Group) }
           runs.each_with_object([]) do |run, built|
             group = run.find { |entry| entry.is_a?(Group) }
-            rows = flatten(group ? group.children : run, level: 1, hidden: false)
+            rows = flatten(group ? group.children : run, level: 1, hidden: false, above: [])
             built << Section.new(group: group, number: groups.index(group), rows: rows,
                                  start: built.sum { |section| section.rows.size })
           end
         end
 
-        # The items as rows, depth first, with their levels, positions and hidden state.
-        def flatten(items, level:, hidden:)
+        # The items as rows, depth first, with their levels, positions and
+        # hidden state. above holds the values of the rows an item stands
+        # under, the nearest last: each row knows the last of them, and
+        # the one before it.
+        def flatten(items, level:, hidden:, above:)
           items.flat_map.with_index do |item, index|
             expandable = item.children.any?
             expanded = expandable && item.options.fetch(:expanded, false)
@@ -794,10 +865,10 @@ module Poetry
               disabled: item.options.fetch(:disabled, false), hidden: hidden,
               current: item.options.fetch(:current, false), current_ancestor: holds_current?(item),
               url: item.options[:url], above: (value_of(items[index - 1]) if index.positive?),
-              below: (value_of(items[index + 1]) if index + 1 < items.size)
+              below: (value_of(items[index + 1]) if index + 1 < items.size), under: above[-1], over: above[-2]
             )
 
-            [row] + flatten(item.children, level: level + 1, hidden: hidden || !expanded)
+            [row] + flatten(item.children, level: level + 1, hidden: hidden || !expanded, above: [*above, row.value])
           end
         end
 
@@ -919,8 +990,9 @@ module Poetry
         private :root_items, :sections, :rows, :selects?, :multiple?, :toggle_at_end?, :selected_count_label,
                 :group_attributes, :group_heading_attributes, :heading_id, :row_attributes,
                 :toggle_attributes, :checkbox_options, :row_id, :label_id, :label_classes, :tab_stop, :tree_id,
-                :messages_json, :moves_for, :move_options, :reorderable_attributes, :grip_attributes,
-                :form_attributes, :field_attributes, :status_attributes, :status_text_attributes, :row_token
+                :messages_json, :place_moves, :level_moves, :move_options, :reorderable_attributes,
+                :grip_attributes, :moves_attributes, :form_attributes, :field_attributes, :parent_attributes,
+                :status_attributes, :status_text_attributes, :row_token
       end
     end
   end

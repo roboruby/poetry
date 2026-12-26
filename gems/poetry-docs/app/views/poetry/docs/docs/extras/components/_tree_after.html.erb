@@ -4,30 +4,55 @@
 <section class="flex flex-col gap-3">
   <h2 class="text-lg font-medium" id="rows-a-person-moves">Rows a person moves</h2>
   <p class="max-w-2xl text-muted-foreground">
-    With <code class="text-foreground">reorderable: true</code> a person puts the rows of a tree in order,
-    and the server keeps it. A row moves among the rows of its own parent, and the rows under it go with
-    it. Every item then needs a <code class="text-foreground">value:</code>, the id a move names, and a
+    With <code class="text-foreground">reorderable: true</code> a person puts the rows of a tree in order
+    and moves them from one parent to another, and the server keeps it. The rows under a row go with it.
+    Every item then needs a <code class="text-foreground">value:</code>, the id a move names, and a
     <code class="text-foreground">url:</code>, where its move is sent. Each row gains a grip a pointer
-    drags it by and an Up and a Down button, and Alt with Up or Down moves the row that has focus. The
-    buttons take no Tab, as the tree is one stop; a screen reader finds them in the row, each named for
-    it ("Move Budget up").
+    drags it by and four buttons: Up and Down move it among its siblings, Outdent puts it after its
+    parent, a level out, and Indent puts it under the sibling above it. The buttons take no Tab, as the
+    tree is one stop; a screen reader finds them in the row, each named for it ("Move Budget up").
   </p>
+  <div class="overflow-x-auto">
+    <%= poetry_table do %>
+      <%= poetry_table_header do %>
+        <%= poetry_table_row do %>
+          <%= poetry_table_head { "Keys, on the row that has focus" } %>
+          <%= poetry_table_head { "The row moves" } %>
+        <% end %>
+      <% end %>
+      <%= poetry_table_body do %>
+        <% tree_move_keys.each do |keys, meaning| %>
+          <%= poetry_table_row do %>
+            <%= poetry_table_cell { tag.kbd(keys) } %>
+            <%= poetry_table_cell { meaning } %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
   <p class="max-w-2xl text-muted-foreground">
     Nothing moves on the page until the server answers. A drag draws a line where the row would land,
-    among its siblings, and a drop sends one move. In a tree with groups a row stays in its group. Never
-    put a reorderable tree inside a form: every row holds a form of its own, and HTML drops a form
-    nested in another.
+    or marks the row it would go under, and a drop sends one move. Over the middle of a row the held row
+    goes under it, as its last; over a row's top or bottom edge it lands on the line there. Where a
+    folder ends, the line could stand at several levels: moving the pointer sideways chooses, a level
+    for each indent. A row cannot land among the rows under it, and in a tree with groups it stays in
+    its group. Never put a reorderable tree inside a form: every row holds forms of its own, and HTML
+    drops a form nested in another.
   </p>
 </section>
 
 <section class="flex flex-col gap-3">
   <h2 class="text-lg font-medium" id="what-a-move-sends">What a move sends</h2>
   <p class="max-w-2xl text-muted-foreground">
-    Each row's buttons are one form, a <code class="text-foreground">PATCH</code> to the row's
-    <code class="text-foreground">url:</code>, and a drag sends through the same form. The field, named
-    by <code class="text-foreground">param:</code> (<code class="text-foreground">position</code> unless
-    you say otherwise), names the sibling the row goes beside, never an index. These are the values the
-    positioning gem reads, so the record can take the field as it comes.
+    Each button is a form, a <code class="text-foreground">PATCH</code> to the row's
+    <code class="text-foreground">url:</code>, and a drag sends through the row's first form. A move
+    names records, never an index, in two fields. The parent, named by
+    <code class="text-foreground">parent_param:</code> (<code class="text-foreground">parent_id</code>
+    unless you say otherwise), is the value of the row the moved row goes under, and empty at the top
+    level; a move among siblings sends the parent the row already has. The position, named by
+    <code class="text-foreground">param:</code> (<code class="text-foreground">position</code>), is one
+    of four values, always among the rows of that parent. They are the values the positioning gem
+    reads, so the record can take the field as it comes.
   </p>
   <div class="overflow-x-auto">
     <%= poetry_table do %>
@@ -81,13 +106,16 @@
   <%= poetry_code_block(code: tree_reorder_migration, language: "ruby", label: "The migration") %>
   <p class="max-w-2xl text-muted-foreground">
     The positioning gem moves a row before or after another, counts the rows of each parent from one
-    (the top level, where the parent is nil, among them), and refuses a row from under another parent.
-    Put the order on the association, with the id after it, and never in a
-    <code class="text-foreground">default_scope</code>.
+    (the top level, where the parent is nil, among them), takes a new parent and a place under it in one
+    update, closing the gap the row left, and refuses a sibling that is not under the parent named. Put
+    the order on the association, with the id after it, and never in a
+    <code class="text-foreground">default_scope</code>. The tree offers no move of a row under itself or
+    under a row of its own, but a request can still ask for one, so the model refuses it.
   </p>
   <%= poetry_code_block(code: tree_reorder_models, language: "ruby", label: "The model") %>
   <p class="max-w-2xl text-muted-foreground">
-    A move is an update, and it is authorized like one.
+    A move is an update, and it is authorized like one: the row and its new parent are both looked up
+    among the folders the person may change.
   </p>
   <%= poetry_code_block(code: tree_reorder_controller, language: "ruby", label: "The controller") %>
   <%= poetry_code_block(code: tree_reorder_view, language: "erb", label: "The view") %>
@@ -110,8 +138,8 @@
 <section class="flex flex-col gap-3">
   <h2 class="text-lg font-medium" id="without-javascript">Without JavaScript</h2>
   <p class="max-w-2xl text-muted-foreground">
-    The buttons are forms, so a row moves before the tree's script loads and where it never does. The
-    grip is hidden when scripting is off. The browser sends the form and follows the redirect back,
-    and the page shows the new order.
+    The buttons are forms, so a row moves, among its siblings and from one parent to another, before
+    the tree's script loads and where it never does. The grip is hidden when scripting is off. The
+    browser sends the form and follows the redirect back, and the page shows the new order.
   </p>
 </section>

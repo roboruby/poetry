@@ -57,13 +57,16 @@ module Poetry
         # the line a drag draws, and dimmed while it is the row held. The
         # line is the row's own, above it or under it as
         # data-drop-position says, and starts where a row of the depth in
-        # --poetry-tree-drop-level starts.
+        # --poetry-tree-drop-level starts; a row the held row would go
+        # under is ringed and tinted instead.
         element :movable, "relative data-[dragging]:opacity-60 " \
                           "before:pointer-events-none before:absolute before:right-2 before:hidden " \
                           "before:left-[calc(0.5rem+(var(--poetry-tree-drop-level,1)-1)*1.25rem)] " \
                           "before:h-0.5 before:rounded-full before:bg-primary " \
                           "data-[drop-position=before]:before:-top-px data-[drop-position=before]:before:block " \
-                          "data-[drop-position=after]:before:-bottom-px data-[drop-position=after]:before:block"
+                          "data-[drop-position=after]:before:-bottom-px data-[drop-position=after]:before:block " \
+                          "data-[drop-position=on]:bg-accent data-[drop-position=on]:ring-2 " \
+                          "data-[drop-position=on]:ring-ring data-[drop-position=on]:ring-inset"
         # What a pointer drags a row by: it takes a touch as a drag, not a
         # scroll, says what the tree is doing (a row is held, a move is
         # waiting) through the root's own state, and is hidden where no
@@ -73,8 +76,11 @@ module Poetry
                        "[[data-slot=tree][data-dragging]_&]:cursor-grabbing " \
                        "[[data-slot=tree][data-busy]_&]:cursor-progress " \
                        "[@media(scripting:none)]:hidden"
-        # A row's form: its move buttons, at the row's end.
-        element :form, "ml-auto flex shrink-0 items-center gap-0.5 pl-1"
+        # A row's moves: its four buttons in a line, at the row's end.
+        element :moves, "ml-auto flex shrink-0 items-center gap-0.5 pl-1"
+        # A form of a row is no box of its own: its buttons stand in the
+        # moves' line.
+        element :form, "contents"
         # Added to each move button: quiet beside the row's label.
         element :move, "text-muted-foreground"
         # The status row shows only while its cell says something.

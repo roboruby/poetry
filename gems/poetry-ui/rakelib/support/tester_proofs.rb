@@ -69,6 +69,9 @@ class PoetryTesterProofs
                                              "order on the page is the server's",
     tree_drags_a_row_and_refuses: "tree drags a row by its grip to a line among its siblings, and leaves " \
                                   "where it was a row the server refuses to move, saying so",
+    tree_moves_a_row_to_another_parent: "tree moves a row to another parent by its Indent and Outdent buttons, " \
+                                        "by their keys, by a drag onto a folder and by a drag to a line at a " \
+                                        "level, and the server keeps each",
     accordion_opens_one_and_closes_the_other: "accordion opens an item by keyboard and closes the one that was " \
                                               "open; a single one keeps its open item open",
     accordion_holds_several_open: "accordion on multiple holds several items open and closes one by pointer",
@@ -1076,21 +1079,27 @@ class PoetryTesterProofs
 
     raise "rows #{files.rows.inspect}" unless files.rows == %w[Documents Report Budget Contract Photos Beach Notes
                                                                Pinned]
-    raise "Report can #{files.moves("report").inspect}" unless files.moves("report") == %i[down]
-    raise "Budget can #{files.moves("budget").inspect}" unless files.moves("budget") == %i[up down]
-    raise "Beach, alone under Photos, can #{files.moves("beach").inspect}" unless files.moves("beach").empty?
+    raise "Report can #{files.moves("report").inspect}" unless files.moves("report") == %i[down outdent]
+    raise "Budget can #{files.moves("budget").inspect}" unless files.moves("budget") == %i[up down outdent indent]
+    raise "Beach, alone under Photos, can #{files.moves("beach").inspect}" unless files.moves("beach") == %i[outdent]
+    raise "Documents, first at the top, can #{files.moves("docs").inspect}" unless files.moves("docs") == %i[down]
 
+    raise "something was announced before any move: #{files.announced.inspect}" unless files.announced == ""
+
+    count_moves
     files.collapse("photos")
-    files.move("budget", :up)
+    chained(files, files.move("budget", :up))
     order = %w[Documents Budget Report Contract Photos Notes Pinned]
     raise "after Budget up: #{files.rows.inspect}" unless files.rows == order
     raise "said #{files.announced.inspect}" unless files.announced.include?("Budget moved before Report.")
     raise "the refresh opened a folder a person had closed" if files.expanded?("photos")
+    raise "a move by its button: #{moves_seen.inspect} [keys, presses]" unless moves_seen == [0, 1]
 
-    files.move("Documents", :down, via: :keyboard)
+    chained(files, files.move("Documents", :down, via: :keyboard))
     order = %w[Photos Documents Budget Report Contract Notes Pinned]
     raise "after Documents down: #{files.rows.inspect}" unless files.rows == order
     raise "said #{files.announced.inspect}" unless files.announced.include?("Documents moved after Photos.")
+    raise "a move from the keyboard: #{moves_seen.inspect} [keys, presses]" unless moves_seen == [1, 1]
 
     focused = @session.evaluate_script("document.activeElement?.getAttribute('data-value')")
     raise "focus is on #{focused.inspect}" unless focused == "docs"
@@ -1115,7 +1124,7 @@ class PoetryTesterProofs
     visit("/tgate/reset")
     files = Poetry::Ui::Testing::Tree.new("#files", session: @session)
 
-    files.drag("notes", before: "docs")
+    chained(files, files.drag("notes", before: "docs"))
     raise "after the drag up: #{files.rows.inspect}" unless
       files.rows == %w[Notes Documents Report Budget Contract Photos Beach Pinned]
 
@@ -1126,10 +1135,62 @@ class PoetryTesterProofs
     files.drag("report", after: "contract")
     order = %w[Notes Photos Beach Documents Budget Contract Report Pinned]
     raise "after the drag inside a folder: #{files.rows.inspect}" unless files.rows == order
+    raise "the drag took Report out of its folder, to level #{files.level("report")}" unless files.level("report") == 2
 
     files.move("pinned", :up)
     raise "a refused move moved: #{files.rows.inspect}" unless files.rows == order
     raise "status #{files.status.inspect}" unless files.status.start_with?("Pinned could not be moved.")
+
+    visit("/tgate")
+    raise "the server kept #{files.rows.inspect}" unless files.rows == order
+  end
+
+  # Every way a row changes parent, each kept by the gate, which answers
+  # 204: the tree asks for a refresh and the morph brings back the row
+  # under its new parent, at its new depth.
+  def tree_moves_a_row_to_another_parent
+    visit("/tgate/reset")
+    files = Poetry::Ui::Testing::Tree.new("#files", session: @session)
+
+    files.move("budget", :indent)
+    raise "after Budget in: #{files.rows.inspect}" unless
+      files.rows == %w[Documents Report Budget Contract Photos Beach Notes Pinned]
+    raise "Budget is at level #{files.level("budget")}" unless files.level("budget") == 3
+    raise "said #{files.announced.inspect}" unless files.announced.include?("Budget moved into Report.")
+
+    files.move("budget", :outdent, via: :keyboard)
+    raise "after Budget out: #{files.rows.inspect}" unless
+      files.rows == %w[Documents Report Budget Contract Photos Beach Notes Pinned] && files.level("budget") == 2
+    raise "said #{files.announced.inspect}" unless files.announced.include?("Budget moved after Report.")
+
+    focused = @session.evaluate_script("document.activeElement?.getAttribute('data-value')")
+    raise "focus is on #{focused.inspect}" unless focused == "budget"
+
+    files.collapse("photos")
+    files.move("notes", :indent, via: :keyboard)
+    raise "after Notes in, under a closed folder: #{files.rows.inspect}" unless
+      files.rows == %w[Documents Report Budget Contract Photos Beach Notes Pinned]
+    raise "the folder Notes went under did not open" unless files.expanded?("photos") && files.level("notes") == 2
+
+    files.drag("contract", onto: "photos")
+    raise "after Contract onto Photos: #{files.rows.inspect}" unless
+      files.rows == %w[Documents Report Budget Photos Beach Notes Contract Pinned]
+    raise "said #{files.announced.inspect}" unless files.announced.include?("Contract moved into Photos.")
+
+    files.drag("pinned", after: "report")
+    raise "the row the gate never moves moved: #{files.rows.inspect}" unless
+      files.rows == %w[Documents Report Budget Photos Beach Notes Contract Pinned]
+    raise "status #{files.status.inspect}" unless files.status.start_with?("Pinned could not be moved.")
+
+    files.drag("beach", after: "docs")
+    order = %w[Documents Report Budget Beach Photos Notes Contract Pinned]
+    raise "after Beach to the top level, after Documents: #{files.rows.inspect}" unless
+      files.rows == order && files.level("beach") == 1
+
+    files.drag("notes", before: "report")
+    order = %w[Documents Notes Report Budget Beach Photos Contract Pinned]
+    raise "after Notes to the head of Documents: #{files.rows.inspect}" unless
+      files.rows == order && files.level("notes") == 2
 
     visit("/tgate")
     raise "the server kept #{files.rows.inspect}" unless files.rows == order
@@ -1405,6 +1466,25 @@ class PoetryTesterProofs
   end
 
   # A move answers its tester, so that moves chain.
+  # Counts, from now, the arrow keys pressed with Alt and the pointer
+  # presses on a move button: which of the two a move went by.
+  def count_moves
+    @session.execute_script(<<~JS)
+      window.__moves = { keys: 0, presses: 0 }
+      document.addEventListener("keydown", (event) => {
+        if (event.altKey && event.key.startsWith("Arrow")) window.__moves.keys += 1
+      }, true)
+      document.addEventListener("pointerdown", (event) => {
+        if (event.target.closest("[data-move]")) window.__moves.presses += 1
+      }, true)
+    JS
+  end
+
+  # The Alt arrows and the presses on a move button since count_moves.
+  def moves_seen
+    @session.evaluate_script("[window.__moves.keys, window.__moves.presses]")
+  end
+
   def chained(tester, answer)
     raise "a move did not answer its tester: #{answer.inspect[0, 80]}" unless answer.equal?(tester)
   end

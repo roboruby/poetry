@@ -8627,7 +8627,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1880
+          "line": 1881
         },
         {
           "name": "poetry_alert",
@@ -8695,7 +8695,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1655
+          "line": 1656
         },
         {
           "name": "poetry_attachment_for",
@@ -8716,7 +8716,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1684
+          "line": 1685
         },
         {
           "name": "poetry_attachment_group",
@@ -8733,7 +8733,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1666
+          "line": 1667
         },
         {
           "name": "poetry_attachments_for",
@@ -8750,7 +8750,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1713
+          "line": 1714
         },
         {
           "name": "poetry_autocomplete",
@@ -8835,7 +8835,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1571
+          "line": 1572
         },
         {
           "name": "poetry_bubble_group",
@@ -8852,7 +8852,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1584
+          "line": 1585
         },
         {
           "name": "poetry_button",
@@ -8988,7 +8988,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1399
+          "line": 1400
         },
         {
           "name": "poetry_checkbox_group",
@@ -9009,7 +9009,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1425
+          "line": 1426
         },
         {
           "name": "poetry_checkbox_group_all",
@@ -9026,7 +9026,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1440
+          "line": 1441
         },
         {
           "name": "poetry_checkbox_group_item",
@@ -9043,7 +9043,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1450
+          "line": 1451
         },
         {
           "name": "poetry_citation",
@@ -9077,7 +9077,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1464
+          "line": 1465
         },
         {
           "name": "poetry_code_block",
@@ -9098,7 +9098,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1482
+          "line": 1483
         },
         {
           "name": "poetry_collapsible",
@@ -9115,7 +9115,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1867
+          "line": 1868
         },
         {
           "name": "poetry_color_scheme_script",
@@ -9132,7 +9132,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 2084
+          "line": 2085
         },
         {
           "name": "poetry_combobox",
@@ -9149,7 +9149,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1992
+          "line": 1993
         },
         {
           "name": "poetry_command",
@@ -9166,7 +9166,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 2018
+          "line": 2019
         },
         {
           "name": "poetry_command_dialog",
@@ -9183,7 +9183,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 2031
+          "line": 2032
         },
         {
           "name": "poetry_composer",
@@ -9200,7 +9200,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1772
+          "line": 1773
         },
         {
           "name": "poetry_composer_action",
@@ -9221,7 +9221,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1789
+          "line": 1790
         },
         {
           "name": "poetry_composer_menu_options",
@@ -9242,7 +9242,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1826
+          "line": 1827
         },
         {
           "name": "poetry_composer_prompt",
@@ -9259,7 +9259,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1805
+          "line": 1806
         },
         {
           "name": "poetry_context_menu",
@@ -9276,7 +9276,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 2005
+          "line": 2006
         },
         {
           "name": "poetry_data_table",
@@ -9412,7 +9412,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1954
+          "line": 1955
         },
         {
           "name": "poetry_empty",
@@ -9446,7 +9446,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1351
+          "line": 1352
         },
         {
           "name": "poetry_field_group",
@@ -9463,7 +9463,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1379
+          "line": 1380
         },
         {
           "name": "poetry_field_separator",
@@ -9480,7 +9480,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1389
+          "line": 1390
         },
         {
           "name": "poetry_fieldset",
@@ -9497,7 +9497,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1363
+          "line": 1364
         },
         {
           "name": "poetry_file_input",
@@ -9531,7 +9531,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1941
+          "line": 1942
         },
         {
           "name": "poetry_icon",
@@ -9565,7 +9565,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 2063
+          "line": 2064
         },
         {
           "name": "poetry_inbox_link",
@@ -9858,7 +9858,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1643
+          "line": 1644
         },
         {
           "name": "poetry_menubar",
@@ -9875,7 +9875,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 2047
+          "line": 2048
         },
         {
           "name": "poetry_message",
@@ -9892,7 +9892,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1622
+          "line": 1623
         },
         {
           "name": "poetry_message_group",
@@ -9909,7 +9909,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1634
+          "line": 1635
         },
         {
           "name": "poetry_message_scroller",
@@ -9926,7 +9926,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1724
+          "line": 1725
         },
         {
           "name": "poetry_message_scroller_item",
@@ -9947,7 +9947,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1746
+          "line": 1747
         },
         {
           "name": "poetry_metadata_list",
@@ -10134,7 +10134,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1893
+          "line": 1894
         },
         {
           "name": "poetry_progress",
@@ -10172,7 +10172,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1534
+          "line": 1535
         },
         {
           "name": "poetry_radio_group",
@@ -10189,7 +10189,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1551
+          "line": 1552
         },
         {
           "name": "poetry_reorderable_list",
@@ -10278,7 +10278,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1977
+          "line": 1978
         },
         {
           "name": "poetry_sensitive_input",
@@ -10295,7 +10295,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1508
+          "line": 1509
         },
         {
           "name": "poetry_separator",
@@ -10567,7 +10567,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1562
+          "line": 1563
         },
         {
           "name": "poetry_sources",
@@ -10652,7 +10652,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1519
+          "line": 1520
         },
         {
           "name": "poetry_table",
@@ -10792,7 +10792,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1838
+          "line": 1839
         },
         {
           "name": "poetry_toast_trigger",
@@ -10826,7 +10826,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1854
+          "line": 1855
         },
         {
           "name": "poetry_toggle",
@@ -10843,7 +10843,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1596
+          "line": 1597
         },
         {
           "name": "poetry_toggle_group",
@@ -10860,7 +10860,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1609
+          "line": 1610
         },
         {
           "name": "poetry_toolbar",
@@ -10894,7 +10894,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1907
+          "line": 1908
         },
         {
           "name": "poetry_tooltip_provider",
@@ -10911,7 +10911,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1922
+          "line": 1923
         },
         {
           "name": "poetry_trace",
@@ -10928,14 +10928,14 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1495
+          "line": 1496
         },
         {
           "name": "poetry_tree",
           "scope": "instance",
           "group": null,
           "signature": "poetry_tree(**, &)",
-          "docstring": "Hierarchical expandable list (flat treegrid): items via the\nnested with_item builder, expansion persisted by the host through\npoetry:tree:toggle. reorderable: true lets a person move a row\namong its siblings, each move a PATCH to the item's url: that\nnames the sibling it goes beside.",
+          "docstring": "Hierarchical expandable list (flat treegrid): items via the\nnested with_item builder, expansion persisted by the host through\npoetry:tree:toggle. reorderable: true lets a person move a row\namong its siblings and to another parent, each move a PATCH to\nthe item's url: that names the parent it goes under and the\nsibling it goes beside.",
           "params": [],
           "return": null,
           "examples": [
@@ -10949,7 +10949,7 @@
             }
           ],
           "file": "app/helpers/poetry/ui/components_helper.rb",
-          "line": 1338
+          "line": 1339
         },
         {
           "name": "poetry_typeset",
@@ -28478,7 +28478,7 @@
       "path": "Poetry::Ui::Testing::Tree",
       "type": "class",
       "superclass": "Poetry::Ui::Testing::Tester",
-      "docstring": "The Tree interaction contract: the tree is one Tab stop, Up and\nDown move between the rows that are showing, Right opens a closed\nparent and Left closes an open one, a press on a row's toggle does\neither, and aria-expanded on the row is the state. A row is named\nby its value or by its visible label.\n\nA tree with a selection mode holds a checkbox in every row\n(Poetry's Checkbox, its native input the form value). A press on\nthe box, or Space on the row, selects the row or lets it go; a\nShift press selects the rows between; and aria-selected on a row\nis the state. A selected row is read by its value, which is what\nit posts.\n\nA reorderable tree holds, in every row, a grip and a form with an\nUp and a Down button that send a move to the server. While a move\nwaits for its answer the tree is busy; when the server's order is\nback the rows on the page are that order, a refused move says so\non the status row, and the move is announced. Each move here\nreturns once the tree is no longer busy, so the rows read next\nare the server's.",
+      "docstring": "The Tree interaction contract: the tree is one Tab stop, Up and\nDown move between the rows that are showing, Right opens a closed\nparent and Left closes an open one, a press on a row's toggle does\neither, and aria-expanded on the row is the state. A row is named\nby its value or by its visible label.\n\nA tree with a selection mode holds a checkbox in every row\n(Poetry's Checkbox, its native input the form value). A press on\nthe box, or Space on the row, selects the row or lets it go; a\nShift press selects the rows between; and aria-selected on a row\nis the state. A selected row is read by its value, which is what\nit posts.\n\nA reorderable tree holds, in every row, a grip and four buttons\nthat send a move to the server: Up and Down for the row's place\namong its siblings, Outdent and Indent for its level. While a\nmove waits for its answer the tree is busy; when the server's\norder is back the rows on the page are that order, a refused move\nsays so on the status row, and the move is announced. Each move\nhere returns once the tree is no longer busy, so the rows read\nnext are the server's.",
       "examples": [
         {
           "title": "Opening a folder from the keyboard",
@@ -28491,6 +28491,10 @@
         {
           "title": "Moving a row from the keyboard, then by dragging",
           "text": "files = poetry_tree(\"#files\")\nfiles.move(\"Budget\", :up, via: :keyboard)\nassert_equal %w[Documents Budget Report], files.rows\nfiles.drag(\"Report\", before: \"Budget\")\nassert_equal %w[Documents Report Budget], files.rows"
+        },
+        {
+          "title": "Moving a row to another folder",
+          "text": "files = poetry_tree(\"#files\")\nfiles.drag(\"Budget\", onto: \"Archive\")\nfiles.move(\"Report\", :indent, via: :keyboard)\nassert_equal 2, files.level(\"Budget\")"
         }
       ],
       "file": "lib/poetry/ui/testing/tree.rb",
@@ -28510,7 +28514,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 190
+          "line": 197
         },
         {
           "name": "busy?",
@@ -28527,7 +28531,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 174
+          "line": 181
         },
         {
           "name": "collapse",
@@ -28560,7 +28564,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 103
+          "line": 110
         },
         {
           "name": "deselect",
@@ -28592,14 +28596,14 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 140
+          "line": 147
         },
         {
           "name": "drag",
           "scope": "instance",
           "group": null,
-          "signature": "drag(row, before: nil, after: nil)",
-          "docstring": "Drags a row by its grip to just before or just after one of its\nsiblings with a real pointer, then waits for the server's order.",
+          "signature": "drag(row, before: nil, after: nil, onto: nil)",
+          "docstring": "Drags a row by its grip with a real pointer, then waits for the\nserver's order: to just before or just after another row, as\nthat row's sibling under its parent, or onto a row, to go under\nit as its last. The pointer travels sideways as far as the two\nrows' grips stand apart, which is how a person chooses the level\nwhere a folder ends.",
           "params": [
             {
               "name": "row",
@@ -28616,7 +28620,7 @@
                 "Symbol",
                 "nil"
               ],
-              "text": "the sibling it should land above"
+              "text": "the row it should land above, as its sibling"
             },
             {
               "name": "after",
@@ -28625,7 +28629,16 @@
                 "Symbol",
                 "nil"
               ],
-              "text": "the sibling it should land below, under the rows showing under it"
+              "text": "the row it should land below, as its sibling, under the rows\nshowing under that row"
+            },
+            {
+              "name": "onto",
+              "types": [
+                "String",
+                "Symbol",
+                "nil"
+              ],
+              "text": "the row it should go under"
             }
           ],
           "return": {
@@ -28636,7 +28649,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 235
+          "line": 249
         },
         {
           "name": "expand",
@@ -28669,7 +28682,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 92
+          "line": 99
         },
         {
           "name": "expanded?",
@@ -28695,7 +28708,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 74
+          "line": 81
         },
         {
           "name": "level",
@@ -28721,14 +28734,14 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 82
+          "line": 89
         },
         {
           "name": "move",
           "scope": "instance",
           "group": null,
           "signature": "move(row, move, via: :mouse)",
-          "docstring": "Moves a row with one of its buttons, then waits for the server's\norder. via: :keyboard focuses the row and presses Alt with the\narrow; :mouse presses the button.",
+          "docstring": "Moves a row with one of its buttons, then waits for the server's\norder. via: :keyboard focuses the row and presses the move's\nkeys (Alt with Up or Down; Alt and Shift with the arrow that\npoints out of or into the indent); :mouse presses the button.",
           "params": [
             {
               "name": "row",
@@ -28743,7 +28756,7 @@
               "types": [
                 "Symbol"
               ],
-              "text": ":up or :down"
+              "text": ":up, :down, :outdent or :indent"
             },
             {
               "name": "via",
@@ -28761,7 +28774,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 208
+          "line": 216
         },
         {
           "name": "moves",
@@ -28787,7 +28800,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 167
+          "line": 174
         },
         {
           "name": "parent?",
@@ -28813,7 +28826,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 66
+          "line": 73
         },
         {
           "name": "rows",
@@ -28830,7 +28843,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 50
+          "line": 57
         },
         {
           "name": "select",
@@ -28862,7 +28875,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 130
+          "line": 137
         },
         {
           "name": "select_range",
@@ -28896,7 +28909,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 152
+          "line": 159
         },
         {
           "name": "selected",
@@ -28913,7 +28926,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 111
+          "line": 118
         },
         {
           "name": "selected?",
@@ -28939,7 +28952,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 119
+          "line": 126
         },
         {
           "name": "showing?",
@@ -28965,7 +28978,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 58
+          "line": 65
         },
         {
           "name": "status",
@@ -28982,13 +28995,13 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tree.rb",
-          "line": 181
+          "line": 188
         }
       ],
       "constants": [
         {
           "name": "MOVES",
-          "value": "%i[up down].freeze",
+          "value": "%i[up down outdent indent].freeze",
           "docstring": "The moves a row's buttons make in a reorderable tree."
         }
       ]
@@ -31040,7 +31053,7 @@
       "path": "Poetry::Ui::Tree::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A hierarchical expandable list - file navigators, nested\ncategories, org structures. The DOM is a flat list of sibling\nrows; hierarchy lives entirely in server-computed\naria-level/posinset/setsize, so no nested markup is needed and\nthe whole tree server-renders. Rows under a collapsed ancestor\nrender hidden. Arrow keys move over visible rows,\nArrowLeft/Right collapse and expand (ArrowLeft on a leaf walks to\nthe parent), Enter follows a link row's link and toggles any other\nparent, a press toggles, and typing jumps to a matching row. A\ndisabled row is no stop: the arrow keys, Home, End and typing pass\nover it, the walk to a parent goes on to the nearest row above that\nis not disabled, a press on it does nothing, and Tab lands on it\nonly when the tree has no other row to land on.\n\nItems build through a nested builder (see with_item). Expansion\nstate lives in the DOM - persist it by listening for\npoetry:tree:toggle and re-rendering with expanded: from your\nstore. href: items navigate, and current: true marks the page\nbeing shown: its label says aria-current=\"page\", every row above\nit carries data-current-ancestor (a collapsed one hides it), and\nTab lands on it, or on the collapsed row that holds it.\n\nselection_mode: :single or :multiple lets a person select rows.\nEvery row then holds a Checkbox whose native input posts the row's\nvalue under selection_name: (selection_name[] in :multiple), so the\nselection is a form value: nothing selected posts nothing, and\nselected: takes the posted list straight back. A press on a row,\nSpace, or Enter on a row that is no link, selects it or lets it go,\nand no longer opens or closes a parent: the chevron and the arrow\nkeys do that. In :multiple, Shift with a press or with Up or Down\nselects a run of rows, and Ctrl or Cmd with A every row that is not\ndisabled. A disabled row cannot be selected or let go; rendered\nselected it shows selected and posts nothing. Each change sends\npoetry:tree:selection-change with the selected values and their\ncount. Every item of a selecting tree needs a value: of its own.\n\nwith_group(heading:) holds rows in a group of the same tree: a\nrowgroup named by its heading row, with the group's rows inside\nit, counted from one. The tree stays one treegrid and one Tab\nstop, and the arrow keys, Home, End and typing cross from one\ngroup into the next; a heading row is never a stop. Items written\nbeside groups stay outside them, each run a set of its own, and a\nrun of selected rows ends at a group's edge.\n\ntoggle_position: :end writes each row's chevron after its label,\nat the row's end, where a sidebar keeps it: the document says\nlabel, then chevron, so a screen reader meets the label first and\nthe look follows with no reordering in CSS. The label takes the\nrow's free width, so a link row's link reaches from the row's\nstart to its chevron. A selecting tree's box stays first in the\nrow either way.\n\nreorderable: true lets a person move a row among the rows of its\nown parent, the rows under it going with it. Every item then needs\na value: (the id a move names) and a url: (where its PATCH goes,\nthe record's own update route). Each row gains a grip a pointer\ndrags it by and a form with an Up and a Down button, each a PATCH\nthat works with no JavaScript; Alt with Up or Down presses the\nfocused row's button. A move names records, never an index: the\nfield (param:, position unless named) carries JSON\n{\"before\":id} or {\"after\":id}, always a sibling, the values the\npositioning gem reads. No row moves on the page until the server\nanswers: a drag draws a line where the row would land. One move\nat a time; then the page shows the server's order (a refresh, a\nTurbo Stream or a redirect), and a refused move leaves the row\nwhere it was and says so on the tree's status row and to\nassistive technology. Row ids are made from value:, and the\ntree's from id:, key: or its label, so a morph that brings the\norder back pairs every row with itself and the folders a person\nopened stay open.\n\n**Anatomy** (`data-slot` parts):\n\n- `tree` - The treegrid container (role=treegrid, the accessible name) - roving focus, expansion keys, and typeahead ride here; rows are FLAT siblings, of the tree or of a group in it\n- `tree-group` - A group of rows (with_group; role=rowgroup, named by its heading) - its heading row first, then its rows as flat siblings, counted from one within the group; a run of selected rows ends at its edge\n- `tree-group-heading` - A group's heading row (role=row > rowheader, the group's name) - no row of the tree's: never a Tab stop, and no key or press lands on it\n- `tree-item` - One row (role=row > gridcell) - hierarchy in aria-level/posinset/setsize, indentation via --poetry-tree-level; rows under a collapsed ancestor render hidden\n- `tree-item-checkbox` - A row's selection box (selecting trees only): Poetry's Checkbox wearing this slot, first in the row, tabindex -1 (the tree is one tab stop; Space on the row presses it), named by its word and the row's label - \"Select Documents\"\n- `checkbox-input` - A selection box's native input, beside its button in the row: the form value (selection_name, the row's value) and the store of the selection\n- `tree-item-toggle` - The chevron (parents only): tabindex -1, never steals focus, named by its aria-label (flips Expand/Collapse) and the row's label - \"Collapse Documents\"; before the label, or after it under toggle_position: :end\n- `tree-item-label` - The row's text - a link when href: is given; it names the row (aria-labelledby) and, after its word, the row's toggle and its selection box; the current row's carries aria-current=\"page\"\n- `tree-item-grip` - What a pointer drags a row by (reorderable trees only): first in the row, hidden from assistive technology, which moves rows with the buttons, and hidden when scripting is off\n- `tree-item-form` - A row's form (reorderable trees only), last in the row: a PATCH to the item's url: whose buttons each send one move. The buttons are Poetry Buttons that say data-move (up, down), take no Tab and are named for the row - \"Move Budget up\"\n- `tree-item-field` - The hidden field a drag sends its move in, switched off otherwise\n- `tree-status` - The row that closes a reorderable tree (role=row): it shows only while it says a move was refused, and is no row of the tree's - never a Tab stop, and no key or press lands on it\n- `tree-status-text` - The status row's cell: what a refused move says, empty otherwise (the announcement reaches assistive technology)",
+      "docstring": "A hierarchical expandable list - file navigators, nested\ncategories, org structures. The DOM is a flat list of sibling\nrows; hierarchy lives entirely in server-computed\naria-level/posinset/setsize, so no nested markup is needed and\nthe whole tree server-renders. Rows under a collapsed ancestor\nrender hidden. Arrow keys move over visible rows,\nArrowLeft/Right collapse and expand (ArrowLeft on a leaf walks to\nthe parent), Enter follows a link row's link and toggles any other\nparent, a press toggles, and typing jumps to a matching row. A\ndisabled row is no stop: the arrow keys, Home, End and typing pass\nover it, the walk to a parent goes on to the nearest row above that\nis not disabled, a press on it does nothing, and Tab lands on it\nonly when the tree has no other row to land on.\n\nItems build through a nested builder (see with_item). Expansion\nstate lives in the DOM - persist it by listening for\npoetry:tree:toggle and re-rendering with expanded: from your\nstore. href: items navigate, and current: true marks the page\nbeing shown: its label says aria-current=\"page\", every row above\nit carries data-current-ancestor (a collapsed one hides it), and\nTab lands on it, or on the collapsed row that holds it.\n\nselection_mode: :single or :multiple lets a person select rows.\nEvery row then holds a Checkbox whose native input posts the row's\nvalue under selection_name: (selection_name[] in :multiple), so the\nselection is a form value: nothing selected posts nothing, and\nselected: takes the posted list straight back. A press on a row,\nSpace, or Enter on a row that is no link, selects it or lets it go,\nand no longer opens or closes a parent: the chevron and the arrow\nkeys do that. In :multiple, Shift with a press or with Up or Down\nselects a run of rows, and Ctrl or Cmd with A every row that is not\ndisabled. A disabled row cannot be selected or let go; rendered\nselected it shows selected and posts nothing. Each change sends\npoetry:tree:selection-change with the selected values and their\ncount. Every item of a selecting tree needs a value: of its own.\n\nwith_group(heading:) holds rows in a group of the same tree: a\nrowgroup named by its heading row, with the group's rows inside\nit, counted from one. The tree stays one treegrid and one Tab\nstop, and the arrow keys, Home, End and typing cross from one\ngroup into the next; a heading row is never a stop. Items written\nbeside groups stay outside them, each run a set of its own, and a\nrun of selected rows ends at a group's edge.\n\ntoggle_position: :end writes each row's chevron after its label,\nat the row's end, where a sidebar keeps it: the document says\nlabel, then chevron, so a screen reader meets the label first and\nthe look follows with no reordering in CSS. The label takes the\nrow's free width, so a link row's link reaches from the row's\nstart to its chevron. A selecting tree's box stays first in the\nrow either way.\n\nreorderable: true lets a person move a row, the rows under it\ngoing with it: among the rows of its own parent, and to another\nparent. Every item then needs a value: (the id a move names) and\na url: (where its PATCH goes, the record's own update route).\nEach row gains a grip a pointer drags it by and four buttons,\neach a PATCH that works with no JavaScript: Up and Down for its\nplace among its siblings, Outdent (after its parent, a level\nout) and Indent (under the sibling above it, as its last). Alt\nwith Up or Down, and Alt and Shift with Left or Right, press the\nfocused row's buttons. A drag lands a row on a line between two\nrows, at the level the pointer's sideways travel chooses where a\nfolder ends, or onto a row, to go under it. A move names\nrecords, never an index, in two fields: the position (param:,\nposition unless named) is first, last, or JSON {\"before\":id} /\n{\"after\":id}, always a sibling under the new parent, the values\nthe positioning gem reads; the parent (parent_param:, parent_id\nunless named) is the new parent's value, empty at the top level.\nThe tree offers no move of a row under itself, and the server\nstill refuses one. No row moves on the page until the server\nanswers: a drag draws a line where the row would land, or marks\nthe row it would go under. One move at a time; then the page\nshows the server's order (a refresh, a Turbo Stream or a\nredirect), and a refused move leaves the row where it was and\nsays so on the tree's status row and to assistive technology.\nRow ids are made from value:, and the tree's from id:, key: or\nits label, so a morph that brings the order back pairs every row\nwith itself and the folders a person opened stay open. In a tree\nwith groups a row stays in its group.\n\n**Anatomy** (`data-slot` parts):\n\n- `tree` - The treegrid container (role=treegrid, the accessible name) - roving focus, expansion keys, and typeahead ride here; rows are FLAT siblings, of the tree or of a group in it\n- `tree-group` - A group of rows (with_group; role=rowgroup, named by its heading) - its heading row first, then its rows as flat siblings, counted from one within the group; a run of selected rows ends at its edge\n- `tree-group-heading` - A group's heading row (role=row > rowheader, the group's name) - no row of the tree's: never a Tab stop, and no key or press lands on it\n- `tree-item` - One row (role=row > gridcell) - hierarchy in aria-level/posinset/setsize, indentation via --poetry-tree-level; rows under a collapsed ancestor render hidden\n- `tree-item-checkbox` - A row's selection box (selecting trees only): Poetry's Checkbox wearing this slot, first in the row, tabindex -1 (the tree is one tab stop; Space on the row presses it), named by its word and the row's label - \"Select Documents\"\n- `checkbox-input` - A selection box's native input, beside its button in the row: the form value (selection_name, the row's value) and the store of the selection\n- `tree-item-toggle` - The chevron (parents only): tabindex -1, never steals focus, named by its aria-label (flips Expand/Collapse) and the row's label - \"Collapse Documents\"; before the label, or after it under toggle_position: :end\n- `tree-item-label` - The row's text - a link when href: is given; it names the row (aria-labelledby) and, after its word, the row's toggle and its selection box; the current row's carries aria-current=\"page\"\n- `tree-item-grip` - What a pointer drags a row by (reorderable trees only): first in the row, hidden from assistive technology, which moves rows with the buttons, and hidden when scripting is off\n- `tree-item-moves` - A row's moves (reorderable trees only), last in the row: its forms and their buttons, in the order Up, Down, Outdent, Indent. The buttons are Poetry Buttons that say data-move (up, down, outdent, indent), take no Tab and are named for the row - \"Move Budget up\"; a move the row cannot make is a disabled button with no form\n- `tree-item-form` - A form of a row: a PATCH to the item's url: that sends one move, the position in its button and the parent in a hidden field. The first holds Up and Down, the parent the row has, and the field a drag sends through; Outdent and Indent each have their own, with the parent the move names\n- `tree-item-field` - The hidden field a drag sends its position in, switched off otherwise\n- `tree-item-parent` - The hidden field of a form that names the parent its move puts the row under (parent_param:), empty at the top level; a drag writes the first form's for the time of its sending\n- `tree-status` - The row that closes a reorderable tree (role=row): it shows only while it says a move was refused, and is no row of the tree's - never a Tab stop, and no key or press lands on it\n- `tree-status-text` - The status row's cell: what a refused move says, empty otherwise (the announcement reaches assistive technology)",
       "examples": [
         {
           "title": "",
@@ -31076,14 +31089,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 224
+          "line": 240
         },
         {
           "name": "param",
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "The name of the field a reorderable tree sends a move in.\n\nConstructor option `param:`.",
+          "docstring": "The name of the field a reorderable tree sends a move's position in: first, last, or JSON naming the sibling the row goes before or after.\n\nConstructor option `param:`.",
           "params": [],
           "return": {
             "types": [
@@ -31093,14 +31106,31 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 252
+          "line": 269
+        },
+        {
+          "name": "parent_param",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "The name of the field a reorderable tree sends a move's parent in: the value of the row the moved row goes under, empty at the top level.\n\nConstructor option `parent_param:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": "defaults to `\"parent_id\"`"
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/tree/component.rb",
+          "line": 272
         },
         {
           "name": "reorderable",
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "true lets a person move a row among the rows of its own parent: every row gets a grip and a form with Up and Down buttons, each a PATCH to the item's url:, and every item then needs a value: and a url:. false renders the tree with none of it, url: or not.\n\nConstructor option `reorderable:`.",
+          "docstring": "true lets a person move a row among the rows of its own parent and to another parent: every row gets a grip and Up, Down, Outdent and Indent buttons, each a PATCH to the item's url:, and every item then needs a value: and a url:. false renders the tree with none of it, url: or not.\n\nConstructor option `reorderable:`.",
           "params": [],
           "return": {
             "types": [
@@ -31110,7 +31140,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 247
+          "line": 263
         },
         {
           "name": "root_attributes",
@@ -31122,7 +31152,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 495
+          "line": 548
         },
         {
           "name": "selected",
@@ -31139,7 +31169,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 235
+          "line": 251
         },
         {
           "name": "selection_mode",
@@ -31156,7 +31186,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 225
+          "line": 241
         },
         {
           "name": "selection_name",
@@ -31173,7 +31203,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 230
+          "line": 246
         },
         {
           "name": "toggle_position",
@@ -31190,7 +31220,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 240
+          "line": 256
         },
         {
           "name": "with_group",
@@ -31207,7 +31237,7 @@
             }
           ],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 403
+          "line": 435
         },
         {
           "name": "with_item",
@@ -31224,7 +31254,7 @@
             }
           ],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 386
+          "line": 418
         }
       ],
       "constants": [
@@ -31235,13 +31265,13 @@
         },
         {
           "name": "MESSAGES",
-          "value": "%i[before after first last unmoved failed].freeze",
-          "docstring": "The announcements a reorderable tree's controller fills in\n({label}, {other})."
+          "value": "%i[before after first last into unmoved failed].freeze",
+          "docstring": "The announcements a reorderable tree's controller fills in\n({label}, {other}, {parent})."
         },
         {
           "name": "MOVES",
-          "value": "{ up: :\"chevron-up\", down: :\"chevron-down\" }.freeze",
-          "docstring": "The moves a reorderable tree's row can make, in the order its\nbuttons render, each with the icon it shows."
+          "value": "{ up: :\"chevron-up\", down: :\"chevron-down\", outdent: :\"list-indent-decrease\",\nindent: :\"list-indent-increase\" }.freeze",
+          "docstring": "The moves a reorderable tree's row can make, in the order its\nbuttons render, each with the icon it shows: two for its place\namong its siblings, two for its level."
         },
         {
           "name": "SELECTION_MODES",
@@ -31283,7 +31313,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 743
+          "line": 811
         }
       ],
       "constants": []

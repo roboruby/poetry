@@ -1087,7 +1087,7 @@
               "types": [
                 "() => Object"
               ],
-              "text": "the announcements, with {label} and {other} filled in: before, after, first, last, unmoved and failed"
+              "text": "the announcements, with {label} and {other} filled in, and whatever a move recorded as `tokens`: before, after, first, last, unmoved and failed"
             },
             {
               "name": "options.status",
@@ -1113,9 +1113,9 @@
             {
               "name": "options.arrived",
               "types": [
-                "(move: Object, row: Element | null) => boolean"
+                "(move: Object, row: Element | null) => boolean | string"
               ],
-              "text": "whether the rows on the page show the move that was asked for"
+              "text": "whether the rows on the page show the move that was asked for; a word in place of true names the message that says so"
             },
             {
               "name": "[options.refused]",
@@ -1154,7 +1154,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/behaviors/moves.js",
-          "line": 77
+          "line": 79
         }
       ],
       "constants": []
@@ -11586,7 +11586,7 @@
       "path": "poetry--core--tree",
       "type": "controller",
       "superclass": null,
-      "docstring": "The Tree engine (the flat-treegrid contract): the\nserver renders a FLAT list of role=row siblings - hierarchy lives\nentirely in aria-level/posinset/setsize (static per render) - so this\ncontroller owns only what HTML cannot: roving focus over VISIBLE rows,\nthe four-branch ArrowLeft/Right expansion logic (including\nfocus-to-parent), Enter-toggles-expandable (the no-action default),\ntypeahead, and subtree show/hide that preserves nested collapsed state\n(a row is visible iff every ancestor is expanded).\n\nA disabled row is no stop: the arrow keys, Home, End and typing pass\nover it, the walk to a parent goes on to the nearest row above that is\nnot disabled, and the tab stop never rests on one while another row\ncan take it.\n\nExpansion state IS the DOM (aria-expanded + hidden); the host persists\nit by listening for poetry:tree:toggle.\n\nA tree whose root says data-selection-mode (single or multiple) also\nselects. Each row then holds a Poetry Checkbox, a button[role=checkbox]\nrun by its own checked controller, whose native input is the form\nvalue and the store. This controller adds what a lone box cannot: a\npress on a row, Space, or Enter on a row that is no link, presses the\nrow's box; one row at a time in single mode; in multiple mode Shift\nwith a press or an arrow selects a run of showing rows from the\nanchor (the row last toggled), giving up the run the last Shift\ngesture reached from it, and Ctrl or Cmd with A selects every row\nthat is not disabled. Each box is mirrored onto its row\n(aria-selected, data-selected), a selected row that shows directly\nabove or below another is marked (data-selected-below,\ndata-selected-above), the count is announced in multiple mode and\npoetry:tree:selection-change carries the selected values. In a\nselecting tree a press on a row no longer opens or closes it: the\nchevron and the arrow keys do. Every state it writes goes through the\nbox's checked controller, so the form hears a native change, and the\nechoes of its own writes are muted while it applies them.\n\nA tree whose root says data-reorderable lets a person move a row among\nthe rows of its own parent, the rows under it going with it. Each row\nholds a form whose Up and Down buttons each send one move and work\nwith no JavaScript; Alt with Up or Down presses the focused row's\nbutton; and a grip drags the row to a line between its siblings. A\nmove names records, never an index: JSON {\"before\": value} or\n{\"after\": value}, always a sibling. No row moves on the page until the\nserver answers: while a row is held it is only marked (data-dragging\non it and on the root), and the row the line is drawn at says\ndata-drop-position (before or after) with the line's depth in\n--poetry-tree-drop-level on the root. The saving half is the moves\nbehavior: one move at a time (aria-busy and data-busy on the root),\nthe server's answer decides what the page shows, a refused move says\nso on the status row, and the move is announced from the rows the\nserver rendered. A row keeps focus through its own move.\n\n**Targets**: `status`\n\n**Values**:\n- `selectedLabel` (String, default: \"%{count} selected\"): The selection announcement of a tree that takes several rows, with %{count} replaced by the number of selected rows.\n- `messages` (Object, default: {}): The announcements of a reorderable tree, with {label} and {other} filled in: before, after, first, last, unmoved and failed.\n\n**Events**: `poetry:tree:selection-change`, `poetry:tree:toggle`",
+      "docstring": "The Tree engine (the flat-treegrid contract): the\nserver renders a FLAT list of role=row siblings - hierarchy lives\nentirely in aria-level/posinset/setsize (static per render) - so this\ncontroller owns only what HTML cannot: roving focus over VISIBLE rows,\nthe four-branch ArrowLeft/Right expansion logic (including\nfocus-to-parent), Enter-toggles-expandable (the no-action default),\ntypeahead, and subtree show/hide that preserves nested collapsed state\n(a row is visible iff every ancestor is expanded).\n\nA disabled row is no stop: the arrow keys, Home, End and typing pass\nover it, the walk to a parent goes on to the nearest row above that is\nnot disabled, and the tab stop never rests on one while another row\ncan take it.\n\nExpansion state IS the DOM (aria-expanded + hidden); the host persists\nit by listening for poetry:tree:toggle.\n\nA tree whose root says data-selection-mode (single or multiple) also\nselects. Each row then holds a Poetry Checkbox, a button[role=checkbox]\nrun by its own checked controller, whose native input is the form\nvalue and the store. This controller adds what a lone box cannot: a\npress on a row, Space, or Enter on a row that is no link, presses the\nrow's box; one row at a time in single mode; in multiple mode Shift\nwith a press or an arrow selects a run of showing rows from the\nanchor (the row last toggled), giving up the run the last Shift\ngesture reached from it, and Ctrl or Cmd with A selects every row\nthat is not disabled. Each box is mirrored onto its row\n(aria-selected, data-selected), a selected row that shows directly\nabove or below another is marked (data-selected-below,\ndata-selected-above), the count is announced in multiple mode and\npoetry:tree:selection-change carries the selected values. In a\nselecting tree a press on a row no longer opens or closes it: the\nchevron and the arrow keys do. Every state it writes goes through the\nbox's checked controller, so the form hears a native change, and the\nechoes of its own writes are muted while it applies them.\n\nA tree whose root says data-reorderable lets a person move a row,\nthe rows under it going with it: among its siblings, and to another\nparent. Each row holds forms whose buttons each send one move and\nwork with no JavaScript: Up and Down for its place among its\nsiblings, Outdent and Indent for its level. Alt with Up or Down, and\nAlt and Shift with the arrow that points out of or into the tree's\nindent, press the focused row's buttons. A grip drags the row to a\nline between two rows, at the level the pointer's sideways travel\nchooses where the line could stand at several, or onto a row, to go\nunder it. A move names records, never an index: the position is\n\"first\", \"last\", or JSON {\"before\": value} / {\"after\": value}, always\na sibling under the new parent, and a second field names that parent\n(empty at the top level). No row moves on the page until the server\nanswers: while a row is held it is only marked (data-dragging on it\nand on the root), and the row the drop is drawn at says\ndata-drop-position (before or after for the line, with its depth in\n--poetry-tree-drop-level on the root; on for the row it would go\nunder). A row cannot land under itself, and stays in its group. The\nsaving half is the moves behavior: one move at a time (aria-busy and\ndata-busy on the root), the server's answer decides what the page\nshows, a refused move says so on the status row, and the move is\nannounced from the rows the server rendered. A row keeps focus\nthrough its own move, and a closed row it went under by a button or\na key is opened so the row still shows.\n\n**Targets**: `status`\n\n**Values**:\n- `selectedLabel` (String, default: \"%{count} selected\"): The selection announcement of a tree that takes several rows, with %{count} replaced by the number of selected rows.\n- `messages` (Object, default: {}): The announcements of a reorderable tree, with {label}, {other} and {parent} filled in: before, after, first, last, into, unmoved and failed.\n\n**Events**: `poetry:tree:selection-change`, `poetry:tree:toggle`",
       "examples": [],
       "file": "app/javascript/poetry/core/tree_controller.js",
       "methods": [
@@ -11600,7 +11600,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 110
+          "line": 127
         },
         {
           "name": "disconnect",
@@ -11612,14 +11612,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 122
+          "line": 139
         },
         {
           "name": "keydown",
           "scope": "instance",
           "group": null,
           "signature": "keydown(event)",
-          "docstring": "The treegrid container's keydown action (row-origin keys only):\narrows rove the visible rows that are not disabled, the\ndirection-aware expand/collapse pair runs the four-branch logic\n(collapse on a leaf focuses the parent), Home/End jump to the first\nand last of those rows, Enter follows a link row's link\nand toggles any other expandable, and printable keys run typeahead.\nIn a selecting tree Space and Enter (on a row that is no link) press\nthe row's box, and in multiple mode Shift with Up or Down extends\nthe selection to the row moved onto and Ctrl or Cmd with A selects\nevery row that is not disabled. In a reorderable tree Alt with Up or\nDown presses the row's own Up or Down button, and moves no focus.",
+          "docstring": "The treegrid container's keydown action (row-origin keys only):\narrows rove the visible rows that are not disabled, the\ndirection-aware expand/collapse pair runs the four-branch logic\n(collapse on a leaf focuses the parent), Home/End jump to the first\nand last of those rows, Enter follows a link row's link\nand toggles any other expandable, and printable keys run typeahead.\nIn a selecting tree Space and Enter (on a row that is no link) press\nthe row's box, and in multiple mode Shift with Up or Down extends\nthe selection to the row moved onto and Ctrl or Cmd with A selects\nevery row that is not disabled. In a reorderable tree Alt with Up or\nDown presses the row's own Up or Down button, Alt and Shift with the\nexpand or the collapse arrow its Indent or its Outdent, and none of\nthe four moves focus.",
           "params": [
             {
               "name": "event",
@@ -11632,7 +11632,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 142
+          "line": 161
         },
         {
           "name": "press",
@@ -11652,7 +11652,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 176
+          "line": 195
         },
         {
           "name": "toggle",
@@ -11672,7 +11672,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 198
+          "line": 217
         },
         {
           "name": "pressStart",
@@ -11692,7 +11692,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 214
+          "line": 233
         },
         {
           "name": "selectStart",
@@ -11712,7 +11712,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 226
+          "line": 245
         },
         {
           "name": "selected",
@@ -11732,7 +11732,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 241
+          "line": 260
         },
         {
           "name": "refresh",
@@ -11744,7 +11744,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 272
+          "line": 291
         },
         {
           "name": "grab",
@@ -11764,14 +11764,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 291
+          "line": 310
         },
         {
           "name": "drag",
           "scope": "instance",
           "group": null,
           "signature": "drag(event)",
-          "docstring": "The grip's pointermove action: the line is drawn where the row would\nland, and near a scrolling edge the view scrolls.",
+          "docstring": "The grip's pointermove action: the line is drawn where the row would\nland, or the row it would go under is marked, and near a scrolling\nedge the view scrolls.",
           "params": [
             {
               "name": "event",
@@ -11784,14 +11784,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 316
+          "line": 337
         },
         {
           "name": "drop",
           "scope": "instance",
           "group": null,
           "signature": "drop(event)",
-          "docstring": "The grip's pointerup action: with a line drawn, the row's form sends\nthe move the line stands for; with none, nothing is sent.",
+          "docstring": "The grip's pointerup action: with a drop drawn, the row's form sends\nthe move it stands for, the parent in the form's own parent field\nfor the time of the sending; with none, nothing is sent.",
           "params": [
             {
               "name": "event",
@@ -11804,7 +11804,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 331
+          "line": 354
         },
         {
           "name": "cancel",
@@ -11824,7 +11824,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 346
+          "line": 376
         },
         {
           "name": "submit",
@@ -11844,7 +11844,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 360
+          "line": 390
         },
         {
           "name": "submitEnd",
@@ -11864,7 +11864,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 373
+          "line": 403
         }
       ],
       "constants": []

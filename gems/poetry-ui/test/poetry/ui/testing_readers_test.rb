@@ -307,6 +307,35 @@ module Poetry
         assert_equal 'the row "lib" is not showing', error.message
       end
 
+      # --- a tree whose rows a person moves ---
+
+      test "a tree refuses a move it does not have, and a move a row cannot make now" do
+        tree = poetry_tree(visit("tree", "reorderable"))
+        unknown = assert_raises(ArgumentError) { tree.move("budget", :top) }
+        off = assert_raises(Capybara::ExpectationNotMet) { tree.move("Documents", :up) }
+        none = assert_raises(Capybara::ExpectationNotMet) { poetry_tree(visit("tree")).move("docs", :up) }
+
+        assert_equal "move must be one of [:up, :down, :outdent, :indent], got :top", unknown.message
+        assert_equal '"Documents" cannot move up now (its button is off)', off.message
+        assert_equal '"docs" cannot move up now (its button is off)', none.message, "a tree that is not reorderable"
+      end
+
+      test "a tree's drag takes one place to land, and says when the driver has no pointer to drag with" do
+        tree = poetry_tree(visit("tree", "reorderable"))
+
+        [{}, { before: "budget", after: "report" }, { before: "budget", onto: "report" },
+         { after: "budget", onto: "report" }].each do |given|
+          error = assert_raises(ArgumentError, given.inspect) { tree.drag("contract", **given) }
+
+          assert_equal "drag takes one of before:, after: or onto:", error.message
+        end
+        [{ before: "budget" }, { after: "budget" }, { onto: "budget" }].each do |given|
+          error = assert_raises(Capybara::ExpectationNotMet, given.inspect) { tree.drag("contract", **given) }
+
+          assert_equal "drag needs a driver with a raw pointer (Cuprite)", error.message
+        end
+      end
+
       # --- a tree that selects ---
 
       # The boxes are Poetry Checkboxes, which only a script toggles: a
