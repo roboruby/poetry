@@ -22,7 +22,18 @@ module Poetry
         # 260461) stretched the auto rows into that max-height, opening
         # the dialog at full height with the body floating mid-panel. The
         # rows stay at content size; a no-op where there is no free space.
-        element :content, "cn-dialog-content m-auto open:grid content-start"
+        # The backdrop fades in and out with the panel, on the keyframes the
+        # theme gives the panel itself. It takes no time or curve of its own:
+        # a ::backdrop inherits from its dialog, so it runs for as long as
+        # whatever theme is installed makes the panel run, and the two end
+        # together. The two inherits are important because the animation
+        # shorthand beside them would set a time of its own. The panel's
+        # slide and zoom do not reach the backdrop: those are properties
+        # registered as not inherited.
+        element :content, "cn-dialog-content m-auto open:grid content-start " \
+                          "data-open:backdrop:animate-in data-open:backdrop:fade-in-0 " \
+                          "data-closed:backdrop:animate-out data-closed:backdrop:fade-out-0 " \
+                          "backdrop:[animation-duration:inherit]! backdrop:[animation-timing-function:inherit]!"
 
         element :header, "cn-dialog-header flex flex-col"
         element :title, "cn-dialog-title"

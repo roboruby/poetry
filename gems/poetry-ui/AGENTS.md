@@ -48,7 +48,10 @@ visual fragments under `themes/`.
   emulates reduced motion, where an entry that never runs looks the same
   as one that does: a proof about motion turns motion on for itself
   (`with_motion` in `rakelib/support/drawer_proofs.rb`) and reads the
-  page's frames and transition events, never a clock. A drawer opened
+  page's frames and transition events, never a clock. Its backdrop fades
+  in and out with it, by one transition as long as the drawer's own, and
+  under a swipe it is one less the swipe's progress: let go past half way
+  it fades out from where the swipe left it. A drawer opened
   from inside a sheet that rests at a snap point stands where it stands
   alone. What needs a sheet with controls of its own, or one drawer inside
   another, is proven on `/dgate`, the dummy host's page for it. CI runs it
@@ -65,7 +68,9 @@ visual fragments under `themes/`.
   a starting style, no transition or animation event on a named part,
   never drawn once told to close), with motion on (the entry and the exit
   its row names run whole, for the length declared) and, where the row
-  says so, in the two `data-motion` states. The preview layout switches
+  says so, in the two `data-motion` states. A backdrop is read as its
+  dialog's `::backdrop` (`support/motion/backdrop.rb`): the fade it
+  declares, in each state. The preview layout switches
   every transition and animation off under reduced motion, for the
   pictures; an app has no such rule, so the gate deletes it from each page
   before anything is drawn, and stops on a page where an element with no

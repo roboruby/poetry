@@ -13,6 +13,11 @@
 # rest than the one before, and that one transition ran its whole
 # declared length and was never cut short.
 #
+# The backdrop is read the same way, frame by frame and by the events of
+# its own transition: that it fades in and out with its drawer, and that
+# under a swipe, where it has always followed the hand, the two fades
+# meet without a jump.
+#
 # Where a drawer stands is the other thing only a browser lays out. The
 # proofs of a drawer inside another keep the rig's reduced motion, so
 # every box they read is a drawer at rest.
@@ -27,6 +32,12 @@ class PoetryDrawerProofs
                                     "never from above it",
     enters_with_overscroll: "a drawer that gives at its open edge comes up from under the window",
     enters_when_the_server_opens_it: "a drawer the server opens comes up from under the window as the page arrives",
+    backdrop_fades_in_and_out_with_the_drawer: "a drawer's backdrop fades in with it, from clear, and out with " \
+                                               "it, each by one transition as long as the drawer's own",
+    backdrop_follows_a_swipe_and_fades_from_where_it_is_let_go: "under a swipe the backdrop is one less the " \
+                                                                "swipe's progress; let go short it comes " \
+                                                                "back, let go past half way it fades out " \
+                                                                "from where the swipe left it",
     focus_on_the_way_in_is_judged_at_rest: "a control focused while a sheet with snap points is on its way in is " \
                                            "judged by where it rests: one in view leaves the sheet at its first " \
                                            "point, one under the window raises it",
@@ -38,32 +49,37 @@ class PoetryDrawerProofs
   }.freeze
 
   DRAWER = 'dialog[data-slot="drawer-content"]'
+  # Whether the page's drawer is open.
+  OPEN_JS = "document.querySelector(#{DRAWER.to_json}).open".freeze
   OPENER = '[data-action*="drawer#open"]'
 
   # What a page runs before any script of its own, so a drawer that opens
   # as the page arrives is watched from its first frame: the transitions
-  # the drawer's dialog runs, cuts short and ends, and on every frame that
-  # draws it where it is and how much of it is inside the window.
+  # the drawer's dialog runs, cuts short and ends, those of its backdrop
+  # apart (veil), and on every frame that draws it where it is, how much
+  # of it is inside the window and how opaque its backdrop is.
   WATCH_JS = <<~JS
     (() => {
-      const entry = { frames: [], runs: [], cuts: [], ends: [] };
+      const entry = { frames: [], runs: [], cuts: [], ends: [], veil: { runs: [], cuts: [], ends: [] } };
       const dialog = () => document.querySelector(%<selector>s);
       const inside = (box) => {
         const wide = Math.max(0, Math.min(box.right, innerWidth) - Math.max(box.left, 0));
         const tall = Math.max(0, Math.min(box.bottom, innerHeight) - Math.max(box.top, 0));
         return (wide * tall) / Math.max(1, box.width * box.height);
       };
-      for (const [type, list] of [["transitionrun", entry.runs], ["transitioncancel", entry.cuts],
-                                  ["transitionend", entry.ends]]) {
+      for (const [type, list] of [["transitionrun", "runs"], ["transitioncancel", "cuts"], ["transitionend", "ends"]]) {
         document.addEventListener(type, (event) => {
-          if (event.target === dialog() && !event.pseudoElement) list.push([event.propertyName, event.elapsedTime]);
+          if (event.target !== dialog()) return;
+          if (!event.pseudoElement) entry[list].push([event.propertyName, event.elapsedTime]);
+          if (event.pseudoElement === "::backdrop") entry.veil[list].push([event.propertyName, event.elapsedTime]);
         }, true);
       }
       const tick = () => {
         const node = dialog();
         if (node && node.open) {
           const box = node.getBoundingClientRect();
-          entry.frames.push({ top: box.top, left: box.left, inside: inside(box) });
+          entry.frames.push({ top: box.top, left: box.left, inside: inside(box),
+                              backdrop: Number(getComputedStyle(node, "::backdrop").opacity) });
         }
         if (entry.frames.length < 900) requestAnimationFrame(tick);
       };
@@ -124,6 +140,45 @@ class PoetryDrawerProofs
   # open: true - nothing is pressed, the drawer opens as its controller connects.
   def enters_when_the_server_opens_it
     with_motion { entered_from_outside(watch("/previews/poetry/ui/drawer/opened_by_the_server")) }
+  end
+
+  # The backdrop comes and goes with its drawer: clear on the first frame
+  # that draws it, never clearer than on the frame before on the way in,
+  # full at rest, by one transition of its opacity that lasts as long as
+  # the drawer's own; and on the way out one more, to its end. A drawer
+  # the server opens brings its backdrop in the same way.
+  def backdrop_fades_in_and_out_with_the_drawer
+    with_motion do
+      %w[default right_edge with_snap_points].each do |example|
+        entry = watch("/previews/poetry/ui/drawer/#{example}") { open_drawer }
+        backdrop_came_in(entry, example)
+
+        @session.send_keys(:escape)
+        backdrop_went_out(closed_since(entry), example)
+      end
+      backdrop_came_in(watch("/previews/poetry/ui/drawer/opened_by_the_server"), "opened by the server")
+    end
+  end
+
+  # Under a swipe the backdrop is one less the swipe's progress, with no
+  # transition of its own, as before. Let go short of half way, it comes
+  # back to full with the drawer. Let go past half way, it goes on from
+  # where the swipe left it to clear, over the exit's own length, and is
+  # never drawn fuller again on the way.
+  def backdrop_follows_a_swipe_and_fades_from_where_it_is_let_go
+    with_motion do
+      resting = watch("/previews/poetry/ui/drawer/default") { open_drawer }
+      held = pulled(0.2, since: resting)
+      pointer.up
+      swipe_over
+      backdrop_came_back(since(held.fetch("at")))
+
+      held = pulled(0.7, since: watched)
+      pointer.up
+      gone = closed_since(held.fetch("at"))
+      backdrop_never_above(gone, held["backdrop"])
+      backdrop_went_out(gone, "after a swipe past half way")
+    end
   end
 
   # The gate's outer sheet rests at half the window. Focus is moved in the
@@ -311,6 +366,151 @@ class PoetryDrawerProofs
 
     2.times { next_frame }
   end
+
+  # Holds one watched entry's backdrop to the designed fade.
+  def backdrop_came_in(entry, what)
+    veil = entry["frames"].map { |frame| frame["backdrop"] }
+    raise "#{what}: its backdrop was at #{veil.first.round(2)} of its opacity on the first frame that drew it" unless
+      veil.first < 0.01
+    raise "#{what}: its backdrop rests at #{veil.last.round(2)} of its opacity" unless veil.last > 0.995
+
+    never_fuller(entry["frames"].reverse, "#{what}: on its way in, read backwards, the backdrop")
+    one_whole_fade(entry, what)
+  end
+
+  # Holds what was watched of a drawer leaving to a backdrop that went
+  # with it: never fuller than on the frame before, and its fade run to
+  # its end. The last frame drawn is not asked how clear it was: a loaded
+  # machine draws few, and the fade's own end says it got there.
+  def backdrop_went_out(leaving, what)
+    never_fuller(leaving["frames"], "#{what}: on its way out, the backdrop")
+    one_whole_fade(leaving, what)
+  end
+
+  # A drawer let go after a short swipe: still open, its backdrop full
+  # again, and on the way back never clearer than on the frame before.
+  def backdrop_came_back(back)
+    rest = back["frames"].last["backdrop"]
+    raise "let go a fifth of the way down, the drawer closed" unless @session.evaluate_script(OPEN_JS)
+    raise "let go a fifth of the way down, its backdrop came back to #{rest.round(2)}" unless rest > 0.995
+
+    never_fuller(back["frames"].reverse, "on its way back from a short swipe, read backwards, the backdrop")
+  end
+
+  # A drawer let go past half way: no frame draws its backdrop fuller than
+  # the swipe left it.
+  def backdrop_never_above(leaving, held)
+    fullest = leaving["frames"].map { |frame| frame["backdrop"] }.max
+    return unless fullest && fullest > held + 0.01
+
+    raise "let go past half way, its backdrop was drawn at #{fullest.round(2)}, fuller than the " \
+          "#{held.round(2)} the swipe left it at"
+  end
+
+  # Frames in the order given, each no fuller than the one before it.
+  def never_fuller(frames, what)
+    frames.map { |frame| frame["backdrop"] }.each_cons(2) do |before, after|
+      raise "#{what} went from #{before.round(3)} to #{after.round(3)}" if after > before + 0.005
+    end
+  end
+
+  # One transition of the backdrop's opacity, never cut short, that lasted
+  # as long as the transition of the drawer's transform it ran beside.
+  def one_whole_fade(watched, what)
+    runs, cuts, ends = watched.fetch("veil").values_at("runs", "cuts", "ends")
+    ran = runs.map(&:first)
+    raise "#{what}: its backdrop ran #{ran.size} transitions (#{ran.join(", ")}), not one of its opacity" unless
+      ran == ["opacity"]
+    raise "#{what}: its backdrop's fade was cut short (#{cuts.inspect})" unless cuts.empty?
+
+    lasted = ends.find { |property, _| property == "opacity" }&.last
+    beside = watched["ends"].find { |property, _| property == "transform" }&.last
+    return if lasted && beside && (lasted - beside).abs < 0.001
+
+    raise "#{what}: its backdrop's fade lasted #{lasted.inspect}s beside a drawer that moved for #{beside.inspect}s"
+  end
+
+  # Presses the drawer's handle, drags it down by a share of the drawer's
+  # height and holds it there. The hold is a real one: the controller
+  # forgets a move older than 80ms, so letting go after it is no flick,
+  # and only how far the drawer was pulled decides what it does. Returns
+  # what the page says of the swipe, with what it had watched when the
+  # pointer came to rest, and holds the backdrop to the swipe's progress.
+  def pulled(share, since:)
+    left, top, tall = @session.evaluate_script(<<~JS, DRAWER)
+      (() => {
+        const drawer = document.querySelector(arguments[0]);
+        const handle = drawer.querySelector('[data-slot="drawer-swipe-handle"]').getBoundingClientRect();
+        return [handle.x + handle.width / 2, handle.y + handle.height / 2, drawer.offsetHeight];
+      })()
+    JS
+    pointer.move(x: left, y: top)
+    pointer.down
+    1.upto(8) { |step| pointer.move(x: left, y: top + (tall * share * step / 8)) }
+    sleep 0.2
+    2.times { next_frame }
+
+    held = @session.evaluate_script(<<~JS, DRAWER).merge("at" => watched)
+      (() => {
+        const drawer = document.querySelector(arguments[0]);
+        return { swiping: drawer.hasAttribute("data-swiping"),
+                 progress: Number(getComputedStyle(drawer).getPropertyValue("--drawer-swipe-progress")),
+                 backdrop: Number(getComputedStyle(drawer, "::backdrop").opacity) };
+      })()
+    JS
+    swipe_held(held, share, since(since))
+  end
+
+  # Holds a held swipe to what the drawer says of it: swiping, about as
+  # far along as it was pulled, the backdrop one less that, and no
+  # transition of the backdrop's run to get there.
+  def swipe_held(held, share, pulling)
+    progress, backdrop = held.values_at("progress", "backdrop")
+    raise "pulled #{percent(share)} of its height, the drawer does not say it is swiping" unless held["swiping"]
+    raise "pulled #{percent(share)} of its height, the swipe says it is #{percent(progress)} along" unless
+      (progress - share).abs < 0.05
+    raise "#{percent(progress)} along a swipe, its backdrop is at #{backdrop.round(2)}, not one less that" unless
+      (backdrop - (1 - progress)).abs < 0.01
+    raise "under a swipe its backdrop ran a transition (#{pulling["veil"]["runs"].inspect})" unless
+      pulling["veil"]["runs"].empty?
+
+    held
+  end
+
+  # Waits for a drawer let go to say its swipe is over, which it does on
+  # the frame after the pointer leaves it, then for the page to come to
+  # rest.
+  def swipe_over
+    over = 100.times.any? do
+      @session.evaluate_script(<<~JS, DRAWER) || (sleep(0.05) && false)
+        Number(getComputedStyle(document.querySelector(arguments[0])).getPropertyValue("--drawer-swipe-progress")) === 0
+      JS
+    end
+    raise "let go a fifth of the way down, the drawer never said its swipe was over" unless over
+
+    settle
+  end
+
+  # Waits for the drawer to close, and returns what the page watched since
+  # an earlier reading of it.
+  def closed_since(earlier)
+    @session.assert_no_selector("#{DRAWER}[open]", visible: :all)
+    2.times { next_frame }
+    since(earlier)
+  end
+
+  # What the page has watched so far.
+  def watched = @session.evaluate_script("window.__drawerEntry")
+
+  # What the page has watched since an earlier reading of it.
+  def since(earlier)
+    now = watched
+    later = %w[frames runs cuts ends].to_h { |list| [list, now[list].drop(earlier[list].size)] }
+    later.merge("veil" => now["veil"].to_h { |list, events| [list, events.drop(earlier["veil"][list].size)] })
+  end
+
+  # The browser's pointer.
+  def pointer = @session.driver.browser.page.mouse
 
   # Waits for the page's next frame.
   def next_frame

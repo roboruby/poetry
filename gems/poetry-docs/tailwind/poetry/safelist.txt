@@ -241,7 +241,10 @@ aspect-square
 aspect-video
 auto-rows-min
 backdrop-blur-sm
+backdrop:[animation-duration:inherit]!
+backdrop:[animation-timing-function:inherit]!
 backdrop:duration-450
+backdrop:ease-[cubic-bezier(0.22,1,0.36,1)]
 backdrop:opacity-[calc(1-var(--drawer-swipe-progress,0))]
 backdrop:transition-opacity
 basis-full
@@ -874,6 +877,8 @@ data-active:hover:bg-muted
 data-active:text-foreground
 data-autoscrolling:scrollbar-thumb-transparent
 data-autoscrolling:scrollbar-track-transparent
+data-closed:backdrop:animate-out
+data-closed:backdrop:fade-out-0
 data-closed:overflow-hidden
 data-disabled:cursor-default
 data-disabled:cursor-not-allowed
@@ -882,6 +887,8 @@ data-disabled:opacity-50
 data-disabled:pointer-events-none
 data-dragging:cursor-grabbing
 data-ending-style:absolute
+data-ending-style:backdrop:duration-[calc(var(--drawer-swipe-strength,1)*400ms)]
+data-ending-style:backdrop:opacity-0
 data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*400ms)]
 data-ending-style:h-0
 data-ending-style:left-0
@@ -897,6 +904,8 @@ data-horizontal:w-full
 data-instant:transition-none
 data-invalid:border-destructive
 data-invalid:ring-destructive/20
+data-open:backdrop:animate-in
+data-open:backdrop:fade-in-0
 data-open:opacity-100
 data-open:translate-y-0
 data-pending-scroll:invisible
@@ -908,6 +917,7 @@ data-selected:hover:bg-accent
 data-selected:text-primary-foreground
 data-snap-points:h-dvh
 data-snap-points:max-h-none
+data-starting-style:backdrop:opacity-0
 data-starting-style:h-0
 data-starting-style:opacity-0
 data-starting-style:transform-(--closed-transform)

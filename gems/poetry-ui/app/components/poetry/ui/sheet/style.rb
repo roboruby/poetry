@@ -16,7 +16,18 @@ module Poetry
         # off-screen when opened below the fold). The UA `:modal` rule keeps
         # it viewport-fixed, so the side auto-margins pin it to the viewport
         # edge as intended.
-        element :content, "cn-sheet-content open:flex flex-col"
+        # The backdrop fades in and out with the sheet, on the keyframes the
+        # theme gives the sheet itself. It takes no time or curve of its own:
+        # a ::backdrop inherits from its dialog, so it runs for as long as
+        # whatever theme is installed makes the sheet run, and the two end
+        # together. The two inherits are important because the animation
+        # shorthand beside them would set a time of its own. The sheet's
+        # slide and zoom do not reach the backdrop: those are properties
+        # registered as not inherited.
+        element :content, "cn-sheet-content open:flex flex-col " \
+                          "data-open:backdrop:animate-in data-open:backdrop:fade-in-0 " \
+                          "data-closed:backdrop:animate-out data-closed:backdrop:fade-out-0 " \
+                          "backdrop:[animation-duration:inherit]! backdrop:[animation-timing-function:inherit]!"
 
         # The side branches ride cn-sheet-side-* theme rules (margins,
         # edge borders, sizes, slide animations). Applied to :content by

@@ -168,6 +168,27 @@ module Poetry
           end
         end
 
+        # The backdrop fades with the drawer: clear under the starting and
+        # the ending style, as the drawer is out of the window under both,
+        # over the drawer's own time and curve, and out over the exit's own
+        # length. At rest it is still one less the swipe's progress, with no
+        # transition while a swipe moves it.
+        def test_the_backdrop_fades_with_the_drawer_and_still_follows_a_swipe
+          fade = %w[data-starting-style:backdrop:opacity-0 data-ending-style:backdrop:opacity-0
+                    data-ending-style:backdrop:duration-[calc(var(--drawer-swipe-strength,1)*400ms)]
+                    backdrop:transition-opacity backdrop:duration-450 backdrop:ease-[cubic-bezier(0.22,1,0.36,1)]]
+          swipe = %w[backdrop:opacity-[calc(1-var(--drawer-swipe-progress,0))] data-swiping:backdrop:transition-none]
+
+          [{}, { direction: :right }, { snap_points: [0.5, 1] }, { overscroll: true }].each do |options|
+            names = render_drawer(**options).at_css("dialog")["class"].split
+
+            assert_empty (fade + swipe) - names, options.inspect
+            assert_includes names, "ease-[cubic-bezier(0.22,1,0.36,1)]", "the curve is the drawer's own"
+            assert_includes names, "data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*400ms)]",
+                            "and the exit's length is"
+          end
+        end
+
         def test_the_direction_geometry_reads_the_theme_inset
           dialog = render_drawer(direction: :right).css("dialog").first["class"]
 

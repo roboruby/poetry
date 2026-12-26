@@ -39,6 +39,19 @@ module Poetry
           refute_match(/class="[^"]*(?<![:\w-])grid[ "]/, html, "no unconditional display class on the <dialog>")
         end
 
+        # The backdrop fades in and out with the panel, on the same keyframes,
+        # and for as long: it inherits the panel's time and curve, whatever the
+        # installed theme gives it, and states none of its own.
+        def test_the_backdrop_fades_with_the_panel_and_takes_its_time_from_it
+          names = Nokogiri::HTML5.fragment(render_dialog).at_css("dialog")["class"].split
+          fade = %w[data-open:backdrop:animate-in data-open:backdrop:fade-in-0 data-closed:backdrop:animate-out
+                    data-closed:backdrop:fade-out-0 backdrop:[animation-duration:inherit]!
+                    backdrop:[animation-timing-function:inherit]!]
+
+          assert_empty fade - names
+          assert_empty names.grep(/backdrop:(duration|ease|animation-duration|delay)-/), "no time or curve of its own"
+        end
+
         def test_trigger_is_a_poetry_button_wired_to_open
           html = render_dialog
 

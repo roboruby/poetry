@@ -43,6 +43,19 @@ module Poetry
           assert_includes dialog["class"], "open:grid"
         end
 
+        # The backdrop fades in and out with the panel, on the same keyframes,
+        # and for as long: it inherits the panel's time and curve, whatever the
+        # installed theme gives it, and states none of its own.
+        def test_the_backdrop_fades_with_the_panel_and_takes_its_time_from_it
+          names = alert(render_alert)["class"].split
+          fade = %w[data-open:backdrop:animate-in data-open:backdrop:fade-in-0 data-closed:backdrop:animate-out
+                    data-closed:backdrop:fade-out-0 backdrop:[animation-duration:inherit]!
+                    backdrop:[animation-timing-function:inherit]!]
+
+          assert_empty fade - names
+          assert_empty names.grep(/backdrop:(duration|ease|animation-duration|delay)-/), "no time or curve of its own"
+        end
+
         def test_dismissible_is_always_false_and_esc_stays_wired
           root = doc(render_alert).css('[data-slot="alert-dialog"]').first
           dialog = alert(render_alert)

@@ -26,6 +26,13 @@ module Poetry
         # off-screen below the fold). The UA `:modal` rule keeps it
         # viewport-fixed so the direction auto-margins pin it to the viewport
         # edge; the swipe transform rides on top.
+        # The backdrop fades with the sheet. It wears the starting style
+        # and the ending style as the sheet does, clear under both, and
+        # crosses to and from its resting opacity over the sheet's own
+        # time and curve: 450ms in, and out over the exit's length, which
+        # a swipe that dismisses shortens. At rest it is still one less
+        # the swipe's progress, so a sheet let go half way down fades out
+        # from where the swipe left it.
         # Nothing here speaks for a person who asked for reduced motion:
         # the rule in poetry-core's tokens/aliases.css stills the dialog
         # and its backdrop with every other part, and steps aside where
@@ -41,7 +48,10 @@ module Poetry
                 "data-ending-style:transform-(--closed-transform) " \
                 "data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*400ms)] " \
                 "backdrop:transition-opacity backdrop:duration-450 " \
+                "backdrop:ease-[cubic-bezier(0.22,1,0.36,1)] " \
                 "backdrop:opacity-[calc(1-var(--drawer-swipe-progress,0))] " \
+                "data-starting-style:backdrop:opacity-0 data-ending-style:backdrop:opacity-0 " \
+                "data-ending-style:backdrop:duration-[calc(var(--drawer-swipe-strength,1)*400ms)] " \
                 "data-swiping:backdrop:transition-none"
 
         # The dismiss-direction geometry: top-layer edge margins + the

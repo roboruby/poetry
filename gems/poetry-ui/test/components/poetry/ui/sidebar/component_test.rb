@@ -159,6 +159,19 @@ module Poetry
           end
         end
 
+        # The backdrop fades in and out with the mobile sheet, on the same keyframes,
+        # and for as long: it inherits the mobile sheet's time and curve, whatever the
+        # installed theme gives it, and states none of its own.
+        def test_the_backdrop_fades_with_the_mobile_sheet_and_takes_its_time_from_it
+          names = render_shell.at_css('dialog[data-slot="sidebar-mobile"]')["class"].split
+          fade = %w[data-open:backdrop:animate-in data-open:backdrop:fade-in-0 data-closed:backdrop:animate-out
+                    data-closed:backdrop:fade-out-0 backdrop:[animation-duration:inherit]!
+                    backdrop:[animation-timing-function:inherit]!]
+
+          assert_empty fade - names
+          assert_empty names.grep(/backdrop:(duration|ease|animation-duration|delay)-/), "no time or curve of its own"
+        end
+
         def test_a_menu_button_takes_its_size
           view = vc_test_controller.view_context
           html = render_inline(Component.new) do |shell|
