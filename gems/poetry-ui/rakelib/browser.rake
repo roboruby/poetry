@@ -9,6 +9,16 @@
 # joins the default gate - they need a local Chrome. CI's browser job runs
 # the axe walk (and rake test:testers) on the runner's Chrome; the
 # screenshots stay local.
+#
+# Every task here emulates the reduced-motion preference, and nothing in
+# the preview layout stills a page for it: Poetry's own rule does, as in
+# an app (poetry-core's tokens/aliases.css). So both walks look for what
+# still moves (tools/visual/running.rb): each keeps what a page starts
+# from its first script, cancels what a stylesheet still runs before it
+# reads the page, and fails on anything but the kinds that stay (a
+# spinner, a pulse, the caret's blink, a scroll fade).
+
+require_relative "../../../tools/visual/running"
 
 POETRY_BROWSER_VIEWPORT = [1024, 768].freeze
 POETRY_AXE_RULESETS = %w[wcag2a wcag2aa].freeze
@@ -71,10 +81,11 @@ def poetry_ui_browser_session
   Capybara.server = :puma, { Silent: true }
   session = Capybara::Session.new(:poetry_cuprite, Rails.application)
 
-  # The layout's motion kill-switch lives behind prefers-reduced-motion
-  # (the poetry-charts pattern); the rig emulates it via CDP - persists
-  # across navigations - so screenshots stay deterministic while a real
-  # browser sees live motion.
+  # The rig emulates the reduced-motion preference via CDP - it persists
+  # across navigations - and Poetry's own rule stills every named part
+  # under it, as for a person who asked. The layout stills nothing: what
+  # still runs is cancelled by the walk that reads the page
+  # (poetry_ui_still), so a picture does not depend on when it was taken.
   session.driver.browser.page.command(
     "Emulation.setEmulatedMedia",
     features: [{ "name" => "prefers-reduced-motion", "value" => "reduce" }]
@@ -97,6 +108,22 @@ def poetry_ui_visit_preview(session, url)
   raise "Stimulus never booted at #{url}" unless session.has_css?("html[data-poetry-ready]", wait: 10)
 
   poetry_ui_wait_for_paint(session, url)
+end
+
+# Keeps, from each page's first script on, every animation and transition
+# the page starts: what poetry_ui_still answers from. For the walks that
+# ask it.
+def poetry_ui_watch_motion(session)
+  session.driver.browser.page.command("Page.addScriptToEvaluateOnNewDocument", source: Visual::Running::WATCH_JS)
+end
+
+# Stills the page the session is on, as the layout's own rule did until
+# December 2026: every animation and transition a stylesheet still runs
+# is cancelled, so a spinner is read at rest and a fade at its end.
+# Answers what moved since the page was last asked and is not of a kind
+# that stays under reduced motion, one line each: what a walk fails on.
+def poetry_ui_still(session)
+  Visual::Running.unexpected(session.evaluate_script(Visual::Running::STILL_JS))
 end
 
 # Whether every transcript row in view has been rendered. A scroller's rows
@@ -322,18 +349,22 @@ namespace :test do
        "examples in headless Chrome (not in the default gate - needs Chrome)"
   task accessibility: :"browser:assets" do
     session = poetry_ui_browser_session
+    poetry_ui_watch_motion(session)
 
     failures = []
+    moving = []
     skipped = []
     stale_skips = []
     refused = 0
     pages = poetry_ui_preview_pages
 
     # Every page audits in BOTH schemes: light as rendered, then dark by
-    # flipping the .dark class in place (one navigation, two audits - the
-    # CDP reduced-motion emulation keeps the flip transition-free). Until
-    # the dark pass existed, the walk only ever proved the palette the
-    # rig happened to render. Dark skip keys carry an @dark suffix.
+    # flipping the .dark class in place (one navigation, two audits). The
+    # flip is the walk's own doing, so a color an element with no part
+    # name fades on it is cancelled to its end and not counted: axe reads
+    # the settled palette. Until the dark pass existed, the walk only ever
+    # proved the palette the rig happened to render. Dark skip keys carry
+    # an @dark suffix.
     # A page is audited as it stands: state is what was done to it since
     # it loaded, and is part of the key.
     audit = lambda do |page, state|
@@ -341,6 +372,7 @@ namespace :test do
         session.execute_script(<<~JS)
           document.documentElement.classList.toggle("dark", #{(scheme == "dark").to_json});
         JS
+        poetry_ui_still(session)
         key = "#{page}#{state}#{"@#{scheme}" if scheme}"
         violations = poetry_ui_axe_violations(session)
 
@@ -362,11 +394,15 @@ namespace :test do
       end
     end
 
+    # The census of motion rides the walk: on every page, before anything
+    # is done to it, nothing has moved by itself under the preference but
+    # the kinds that stay. Reading it stills the page for the audits.
     # A page with a dropzone that can refuse a file audits twice: at rest,
     # then with a refusal showing (its keys carry +refused), which is the
     # only time the alert list holds a line.
     pages.each do |component, example, url|
       poetry_ui_visit_preview(session, url)
+      moving.concat(poetry_ui_still(session).map { |line| "#{"#{component}/#{example}".ljust(38)} #{line}" })
       audit.call("#{component}/#{example}", nil)
       next unless poetry_ui_refusal_shown?(session, url)
 
@@ -385,10 +421,16 @@ namespace :test do
       abort "axe violations (#{POETRY_AXE_RULESETS.join("/")}):\n#{header}\n#{failures.join("\n")}"
     end
 
+    unless moving.empty?
+      abort "moving by itself under reduced motion (#{moving.size}): on a page nothing was done to, only a " \
+            "spinner, a pulse, the caret's blink and a scroll fade may run\n#{moving.join("\n")}"
+    end
+
     abort "tripwire: the axe walk audited zero pages (preview discovery broken?)" if pages.empty?
     abort "tripwire: the axe walk showed no dropzone's refusal (the previews or the drop changed?)" if refused.zero?
     puts "accessibility: #{pages.size} preview pages x light+dark clean against #{POETRY_AXE_RULESETS.join("+")}, " \
-         "#{refused} of them again with a refused file showing (#{skipped.size} documented skips)"
+         "#{refused} of them again with a refused file showing (#{skipped.size} documented skips); " \
+         "nothing moved by itself on any of them but the kinds that stay under reduced motion"
   end
 
   # -------------------------------------------------------------------------
@@ -438,6 +480,7 @@ namespace :test do
 
     session = poetry_ui_browser_session
     session.driver.browser.page.command("Page.addScriptToEvaluateOnNewDocument", source: POETRY_HIDDEN_PAGE_JS)
+    poetry_ui_watch_motion(session)
     # Per-theme goldens: the default set stays flat (no churn); each
     # non-default theme keeps its own subdirectory, recorded once with
     # POETRY_THEME=<name> VISUAL_REBASELINE=1 (browser:assets compiles the
@@ -465,6 +508,12 @@ namespace :test do
       baseline = baseline_dir.join(name)
       candidate = Poetry::Ui.root.join("tmp", "visual_candidate.png")
       candidate.dirname.mkpath # a fresh checkout has no tmp/ yet
+      # The walk is a detector of motion: what moved since the page loaded,
+      # or since its last shot, and is not of a kind that stays fails the
+      # shot. What still runs is cancelled first, so the picture is the
+      # same whenever it is taken.
+      moved = poetry_ui_still(session)
+      failures << "#{name}: moved under reduced motion - #{moved.join("; ")}" unless moved.empty?
       session.driver.save_screenshot(candidate.to_s, full: true)
 
       # Geometry a golden cannot prove on its own: an icon that renders
@@ -561,7 +610,9 @@ end
 # Open the first closed native dialog on a preview page through its own
 # trigger (the element wired to the shared dialog controller's open action)
 # and wait for it to settle. Returns true when a dialog opened. The walk
-# emulates prefers-reduced-motion, so the open is instant and deterministic.
+# emulates prefers-reduced-motion, so the open is at once: Poetry's rule
+# stills the entry, and one that ran all the same is in the next shot's
+# list of what moved.
 def poetry_ui_dialog_opened?(session)
   # A closed <dialog> is not "visible" to Capybara - ask for all nodes.
   return false unless session.has_css?("dialog:not([open])", visible: :all, wait: 0)
@@ -575,9 +626,10 @@ def poetry_ui_dialog_opened?(session)
   trigger.click
   return false unless session.has_css?("dialog[open][data-open]", wait: 5)
 
-  # Let the open settle: no running animations, the input focused if any.
+  # Let the open settle: nothing that ends still running, the input focused
+  # if any. A spinner on the page never ends and is not waited for.
   10.times do
-    break if session.evaluate_script("document.getAnimations().length").zero?
+    break if session.evaluate_script(Visual::Running::FINITE_JS).zero?
 
     sleep 0.05
   end

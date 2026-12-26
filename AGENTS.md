@@ -160,7 +160,17 @@ tests and gates; read the gem's file before working in it.
   A new example records its picture in every theme's set too
   (`POETRY_THEME=<name>`), so each set stays complete. Nothing else runs
   the walk, CI included: a Linux runner draws text differently from the
-  Mac that records the pictures.
+  Mac that records the pictures. Every walk emulates reduced motion, and
+  no preview layout stills a page for it: a layout may say what a picture
+  needs (no caret, no layer of an element's own) and nothing about motion
+  (`test/visual_running_test.rb` reads the three). Poetry's own rule stills
+  its parts, as in an app, and a walk looks for the rest
+  (`tools/visual/running.rb`): it keeps what a page starts from its first
+  script, cancels what a stylesheet still runs before each shot, so a
+  spinner is drawn at rest whenever the shot is taken, and fails the shot
+  on anything that moved but a spinner, a pulse, the caret's blink or a
+  scroll fade. Each gem's accessibility walk holds the same of every page
+  before it audits it.
 - Speed: `bin/benchmark [BASE] [HEAD]` renders poetry-ui's blocks in two
   trees, in turn, with YJIT off and on, and prints each block's time and
   objects side by side with the change. BASE is the last commit and HEAD

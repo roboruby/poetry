@@ -31,6 +31,12 @@ visual fragments under `themes/`.
 - `bundle exec rake test:accessibility` — axe over every preview page,
   light then dark (Chrome). It and `test:testers` stay out of the default
   chain; CI runs both in its `browser` job, which counts toward All green.
+  The census of motion rides it: on every page, before anything is done
+  to it, nothing has moved by itself under the reduced motion the rig
+  emulates but a spinner, a pulse, the caret's blink or a scroll fade
+  (`tools/visual/running.rb`). An element that moves and is none of
+  these fails the walk with its page: give it a part name, so Poetry's
+  rule reaches it, or `motion-reduce:` classes of its own.
 - `bundle exec rake test:content_security_policy` — every preview page
   and block again (Chrome), in a host that sends the Content Security
   Policy the docs tell an app to set (`test/dummy/config/content_security_policy.rb`:
@@ -70,11 +76,13 @@ visual fragments under `themes/`.
   its row names run whole, for the length declared) and, where the row
   says so, in the two `data-motion` states. A backdrop is read as its
   dialog's `::backdrop` (`support/motion/backdrop.rb`): the fade it
-  declares, in each state. The preview layout switches
-  every transition and animation off under reduced motion, for the
-  pictures; an app has no such rule, so the gate deletes it from each page
-  before anything is drawn, and stops on a page where an element with no
-  part name is still not free to move: there a row would prove nothing. A
+  declares, in each state. The preview layout stills
+  nothing: until December 2026 it switched every transition and animation
+  off under reduced motion, for the pictures, and a component that ignored
+  the preference looked the same there as one that honoured it. The gate
+  still deletes such a rule from a page where it finds one, and stops on a
+  page where an element with no part name is not free to move: there a row
+  would prove nothing. A
   component that gains a part that moves gains a row, in the file of its
   family under `rakelib/support/motion` (`rakelib/support/motion_rows.rb`
   says what a row is and holds the judgement, which
@@ -104,6 +112,12 @@ visual fragments under `themes/`.
   exec rake test:visual`. A shot with no golden fails too (its candidate
   waits in `tmp/visual_diffs`); record it the same way, in every theme.
   A full walk fails on a golden no shot took (a renamed example's); delete it.
+  Before each shot the walk cancels every animation and transition a
+  stylesheet still runs, so a picture is the same whenever it is taken, and
+  fails the shot on anything that moved since the page loaded (or since its
+  last shot) but a spinner, a pulse, the caret's blink or a scroll fade: an
+  entry that ran under the reduced motion the walk emulates is a defect,
+  whatever the picture shows.
   The walk also fails any shot where a visible svg
   is more than 2px larger than its box (an unsized icon falls back to
   24px). The dialog family is shot opened as well as closed.

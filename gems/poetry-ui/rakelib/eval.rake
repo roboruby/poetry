@@ -13,6 +13,8 @@ POETRY_JUDGE_UNDECIDED = %w[inconclusive error].freeze
 # The table of reveal clicks lives with the eval's library (eval/reveal.rb):
 # the judge reads it too, to say whether a click was made.
 require_relative "../eval/reveal"
+# What a capture cancels before its picture (see poetry_ui_eval_capture_all).
+require_relative "../../../tools/visual/running"
 POETRY_EVAL_REVEAL = Poetry::Eval::REVEAL
 
 # What a person would use to open something: tried first, under every spelling.
@@ -73,7 +75,7 @@ def poetry_ui_eval_reveal(session, task)
   end
   begin
     target.click
-    sleep 0.5 # floating-ui positioning settles; reduced-motion killed the animations
+    sleep 0.5 # floating-ui positioning settles; what still moves is cancelled before the picture
   rescue StandardError => e
     puts "  (#{task}: reveal click failed - #{e.class}: #{e.message} - captured at rest)"
   end
@@ -146,6 +148,12 @@ def poetry_ui_eval_capture_all(runner, captures_root, tolerant: false, only: nil
 
         puts "  (#{task}/#{arm}: page errored - #{e.class} - capturing the error state)"
       end
+      # An arm is photographed at rest, as it was while the preview layout
+      # stilled every page: a spinner not mid-turn, a fade at its end. The
+      # layout no longer does that, so the capture cancels what a
+      # stylesheet still runs. It judges nothing here: what an arm moves
+      # under reduced motion is the arm's own, and the judge's to weigh.
+      session.evaluate_script(Visual::Running::STILL_JS)
       session.driver.save_screenshot(dir.join("#{arm}.png").to_s, full: true)
       count += 1
     end

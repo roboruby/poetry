@@ -79,6 +79,11 @@ pages.each do |id|
   end
   abort "Inter never loaded on #{id}" unless ready
 
+  # Every variant is read at rest. The preview layout stills nothing under
+  # reduced motion any more, so what a stylesheet still runs is cancelled
+  # here, as the picture walks cancel it: a spinner is read unturned.
+  browser.execute("for (const animation of document.getAnimations()) " \
+                  "if (animation instanceof CSSAnimation || animation instanceof CSSTransition) animation.cancel()")
   page = browser.page
   facts[id] = Poetry::Figma::Capture.new(page).read(token_names.map { |entry| entry[:name] })
   height = browser.evaluate("Math.ceil(document.documentElement.scrollHeight)").to_i

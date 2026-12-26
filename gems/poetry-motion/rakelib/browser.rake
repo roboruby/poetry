@@ -5,7 +5,11 @@
 # Chrome, and rake test:visual screenshots the same pages against
 # test/visual_baselines. Both emulate reduced motion, so they capture the
 # finished state the server renders and prove the policy leaves it in
-# place. Neither joins the default gate - they need Chrome.
+# place. Nothing in the preview layout stills a page for them: each walk
+# keeps what a page starts from its first script, cancels what a
+# stylesheet still runs before it reads the page, and fails on anything
+# that moved but the kinds that stay (tools/visual/running.rb). Neither
+# joins the default gate - they need Chrome.
 
 POETRY_MOTION_VIEWPORT = [1024, 768].freeze
 POETRY_MOTION_AXE_RULESETS = %w[wcag2a wcag2aa].freeze
@@ -57,6 +61,7 @@ end
 
 def poetry_motion_browser_session
   require "capybara/cuprite"
+  require_relative "../../../tools/visual/running"
 
   Capybara.register_driver(:poetry_motion_cuprite) do |app|
     Capybara::Cuprite::Driver.new(app, window_size: POETRY_MOTION_VIEWPORT, headless: true,
@@ -66,7 +71,17 @@ def poetry_motion_browser_session
   session = Capybara::Session.new(:poetry_motion_cuprite, Rails.application)
   session.driver.browser.page.command("Emulation.setEmulatedMedia",
                                       features: [{ "name" => "prefers-reduced-motion", "value" => "reduce" }])
+  session.driver.browser.page.command("Page.addScriptToEvaluateOnNewDocument", source: Visual::Running::WATCH_JS)
   session
+end
+
+# Stills the page the session is on, as the layout's own rule did until
+# December 2026: every animation and transition a stylesheet still runs is
+# cancelled, so a picture does not depend on when it was taken. Answers
+# what moved since the page was last asked and is not of a kind that stays
+# under reduced motion, one line each: what a walk fails on.
+def poetry_motion_still(session)
+  Visual::Running.unexpected(session.evaluate_script(Visual::Running::STILL_JS))
 end
 
 def poetry_motion_visit(session, url)
@@ -168,8 +183,13 @@ namespace :test do
   task accessibility: :"browser:assets" do
     session = poetry_motion_browser_session
     pages = poetry_motion_preview_pages
+    # The census of motion rides the walk: on every page nothing has moved
+    # by itself under the preference but the kinds that stay. Reading it
+    # stills the page for the audit.
+    moving = []
     failures = pages.flat_map do |component, example, url|
       poetry_motion_visit(session, url)
+      moving.concat(poetry_motion_still(session).map { |line| "#{component}/#{example} #{line}" })
       poetry_motion_axe_violations(session).flat_map do |violation|
         violation["nodes"].map do |node|
           "#{component}/#{example} #{violation["id"]} #{Array(node["target"]).join(" ")}"
@@ -177,8 +197,13 @@ namespace :test do
       end
     end
     abort "axe violations:\n  #{failures.join("\n  ")}" unless failures.empty?
+    unless moving.empty?
+      abort "moving by itself under reduced motion (#{moving.size}): on a page nothing was done to, only a " \
+            "spinner, a pulse, the caret's blink and a scroll fade may run\n  #{moving.join("\n  ")}"
+    end
 
-    puts "accessibility: #{pages.size} preview pages clean against #{POETRY_MOTION_AXE_RULESETS.join("+")}"
+    puts "accessibility: #{pages.size} preview pages clean against #{POETRY_MOTION_AXE_RULESETS.join("+")}; " \
+         "nothing moved by itself on any of them"
   end
 
   desc "Screenshot every effect preview against test/visual_baselines (VISUAL_REBASELINE=1 re-records; needs Chrome)"
@@ -205,6 +230,11 @@ namespace :test do
       poetry_motion_visit(session, url)
       candidate = Poetry::Motion.root.join("tmp/visual_candidate.png")
       FileUtils.mkdir_p(candidate.dirname)
+      # The walk is a detector of motion: what moved since the page loaded
+      # and is not of a kind that stays fails the shot. What still runs is
+      # cancelled first, so the picture is the same whenever it is taken.
+      moved = poetry_motion_still(session)
+      failures << "#{name}: moved under reduced motion - #{moved.join("; ")}" unless moved.empty?
       session.driver.save_screenshot(candidate.to_s, full: true)
       if rebaseline
         FileUtils.mv(candidate, baseline)

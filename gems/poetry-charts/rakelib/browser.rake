@@ -35,6 +35,7 @@ end
 
 def poetry_charts_browser_session(reduced_motion: false)
   require "capybara/cuprite"
+  require_relative "../../../tools/visual/running"
 
   Capybara.register_driver(:poetry_cuprite) do |app|
     Capybara::Cuprite::Driver.new(app, window_size: POETRY_BROWSER_VIEWPORT,
@@ -48,13 +49,27 @@ def poetry_charts_browser_session(reduced_motion: false)
   # entrance animation, AND a standing proof that reduced-motion users get
   # the untouched chart - the motion-tier baselines must match the
   # pre-motion recordings. The interaction task keeps real motion.
+  # Nothing in the preview layout stills a page under the preference: the
+  # charts' own stylesheet and Poetry's rule do, and a walk that reads a
+  # page looks for what still moves (poetry_charts_still), from a watch
+  # that keeps what each page starts from its first script.
   if reduced_motion
     session.driver.browser.page.command(
       "Emulation.setEmulatedMedia",
       features: [{ "name" => "prefers-reduced-motion", "value" => "reduce" }]
     )
+    session.driver.browser.page.command("Page.addScriptToEvaluateOnNewDocument", source: Visual::Running::WATCH_JS)
   end
   session
+end
+
+# Stills the page the session is on, as the layout's own rule did until
+# December 2026: every animation and transition a stylesheet still runs is
+# cancelled, so a picture does not depend on when it was taken. Answers
+# what moved since the page was last asked and is not of a kind that stays
+# under reduced motion, one line each: what a walk fails on.
+def poetry_charts_still(session)
+  Visual::Running.unexpected(session.evaluate_script(Visual::Running::STILL_JS))
 end
 
 # Visit a preview page and wait for readiness (stamped inline while the
@@ -179,13 +194,18 @@ namespace :test do
     session = poetry_charts_browser_session(reduced_motion: true)
 
     failures = []
+    moving = []
     skipped = []
     stale_skips = []
     pages = poetry_charts_preview_pages
 
+    # The census of motion rides the walk: on every page nothing has moved
+    # by itself under the preference but the kinds that stay. Reading it
+    # stills the page for the audit.
     pages.each do |component, example, url|
       key = "#{component}/#{example}"
       poetry_charts_visit_preview(session, url)
+      moving.concat(poetry_charts_still(session).map { |line| "#{key.ljust(32)} #{line}" })
       violations = poetry_charts_axe_violations(session)
 
       if POETRY_AXE_SKIPS.key?(key)
@@ -216,8 +236,13 @@ namespace :test do
       abort "axe violations (#{POETRY_AXE_RULESETS.join("/")}):\n#{header}\n#{failures.join("\n")}"
     end
 
+    unless moving.empty?
+      abort "moving by itself under reduced motion (#{moving.size}): on a page nothing was done to, only a " \
+            "spinner, a pulse, the caret's blink and a scroll fade may run\n#{moving.join("\n")}"
+    end
+
     puts "accessibility: #{pages.size} preview pages clean against #{POETRY_AXE_RULESETS.join("+")} " \
-         "(#{skipped.size} documented skips)"
+         "(#{skipped.size} documented skips); nothing moved by itself on any of them"
   end
 
   desc "Load every charts preview example under the Content Security Policy the docs tell an app to set " \
@@ -278,6 +303,11 @@ namespace :test do
 
       candidate = Poetry::Charts.root.join("tmp", "visual_candidate.png")
       FileUtils.mkdir_p(candidate.dirname)
+      # The walk is a detector of motion: what moved since the page loaded
+      # and is not of a kind that stays fails the shot. What still runs is
+      # cancelled first, so the picture is the same whenever it is taken.
+      moved = poetry_charts_still(session)
+      failures << "#{name}: moved under reduced motion - #{moved.join("; ")}" unless moved.empty?
       session.driver.save_screenshot(candidate.to_s, full: true)
 
       if rebaseline

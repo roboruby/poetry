@@ -21,16 +21,16 @@
     <style nonce="<%= content_security_policy_nonce %>">
       /* Deterministic screenshots (rake test:visual): the visual/axe
          sessions emulate prefers-reduced-motion: reduce over CDP, and THAT
-         is the one switch that freezes the host - the gem's own motion
-         stylesheet honors it, and this belt-and-suspenders rule catches
-         transitions too. Real motion runs when a human (or the interaction
-         task) opens a preview. */
-      @media (prefers-reduced-motion: reduce) {
-        *, *::before, *::after {
-          animation: none !important;
-          transition: none !important;
-        }
-      }
+         is the one switch that stills the host - the gem's own motion
+         stylesheet honors it, as does Poetry's rule over every named part
+         (poetry-core's tokens/aliases.css). This layout says nothing about
+         motion, and never may again: until December 2026 it switched every
+         animation and transition off under the preference, where a chart
+         that ignored the preference looked the same as one that honoured
+         it. A walk cancels what still runs before a picture and fails on
+         anything but the kinds that stay (tools/visual/running.rb); a root
+         test holds the layouts to that. Real motion runs when a human (or
+         the interaction task) opens a preview. */
       *, *::before, *::after {
         caret-color: transparent !important;
       }

@@ -9,11 +9,13 @@
     <link rel="stylesheet" href="/assets/poetry.css">
     <style>
       /* Deterministic screenshots: the browser tasks emulate reduced motion
-         over CDP, the policy leaves every effect at its finished state, and
-         this rule stills transitions too. */
-      @media (prefers-reduced-motion: reduce) {
-        *, *::before, *::after { animation: none !important; transition: none !important; }
-      }
+         over CDP and the policy leaves every effect at its finished state.
+         This layout says nothing about motion, and never may again: until
+         December 2026 it switched every animation and transition off under
+         the preference, where an effect that ignored the policy looked the
+         same as one that followed it. A walk cancels what still runs
+         before a picture and fails on anything but the kinds that stay
+         (tools/visual/running.rb); a root test holds the layouts to that. */
       *, *::before, *::after { caret-color: transparent !important; }
     </style>
     <% if (importmap = Rails.public_path.join("assets/importmap.json")).exist? %>

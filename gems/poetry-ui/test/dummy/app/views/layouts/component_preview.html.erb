@@ -17,21 +17,24 @@
         a Content Security Policy (rake test:content_security_policy), so
         that walk reports what a component writes and nothing of the rig's. %>
     <style nonce="<%= content_security_policy_nonce %>">
-      /* Deterministic screenshots (rake test:visual): no motion in the
-         preview host - spinners freeze, presence animations land instantly.
-         Scoped behind reduced-motion (the poetry-charts pattern): the
-         browser rig emulates it via CDP, while a real browser visiting the
-         previews keeps live motion (the D3 viewport-morph lesson - the
-         blanket rule masked the transitions it was supposed to prove).
-         will-change goes too: the drawer's sheet asked for a layer of its
-         own, and its text came out three ways (546, 1570 and 2903 pixels
-         from the golden) depending on when Chrome drew that layer - lyra's
+      /* Deterministic screenshots (rake test:visual), under the reduced
+         motion the browser rig emulates: no caret, and no layer of an
+         element's own. This rule says nothing about motion, and never may
+         again. Until December 2026 it also switched every animation and
+         transition off, which made a component that ignored the preference
+         look the same as one that honoured it, and most ignored it unseen
+         for five months. Poetry's own rule stills its parts now
+         (poetry-core's tokens/aliases.css), as in an app, and a walk
+         cancels what still runs before a picture and fails on anything
+         but a spinner, a pulse, the caret's blink or a scroll fade
+         (tools/visual/running.rb). A root test holds the layouts to that.
+         will-change: the drawer's sheet asked for a layer of its own, and
+         its text came out three ways (546, 1570 and 2903 pixels from the
+         golden) depending on when Chrome drew that layer - lyra's
          drawer--top_sheet--opened, on a loaded walk. Drawn with the page,
          it comes out one way, early or late. */
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after {
-          animation: none !important;
-          transition: none !important;
           caret-color: transparent !important;
           will-change: auto !important;
         }

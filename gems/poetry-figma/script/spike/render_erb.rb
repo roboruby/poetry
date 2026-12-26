@@ -65,6 +65,11 @@ abort "Inter never loaded" unless 50.times.any? do
   sleep 0.1
   browser.evaluate("document.fonts.status === 'loaded' && document.fonts.check('16px Inter')")
 end
+# The view is drawn at rest. The preview layout stills nothing under reduced
+# motion any more, so what a stylesheet still runs is cancelled here, as the
+# picture walks cancel it: a spinner is drawn unturned.
+browser.execute("for (const animation of document.getAnimations()) " \
+                "if (animation instanceof CSSAnimation || animation instanceof CSSTransition) animation.cancel()")
 browser.page.set_viewport(width: 1000, height: 1400, scale_factor: 2)
 browser.screenshot(path: out, selector: "#pf-root > :first-child")
 puts "rendered #{out}"
