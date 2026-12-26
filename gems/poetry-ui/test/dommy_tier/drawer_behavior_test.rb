@@ -195,46 +195,6 @@ module DommyTier
       JS
     end
 
-    # What the dialog's transition lasts, as its style computes it now.
-    def transition_duration(harness)
-      harness.evaluate(%(getComputedStyle(document.querySelector("dialog")).transitionDuration))
-    end
-
-    # The preference set on the page, as the overscroll test sets it.
-    def ask_for_reduced_motion(harness)
-      harness.window.media_environment.prefers_reduced_motion = "reduce"
-      harness.window.__internal_media_environment_changed__
-    end
-
-    # A person who asked for reduced motion: the drawer's transition lasts
-    # no time, at rest and under the ending style, whose own duration would
-    # otherwise win. So the close finds no exit to wait for, and the dialog
-    # is closed in the same breath as the press. Nothing else in an app
-    # switches the drawer's motion off: the preview layout's rule is the
-    # test rig's. That the drawer then does not travel, and that with
-    # motion it is held open through its exit, is rake test:drawer's: this
-    # tier does not work out the ending style's own duration.
-    def test_under_reduced_motion_the_drawer_has_no_transition_to_run_and_closes_at_once
-      harness = render_drawer
-      open_drawer(harness)
-
-      assert_includes %w[0.45s 450ms], transition_duration(harness), "with motion, the duration it declares"
-
-      ask_for_reduced_motion(harness)
-
-      assert_includes %w[0s 0ms], transition_duration(harness)
-
-      harness.execute(%(document.querySelector("dialog").setAttribute("data-ending-style", "");))
-
-      assert_includes %w[0s 0ms], transition_duration(harness), "the ending style's duration does not win"
-
-      harness.execute(%(document.querySelector("dialog").removeAttribute("data-ending-style"); #{PRESS_CLOSE}))
-
-      assert_not harness.evaluate(%(document.querySelector("dialog").hasAttribute("open"))),
-                 "closed by the press itself, with nothing to wait for"
-      assert_no_js_errors harness
-    end
-
     def test_a_drag_writes_the_swipe_contract_and_a_short_release_snaps_back
       harness = render_drawer
       open_drawer(harness)

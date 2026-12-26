@@ -1346,7 +1346,6 @@ min-w-max
 ml-(--drawer-inset,0px)
 ml-auto
 motion-reduce:animate-pulse
-motion-reduce:duration-0!
 motion-reduce:shimmer-none
 motion-reduce:start-[30%]
 mr-(--drawer-inset,0px)

@@ -26,20 +26,15 @@ module Poetry
         # off-screen below the fold). The UA `:modal` rule keeps it
         # viewport-fixed so the direction auto-margins pin it to the viewport
         # edge; the swipe transform rides on top.
-        # For a person who asked for reduced motion the drawer does not
-        # travel: its transition lasts no time. Important, because the
-        # ending style and a swipe set durations of their own from rules
-        # that would win. With no duration the drawer is at rest as soon
-        # as it is drawn, steps between snap points at once, and leaves at
-        # once: the presence helper finds no exit to wait for. Nothing
-        # else switches it off in an app: the preview layout's own
-        # reduced-motion rule is the test rig's, and hid that this was
-        # missing.
+        # Nothing here speaks for a person who asked for reduced motion:
+        # the rule in poetry-core's tokens/aliases.css stills the dialog
+        # and its backdrop with every other part, and steps aside where
+        # an app says data-motion="full", which a class of the drawer's
+        # own written for the system's setting could not.
         element :content,
                 "cn-drawer-content m-0 open:flex min-h-0 flex-col " \
                 "outline-none select-none will-change-transform " \
                 "transition-[transform,opacity] duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] " \
-                "motion-reduce:duration-0! " \
                 "transform-[translate3d(var(--translate-x,0px),var(--translate-y,0px),0)] " \
                 "data-swiping:duration-0 " \
                 "data-starting-style:transform-(--closed-transform) " \

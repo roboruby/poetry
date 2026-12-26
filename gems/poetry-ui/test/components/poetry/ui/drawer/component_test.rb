@@ -153,18 +153,18 @@ module Poetry
           assert_nil render_drawer(snap_points: [0.5, 1]).at_css("dialog")["style"], "no offset is rendered"
         end
 
-        # Nothing but the drawer's own classes switches its motion off for
-        # a person who asked for less: an app has no rule that does. The
-        # class is important, since the ending style and a swipe set
-        # durations of their own that would win over it.
-        def test_every_drawer_gives_its_transition_no_duration_under_reduced_motion
+        # A drawer has no class of its own for a person who asked for reduced
+        # motion: the rule that stills every named part stills it, and steps
+        # aside where an app says data-motion="full", which a class written
+        # for the system's setting could not.
+        def test_no_drawer_wears_a_class_of_its_own_for_reduced_motion
           kinds = [{}, { direction: :right }, { snap_points: [0.5, 1] }, { modal: false }, { overscroll: true }]
 
           kinds.each do |options|
             names = render_drawer(**options).at_css("dialog")["class"].split
 
-            assert_includes names, "motion-reduce:duration-0!", options.inspect
-            assert_includes names, "duration-450", "and keeps its duration for everyone else"
+            assert_empty names.grep(/motion-reduce:|motion-safe:/), options.inspect
+            assert_includes names, "duration-450", "and it keeps the time its entry takes"
           end
         end
 
