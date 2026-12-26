@@ -1036,7 +1036,7 @@
       "path": "@poetry/controllers/behaviors/moves",
       "type": "module",
       "superclass": null,
-      "docstring": "useMoves: the saving half of rows a person moves, whatever moves them\non screen (buttons, keys, a drag of the controller's own). Each row has\nits own form whose buttons each send one move and work with no\nJavaScript; a drag sends its move through the same form, in one hidden\nfield. A move names records, never an index: \"first\", \"last\", or JSON\n{\"before\": key} / {\"after\": key}.\n\nOne move at a time: from the submit until the server's order is back\nthe root is aria-busy and a second submit is refused. The server has\nthe last word, read from its answer: a Turbo Stream is the answer, a\nredirect is followed by Turbo, a 204 makes the root ask for a refresh\n(a morph under turbo-refresh-method=morph), and a failure says so on\nthe status line and asks for a refresh. Once the server's order is on\nthe page the move is announced from the rows the server rendered.\n\nThe controller keeps what only it knows and hands it in: which element\nis a row, what a row is called, the row a key names, and whether the\nrows on the page show a move.",
+      "docstring": "useMoves: the saving half of rows a person moves, whatever moves them\non screen (buttons, keys, a drag of the controller's own). Each row has\nits own form whose buttons each send one move and work with no\nJavaScript; a drag sends its move through the same form, in one hidden\nfield. A move names records, never an index: \"first\", \"last\", or JSON\n{\"before\": key} / {\"after\": key}.\n\nOne move at a time: from the submit until the server's order is back\nthe root is aria-busy and a second submit is refused. The server has\nthe last word, read from its answer: a Turbo Stream is the answer, a\nredirect is followed by Turbo, a 204 makes the root ask for a refresh\n(a morph under turbo-refresh-method=morph), and a failure says so on\nthe status line. A failure asks for a refresh too, unless its answer\nholds a stream: Turbo draws a stream whatever the status, so it is the\nanswer there as well, and a refresh after it would take away what it\ndrew. Once the server's order is on the page the move is announced\nfrom the rows the server rendered.\n\nThe controller keeps what only it knows and hands it in: which element\nis a row, what a row is called, the row a key names, and whether the\nrows on the page show a move.",
       "examples": [],
       "file": "app/javascript/poetry/core/behaviors/moves.js",
       "methods": [
@@ -1122,7 +1122,7 @@
               "types": [
                 "(move: Object) => void"
               ],
-              "text": "sees a move the server refused, before the refresh is asked for"
+              "text": "sees a move the server refused, as its answer is read: before a refresh is asked for and before a stream the answer holds is drawn"
             },
             {
               "name": "[options.sent]",
@@ -1154,7 +1154,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/behaviors/moves.js",
-          "line": 79
+          "line": 83
         }
       ],
       "constants": []
@@ -9477,7 +9477,7 @@
       "path": "poetry--core--reorderable-list",
       "type": "controller",
       "superclass": null,
-      "docstring": "The reorderable list: rows a person moves with four buttons that work\nwithout JavaScript (each a PATCH naming the move), and that this\ncontroller also lets them drag by a grip. A move names records, never\nan index: \"first\", \"last\", or JSON {\"before\": key} / {\"after\": key},\nthe values the positioning gem reads.\n\nOne move at a time: from the submit until the server's order is back\nthe list is aria-busy, a drag does not start and a second submit is\nrefused. The server has the last word, read from its answer: a Turbo\nStream is the answer, a redirect is followed by Turbo, a 204 makes the\nlist ask for a refresh (a morph under turbo-refresh-method=morph), and\na failure puts a dragged row back at once, says so on the status line\nand asks for a refresh. Once the server's order is on the page the move\nis announced from the rows the server rendered.\n\nThe dragged row is never moved in the document while it is held - its\nneighbours move around it - so the grip keeps the pointer it captured.\n\n**Targets**: `list`, `status`\n\n**Values**:\n- `messages` (Object, default: {}): The announcements, with {label} and {other} filled in: before, after, first, last, unmoved and failed.",
+      "docstring": "The reorderable list: rows a person moves with four buttons that work\nwithout JavaScript (each a PATCH naming the move), and that this\ncontroller also lets them drag by a grip. A move names records, never\nan index: \"first\", \"last\", or JSON {\"before\": key} / {\"after\": key},\nthe values the positioning gem reads.\n\nOne move at a time: from the submit until the server's order is back\nthe list is aria-busy, a drag does not start and a second submit is\nrefused. The server has the last word, read from its answer: a Turbo\nStream is the answer, a redirect is followed by Turbo, a 204 makes the\nlist ask for a refresh (a morph under turbo-refresh-method=morph), and\na failure puts a dragged row back at once, says so on the status line\nand asks for a refresh, unless its answer holds a stream, which is then\nthe answer. Once the server's order is on the page the move is\nannounced from the rows the server rendered.\n\nThe dragged row is never moved in the document while it is held - its\nneighbours move around it - so the grip keeps the pointer it captured.\n\n**Targets**: `list`, `status`\n\n**Values**:\n- `messages` (Object, default: {}): The announcements, with {label} and {other} filled in: before, after, first, last, unmoved and failed.",
       "examples": [],
       "file": "app/javascript/poetry/core/reorderable_list_controller.js",
       "methods": [
@@ -9491,7 +9491,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 60
+          "line": 61
         },
         {
           "name": "disconnect",
@@ -9503,7 +9503,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 74
+          "line": 75
         },
         {
           "name": "grab",
@@ -9523,7 +9523,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 86
+          "line": 87
         },
         {
           "name": "drag",
@@ -9543,7 +9543,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 113
+          "line": 114
         },
         {
           "name": "drop",
@@ -9563,7 +9563,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 129
+          "line": 130
         },
         {
           "name": "cancel",
@@ -9583,7 +9583,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 151
+          "line": 152
         },
         {
           "name": "submit",
@@ -9603,14 +9603,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 167
+          "line": 168
         },
         {
           "name": "submitEnd",
           "scope": "instance",
           "group": null,
           "signature": "submitEnd(event)",
-          "docstring": "The root's turbo:submit-end action: reads the server's answer. A\nfailure puts a dragged row back and asks for a refresh; a stream is\nthe answer; a redirect is a visit Turbo makes; anything else asks for\na refresh, so the order on the page is the server's.",
+          "docstring": "The root's turbo:submit-end action: reads the server's answer. A\nfailure puts a dragged row back, and asks for a refresh unless its\nanswer holds a stream; a stream is the answer; a redirect is a visit\nTurbo makes; anything else asks for a refresh, so the order on the\npage is the server's.",
           "params": [
             {
               "name": "event",
@@ -9623,7 +9623,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 179
+          "line": 181
         }
       ],
       "constants": []
@@ -11851,7 +11851,7 @@
           "scope": "instance",
           "group": null,
           "signature": "submitEnd(event)",
-          "docstring": "The root's turbo:submit-end action in a reorderable tree: reads the\nserver's answer. A failure asks for a refresh and is said on the\nstatus row; a stream is the answer; a redirect is a visit Turbo\nmakes; anything else asks for a refresh, so the order on the page is\nthe server's.",
+          "docstring": "The root's turbo:submit-end action in a reorderable tree: reads the\nserver's answer. A failure is said on the status row, and asks for\na refresh unless its answer holds a stream; a stream is the answer;\na redirect is a visit Turbo makes; anything else asks for a refresh,\nso the order on the page is the server's.",
           "params": [
             {
               "name": "event",

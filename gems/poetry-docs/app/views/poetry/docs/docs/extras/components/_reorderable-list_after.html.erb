@@ -51,7 +51,7 @@
     <li><code class="text-foreground">204 No Content</code>: the list asks for a refresh, which morphs the page in place.</li>
     <li>A Turbo Stream: the stream is the answer, such as the list rendered again in its new order.</li>
     <li>A redirect: Turbo follows it, and the page it lands on shows the order.</li>
-    <li><code class="text-foreground">422</code>, or any failure: a dragged row goes back at once, the list says the move was refused, and it asks for a refresh.</li>
+    <li><code class="text-foreground">422</code>, or any failure: a dragged row goes back at once, and the list says the move was refused. A bare refusal makes the list ask for a refresh. A refusal may carry a Turbo Stream instead, to say why in an element of your own: the stream is then the answer and no refresh follows it, so what it wrote and the list's line both stay. Do not answer a refusal with a page: Turbo draws the page, and the refresh the list asks for brings the list back.</li>
   </ul>
   <p class="max-w-2xl text-muted-foreground">
     Once the order is back, the move is announced from the rows the server rendered: where the row

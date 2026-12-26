@@ -72,6 +72,9 @@ class PoetryTesterProofs
     tree_moves_a_row_to_another_parent: "tree moves a row to another parent by its Indent and Outdent buttons, " \
                                         "by their keys, by a drag onto a folder and by a drag to a line at a " \
                                         "level, and the server keeps each",
+    tree_keeps_what_a_refusal_with_a_stream_says: "tree keeps what a refused move says, and what the server's " \
+                                                  "stream wrote with it, when a refusal carries a Turbo " \
+                                                  "Stream: no refresh follows, as one does after a bare refusal",
     accordion_opens_one_and_closes_the_other: "accordion opens an item by keyboard and closes the one that was " \
                                               "open; a single one keeps its open item open",
     accordion_holds_several_open: "accordion on multiple holds several items open and closes one by pointer",
@@ -83,6 +86,10 @@ class PoetryTesterProofs
                                                    "keeps focus, and the order on the page is the server's",
     reorderable_list_drags_and_refuses: "reorderable list drags a row by its grip, and puts back a move the " \
                                         "server refuses, saying so",
+    reorderable_list_keeps_what_a_refusal_with_a_stream_says: "reorderable list keeps what a refused move says, " \
+                                                              "and what the server's stream wrote with it, " \
+                                                              "when a refusal carries a Turbo Stream: no " \
+                                                              "refresh follows, as one does after a bare refusal",
     registration_guard_passes: "registration guard finds every poetry controller registered",
     registration_guard_names_the_stray: "registration guard names an unregistered poetry controller"
   }.freeze
@@ -980,6 +987,41 @@ class PoetryTesterProofs
     raise "the server kept #{slides.labels.inspect}" unless slides.labels == order
   end
 
+  # A refusal that carries a Turbo Stream is answered by it: the gate,
+  # reset to carry one, writes why in the page's notice, the list says
+  # the move was refused, and no refresh follows to take either away.
+  # After a bare refusal the list asks for the page once.
+  def reorderable_list_keeps_what_a_refusal_with_a_stream_says
+    visit("/rgate/reset?refusal=stream")
+    slides = Poetry::Ui::Testing::ReorderableList.new("#slides", session: @session)
+    order = slides.labels
+    count_visits
+
+    slides.move("Pinned", :top)
+    refused_with_a_stream(slides.labels == order, slides.announced) { slides.status }
+
+    visit("/rgate/reset")
+    count_visits
+    slides.move("Pinned", :top)
+    refused_bare(slides.announced) { slides.status }
+  end
+
+  # The same, on a tree.
+  def tree_keeps_what_a_refusal_with_a_stream_says
+    visit("/tgate/reset?refusal=stream")
+    files = Poetry::Ui::Testing::Tree.new("#files", session: @session)
+    order = files.rows
+    count_visits
+
+    files.move("pinned", :up)
+    refused_with_a_stream(files.rows == order, files.announced) { files.status }
+
+    visit("/tgate/reset")
+    count_visits
+    files.move("pinned", :up)
+    refused_bare(files.announced) { files.status }
+  end
+
   def tree_opens_and_closes_a_parent
     visit("/previews/poetry/ui/tree/default")
     tree = Poetry::Ui::Testing::Tree.new(root_for("tree"), session: @session)
@@ -1437,6 +1479,45 @@ class PoetryTesterProofs
 
       sleep 0.05
     end
+  end
+
+  # Counts, from here on, the visits Turbo makes on this page: a refresh is one.
+  def count_visits
+    @session.execute_script(<<~JS)
+      window.__visits = 0
+      document.addEventListener("turbo:visit", () => { window.__visits += 1 })
+    JS
+  end
+
+  def visits_seen = @session.evaluate_script("window.__visits")
+
+  # What the gate's notice says: the words a refusal's stream wrote.
+  def gate_notice = @session.find("#gate-notice", visible: :all).text(:all)
+
+  # A refusal that carried a stream, once the move has returned: the rows
+  # stayed, the move was said to be refused, the line and the stream's
+  # own words are on the page, still there a moment later, and nothing
+  # asked for the page.
+  def refused_with_a_stream(unmoved, announced)
+    raise "a refused move moved" unless unmoved
+    raise "said #{announced.inspect}" unless announced.start_with?("Pinned could not be moved.")
+    raise "status #{yield.inspect}" unless yield.start_with?("Pinned could not be moved.")
+    raise "the stream's own words: #{gate_notice.inspect}" unless gate_notice == "Pinned stays where it is."
+
+    sleep 0.5
+    raise "the line did not stay: #{yield.inspect}" unless yield.start_with?("Pinned could not be moved.")
+    raise "the stream's own words did not stay: #{gate_notice.inspect}" if gate_notice != "Pinned stays where it is."
+    raise "the page was asked for #{visits_seen} time(s) after a refusal that carried a stream" unless visits_seen.zero?
+  end
+
+  # A bare refusal, once the move has returned: the move was said to be
+  # refused, the line is on the page, the page was asked for once, and
+  # nothing is written in the notice.
+  def refused_bare(announced)
+    raise "said #{announced.inspect}" unless announced.start_with?("Pinned could not be moved.")
+    raise "status #{yield.inspect}" unless yield.start_with?("Pinned could not be moved.")
+    raise "the page was asked for #{visits_seen} time(s) after a bare refusal" unless visits_seen == 1
+    raise "a bare refusal wrote #{gate_notice.inspect}" unless gate_notice.empty?
   end
 
   # Whether the page holds the selector at this instant: a move has settled when it returns, so nothing is waited for.

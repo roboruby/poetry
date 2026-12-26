@@ -6,7 +6,10 @@
 # an app answers it: 204 for Turbo (the tree asks for a refresh), a 303
 # back for a form sent with no JavaScript, and 422 for a move the gate
 # will not make: the one row it never moves ("Pinned"), a row it does
-# not have, a sibling that is not one, and a row sent under itself.
+# not have, a sibling that is not one, and a row sent under itself. A
+# refusal carries nothing, as a bare status does; after
+# /tgate/reset?refusal=stream it carries a Turbo Stream that writes why
+# in the page's notice, until the next reset.
 # /tgate/reset puts the first tree back and redirects to /tgate: a
 # refresh visits the page's own address, so a reset in the page's query
 # would undo every move.
@@ -21,13 +24,22 @@ class TreeGateController < ApplicationController
             "photos" => %w[beach] }.freeze
   LOCK = Mutex.new
   @tree = FIRST.transform_values(&:dup)
+  @refusal = nil
 
   class << self
     # The tree the server keeps: each parent's rows in order.
     def tree = LOCK.synchronize { @tree.transform_values(&:dup) }
 
-    # Puts the first tree back.
-    def reset! = LOCK.synchronize { @tree = FIRST.transform_values(&:dup) }
+    # What a refusal carries: "stream" for a Turbo Stream, else nothing.
+    def refusal = LOCK.synchronize { @refusal }
+
+    # Puts the first tree back, and takes what a refusal carries from now on.
+    def reset!(refusal = nil)
+      LOCK.synchronize do
+        @tree = FIRST.transform_values(&:dup)
+        @refusal = refusal
+      end
+    end
 
     # Makes one move, read as the positioning gem reads it; nil for a
     # move it will not make. parent is the new parent's key, "" for the
@@ -76,17 +88,29 @@ class TreeGateController < ApplicationController
   end
 
   def reset
-    self.class.reset!
+    self.class.reset!(params[:refusal])
     redirect_to "/tgate"
   end
 
   def update
-    return head(:unprocessable_content) unless self.class.move(params[:id], params[:position], params[:parent_id])
+    return refuse unless self.class.move(params[:id], params[:position], params[:parent_id])
 
     if request.headers["Accept"].to_s.include?("turbo-stream")
       head :no_content
     else
       redirect_to "/tgate", status: :see_other
     end
+  end
+
+  private
+
+  # A refusal: 422 with nothing, or with a stream that writes why in the
+  # page's notice when the gate was reset to carry one.
+  def refuse
+    return head(:unprocessable_content) unless self.class.refusal == "stream"
+
+    why = ERB::Util.html_escape("#{ROWS.fetch(params[:id], "That row")} stays where it is.")
+    render body: %(<turbo-stream action="update" target="gate-notice"><template>#{why}</template></turbo-stream>),
+           content_type: "text/vnd.turbo-stream.html", status: :unprocessable_content
   end
 end

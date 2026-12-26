@@ -30,8 +30,9 @@ const still = () => typeof window.matchMedia === "function" &&
  * Stream is the answer, a redirect is followed by Turbo, a 204 makes the
  * list ask for a refresh (a morph under turbo-refresh-method=morph), and
  * a failure puts a dragged row back at once, says so on the status line
- * and asks for a refresh. Once the server's order is on the page the move
- * is announced from the rows the server rendered.
+ * and asks for a refresh, unless its answer holds a stream, which is then
+ * the answer. Once the server's order is on the page the move is
+ * announced from the rows the server rendered.
  *
  * The dragged row is never moved in the document while it is held - its
  * neighbours move around it - so the grip keeps the pointer it captured.
@@ -170,9 +171,10 @@ export default class ReorderableListController extends Controller {
 
   /**
    * The root's turbo:submit-end action: reads the server's answer. A
-   * failure puts a dragged row back and asks for a refresh; a stream is
-   * the answer; a redirect is a visit Turbo makes; anything else asks for
-   * a refresh, so the order on the page is the server's.
+   * failure puts a dragged row back, and asks for a refresh unless its
+   * answer holds a stream; a stream is the answer; a redirect is a visit
+   * Turbo makes; anything else asks for a refresh, so the order on the
+   * page is the server's.
    *
    * @param {CustomEvent} event
    */

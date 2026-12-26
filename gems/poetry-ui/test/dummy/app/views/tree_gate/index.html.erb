@@ -1,7 +1,10 @@
 <%# The tree gate (TreeGateController): the rows on this page stand where
     the server keeps them. Every folder is rendered open; the ones a
-    person closed stay closed through a refresh, which is a morph here. %>
+    person closed stay closed through a refresh, which is a morph here.
+    The notice is where a refusal that carries a stream writes why; the
+    page renders it empty, so a refresh would empty it again. %>
 <main class="p-8">
+  <p id="gate-notice" class="mb-4 text-sm text-muted-foreground empty:hidden"></p>
   <%= poetry_tree(label: "Files", id: "files", reorderable: true, class: "w-96") do |tree| %>
     <% under = lambda do |builder, parent| %>
       <% @tree.fetch(parent, []).each do |key| %>

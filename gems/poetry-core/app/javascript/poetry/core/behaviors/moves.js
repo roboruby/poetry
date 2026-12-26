@@ -10,8 +10,11 @@
 // the last word, read from its answer: a Turbo Stream is the answer, a
 // redirect is followed by Turbo, a 204 makes the root ask for a refresh
 // (a morph under turbo-refresh-method=morph), and a failure says so on
-// the status line and asks for a refresh. Once the server's order is on
-// the page the move is announced from the rows the server rendered.
+// the status line. A failure asks for a refresh too, unless its answer
+// holds a stream: Turbo draws a stream whatever the status, so it is the
+// answer there as well, and a refresh after it would take away what it
+// drew. Once the server's order is on the page the move is announced
+// from the rows the server rendered.
 //
 // The controller keeps what only it knows and hands it in: which element
 // is a row, what a row is called, the row a key names, and whether the
@@ -60,7 +63,8 @@ const pending = new Map()
  *   - whether the rows on the page show the move that was asked for; a
  *   word in place of true names the message that says so
  * @param {(move: Object) => void} [options.refused] - sees a move the
- *   server refused, before the refresh is asked for
+ *   server refused, as its answer is read: before a refresh is asked for
+ *   and before a stream the answer holds is drawn
  * @param {(row: Element, button: Element, form: HTMLFormElement) => Object} [options.sent]
  *   - more to record about a move a button sends, as the move is sent;
  *   `focus` among it says whether focus returns to the row afterwards
@@ -184,6 +188,23 @@ export function useMoves(controller, options) {
     document.body.insertAdjacentHTML("beforeend", '<turbo-stream action="refresh"></turbo-stream>')
   }
 
+  // Whether an answer is typed as a Turbo Stream.
+  const streamed = (fetchResponse) => String(fetchResponse?.contentType ?? "").startsWith(STREAM)
+
+  // A refused move asks for a refresh, unless its answer holds a stream
+  // for Turbo to draw. The type alone does not say that it does: a bare
+  // status sent to a Turbo form is typed as a stream and holds none, so
+  // the body is read.
+  const refreshUnlessStream = async (fetchResponse) => {
+    let body = ""
+    try {
+      if (streamed(fetchResponse)) body = await fetchResponse.responseText
+    } catch {
+      // An answer that cannot be read holds no stream.
+    }
+    if (!/<turbo-stream\s/.test(body)) refresh()
+  }
+
   // Settles once a stream is drawn: Turbo lets a listener wrap the
   // stream's render. A refresh stream only starts a visit, whose render
   // settles instead.
@@ -251,10 +272,10 @@ export function useMoves(controller, options) {
         move.failed = true
         options.refused?.(move)
       }
-      refresh()
+      refreshUnlessStream(fetchResponse)
     } else if (fetchResponse?.redirected) {
       // Turbo visits the address; the page it renders settles the move.
-    } else if (String(fetchResponse?.contentType ?? "").startsWith(STREAM)) {
+    } else if (streamed(fetchResponse)) {
       // The stream is the answer: Turbo reads its body and draws it a
       // frame later, and the root settles once it is drawn.
     } else {
@@ -297,9 +318,10 @@ export function useMoves(controller, options) {
     submit,
     /**
      * The root's turbo:submit-end action: reads the server's answer. A
-     * failure is handed to `refused` and asks for a refresh; a stream is
-     * the answer; a redirect is a visit Turbo makes; anything else asks
-     * for a refresh, so the order on the page is the server's.
+     * failure is handed to `refused`, and asks for a refresh unless its
+     * answer holds a stream; a stream is the answer; a redirect is a
+     * visit Turbo makes; anything else asks for a refresh, so the order
+     * on the page is the server's.
      *
      * @param {CustomEvent} event
      */

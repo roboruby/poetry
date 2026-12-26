@@ -5,9 +5,12 @@
 # refresh. A move is answered the way an app answers it: 204 for Turbo
 # (the list asks for a refresh), a 303 back for a form sent with no
 # JavaScript, and 422 for the one row the gate will not move ("Pinned"),
-# so a refused move can be proven. /rgate/reset puts the first order
-# back and redirects to /rgate: a refresh visits the page's own address,
-# so a reset in the page's query would undo every move.
+# so a refused move can be proven. A refusal carries nothing, as a bare
+# status does; after /rgate/reset?refusal=stream it carries a Turbo
+# Stream that writes why in the page's notice, until the next reset.
+# /rgate/reset puts the first order back and redirects to /rgate: a
+# refresh visits the page's own address, so a reset in the page's query
+# would undo every move.
 class ReorderableListGateController < ApplicationController
   layout "stable_id_gate"
 
@@ -15,13 +18,22 @@ class ReorderableListGateController < ApplicationController
            "pinned" => "Pinned" }.freeze
   LOCK = Mutex.new
   @order = ROWS.keys
+  @refusal = nil
 
   class << self
     # The order the server keeps.
     def order = LOCK.synchronize { @order.dup }
 
-    # Puts the first order back.
-    def reset! = LOCK.synchronize { @order = ROWS.keys }
+    # What a refusal carries: "stream" for a Turbo Stream, else nothing.
+    def refusal = LOCK.synchronize { @refusal }
+
+    # Puts the first order back, and takes what a refusal carries from now on.
+    def reset!(refusal = nil)
+      LOCK.synchronize do
+        @order = ROWS.keys
+        @refusal = refusal
+      end
+    end
 
     # Makes one move, read as the positioning gem reads it; nil for a move
     # it will not make.
@@ -57,17 +69,29 @@ class ReorderableListGateController < ApplicationController
   end
 
   def reset
-    self.class.reset!
+    self.class.reset!(params[:refusal])
     redirect_to "/rgate"
   end
 
   def update
-    return head(:unprocessable_content) unless self.class.move(params[:id], params[:position])
+    return refuse unless self.class.move(params[:id], params[:position])
 
     if request.headers["Accept"].to_s.include?("turbo-stream")
       head :no_content
     else
       redirect_to "/rgate", status: :see_other
     end
+  end
+
+  private
+
+  # A refusal: 422 with nothing, or with a stream that writes why in the
+  # page's notice when the gate was reset to carry one.
+  def refuse
+    return head(:unprocessable_content) unless self.class.refusal == "stream"
+
+    why = ERB::Util.html_escape("#{ROWS.fetch(params[:id], "That row")} stays where it is.")
+    render body: %(<turbo-stream action="update" target="gate-notice"><template>#{why}</template></turbo-stream>),
+           content_type: "text/vnd.turbo-stream.html", status: :unprocessable_content
   end
 end

@@ -1,6 +1,9 @@
 <%# The reorderable list gate (ReorderableListGateController): the order on
-    this page is the one the server keeps. %>
+    this page is the one the server keeps. The notice is where a refusal
+    that carries a stream writes why; the page renders it empty, so a
+    refresh would empty it again. %>
 <main class="p-8">
+  <p id="gate-notice" class="mb-4 text-sm text-muted-foreground empty:hidden"></p>
   <%= poetry_reorderable_list(label: "Slides", id: "slides", class: "w-96") do |list| %>
     <% @order.each do |key| %>
       <% label = ReorderableListGateController::ROWS.fetch(key) %>

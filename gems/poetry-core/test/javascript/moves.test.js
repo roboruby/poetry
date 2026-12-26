@@ -199,6 +199,92 @@ describe("useMoves", () => {
     expect(seen.arrived, "a refused move is not read from the rows").toEqual([])
   })
 
+  it("reads a refusal that holds a stream as answered by it: no refresh, and the line is written once it is drawn", async () => {
+    await mount()
+
+    probe().moves.send(el("row-a"), { to: "after", key: "c", other: "Charlie" }, { from: ["a", "b", "c"] })
+    submitEnd("form-a", { success: false, fetchResponse: {
+      redirected: false, contentType: "text/vnd.turbo-stream.html; charset=utf-8",
+      responseText: Promise.resolve('<turbo-stream action="append" target="notice"><template>No.</template></turbo-stream>')
+    } })
+    expect(seen.refused, "the controller sees the refusal as it is read").toHaveLength(1)
+    await wait(60)
+    expect(refreshes(), "the stream is the answer").toBe(0)
+    expect(el("grid").getAttribute("aria-busy"), "waiting until the stream is drawn").toBe("true")
+    expect(el("status-grid").textContent).toBe("")
+
+    await drawStream("append", () => document.body.insertAdjacentHTML("beforeend", '<p id="notice">No.</p>'))
+    await announced("Alpha was refused.")
+    expect(el("status-grid").textContent).toBe("Alpha was refused.")
+    expect(el("grid").hasAttribute("aria-busy")).toBe(false)
+    expect(seen.arrived, "a refused move is not read from the rows").toEqual([])
+    await wait(60)
+    expect(refreshes(), "and nothing asks for the page after it").toBe(0)
+    expect(el("notice").textContent, "what the stream drew stays").toBe("No.")
+    el("notice").remove()
+  })
+
+  it("asks for a refresh after a refusal typed as a stream that holds none, whatever its body is", async () => {
+    await mount()
+    const typed = (responseText) => ({
+      success: false, fetchResponse: { redirected: false, contentType: "text/vnd.turbo-stream.html", responseText }
+    })
+    const bodies = [
+      ["nothing", () => Promise.resolve("")],
+      ["words", () => Promise.resolve("The move was refused.")],
+      ["words that name a stream", () => Promise.resolve("No turbo-stream here.")],
+      ["a tag that only starts like a stream", () => Promise.resolve("<turbo-streamer></turbo-streamer>")],
+      ["a body that cannot be read", () => Promise.reject(new Error("gone"))]
+    ]
+
+    for (const [name, body] of bodies) {
+      const before = refreshes()
+      el("top-b").click()
+      submitEnd("form-b", typed(body()))
+      await wait(20)
+      expect(refreshes() - before, name).toBe(1)
+      document.dispatchEvent(new Event("turbo:render"))
+      await vi.waitFor(() => expect(el("grid").hasAttribute("aria-busy"), name).toBe(false), { timeout: 2000 })
+      expect(el("status-grid").textContent, name).toBe("Bravo was refused.")
+    }
+
+    const before = refreshes()
+    el("top-b").click()
+    submitEnd("form-b", { success: false, fetchResponse: { contentType: "text/vnd.turbo-stream.html", get responseText() { throw new Error("used") } } })
+    await wait(20)
+    expect(refreshes() - before, "a body already taken").toBe(1)
+  })
+
+  it("asks for a refresh at once after a refusal that is not typed as a stream, and never reads its body", async () => {
+    await mount()
+    let read = 0
+    const page = { redirected: false, contentType: "text/html; charset=utf-8", get responseText() { read += 1; return Promise.resolve("<turbo-stream action=\"append\"></turbo-stream>") } }
+
+    el("top-b").click()
+    submitEnd("form-b", { success: false, fetchResponse: page })
+    expect(refreshes(), "asked for in the same turn").toBe(1)
+    expect(read).toBe(0)
+    document.dispatchEvent(new Event("turbo:render"))
+    await announced("Bravo was refused.")
+
+    el("top-c").click()
+    submitEnd("form-c", { success: false, error: new Error("offline") })
+    expect(refreshes(), "a request that got no answer at all asks in the same turn too").toBe(2)
+  })
+
+  it("reads a stream written with its attributes on the next line as a stream", async () => {
+    await mount()
+
+    el("top-b").click()
+    submitEnd("form-b", { success: false, fetchResponse: {
+      contentType: "text/vnd.turbo-stream.html", responseText: Promise.resolve("\n<turbo-stream\n  action=\"remove\" target=\"x\"></turbo-stream>")
+    } })
+    await wait(40)
+    expect(refreshes()).toBe(0)
+    await drawStream("remove", () => {})
+    await announced("Bravo was refused.")
+  })
+
   it("clears the status line when the next move settles", async () => {
     await mount()
 
