@@ -6,9 +6,12 @@
     <%# Both glyphs, the check and then the minus: a mixed box draws the
         minus (a POETRY ADDITION), any other the check. The indicator's
         state shows the one and hides the other (see the Style), since
-        the state changes in the browser, where nothing renders again. %>
-    <%= render Poetry::Ui::Icon::Component.new(name: :check, class: css(:icon, class: css(:icon_check))) %>
+        the state changes in the browser, where nothing renders again.
+        An icon set with no minus leaves the check alone in the box. %>
+    <%= render Poetry::Ui::Icon::Component.new(name: :check, class: css(:icon, class: (css(:icon_check) if minus?))) %>
+    <% if minus? %>
     <%= render Poetry::Ui::Icon::Component.new(name: :minus, class: css(:icon, class: css(:icon_minus))) %>
+    <% end %>
   </span>
 <% end %>
 <% if form_participant? %>

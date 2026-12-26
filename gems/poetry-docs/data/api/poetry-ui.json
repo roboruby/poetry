@@ -6336,7 +6336,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/checkbox/component.rb",
-          "line": 160
+          "line": 170
         },
         {
           "name": "unchecked_value",

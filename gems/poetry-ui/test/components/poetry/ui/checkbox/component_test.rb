@@ -113,6 +113,22 @@ module Poetry
           end
         end
 
+        # Three of the sets Poetry ships hold a check and no minus, and no
+        # fallback icon either, so asking for the minus would raise in every
+        # environment. A box that is not rendered mixed does not ask: it holds
+        # its check alone, with no class that hides it.
+        def test_with_an_icon_set_that_has_no_minus_only_a_box_rendered_mixed_asks_for_it
+          with_icon_set("check" => "<path d='tick'/>") do
+            [false, true].each do |state|
+              glyphs = doc(render_checkbox(name: "all", checked: state)).css('[data-slot="checkbox-indicator"] > svg')
+
+              assert_equal [["tick", nil]], glyphs.map { |glyph| [glyph.at_css("path")["d"], glyph["class"].presence] },
+                           state.inspect
+            end
+            assert_raises(Poetry::Core::IconNotFound) { render_checkbox(name: "all", checked: :indeterminate) }
+          end
+        end
+
         def test_disabled_lands_on_the_button_and_both_inputs
           fragment = doc(render_checkbox(name: "terms", disabled: true))
 
@@ -191,6 +207,24 @@ module Poetry
           assert_equal [true, false, false, :indeterminate, :indeterminate],
                        [type.cast("1"), type.cast("0"), type.cast(nil), type.cast("indeterminate"),
                         type.cast(:indeterminate)]
+        end
+
+        private
+
+        # The block with an icon set of these names and markup as the active one.
+        def with_icon_set(icons)
+          set = Struct.new(:icons) do
+            def include?(name) = icons.key?(name.to_s)
+            def names = icons.keys.map(&:to_sym)
+            def fetch(name) = icons.fetch(name.to_s) { raise Poetry::Core::IconNotFound.new("no #{name}", name: name) }
+          end.new(icons)
+          before = Poetry::Core::Config.current.icon_library
+          Poetry::Core::Icons.register(:checkbox_test, set)
+          Poetry::Core::Config.current.icon_library = :checkbox_test
+          yield
+        ensure
+          Poetry::Core::Config.current.icon_library = before
+          Poetry::Core::Icons.registry.delete(:checkbox_test)
         end
       end
     end

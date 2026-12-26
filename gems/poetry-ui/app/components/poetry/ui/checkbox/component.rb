@@ -117,6 +117,16 @@ module Poetry
           checked == :indeterminate
         end
 
+        # Whether the box holds the minus beside the check: where the
+        # active icon set has one, or the box is rendered mixed and has to
+        # draw it. A set with a check and no minus renders every other box
+        # with its check alone, which then stays when the box turns mixed
+        # in the browser.
+        # @api private
+        def minus?
+          indeterminate? || Poetry::Core::Icons.set.include?(:minus)
+        end
+
         # Whether checked: is exactly true.
         # @api private
         def checked?
@@ -168,7 +178,7 @@ module Poetry
           super(attrs)
         end
 
-        private :indeterminate?, :checked?, :state, :aria_checked, :control_id, :input_id, :form_participant?
+        private :indeterminate?, :minus?, :checked?, :state, :aria_checked, :control_id, :input_id, :form_participant?
       end
     end
   end
