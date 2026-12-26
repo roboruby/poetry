@@ -173,6 +173,45 @@ module Poetry
           assert_raises(ArgumentError) { calendar.call(heading_level: :h1) }
         end
 
+        # A range picker's calendar describes the chosen range in an element
+        # with an id. The picker's identity reaches the calendar as it
+        # reaches the popover, so that id is the same on every render of a
+        # keyed picker and of one with an id, and a morph or a cached page
+        # keeps the grid's description pointing at it.
+        def test_a_range_pickers_description_keeps_one_id_on_every_render_of_a_keyed_picker
+          ids = lambda do |**given|
+            html = render_inline(Component.new(name: "stay", mode: :range, value: %w[2026-06-09 2026-06-18], **given))
+
+            every = html.css("[id]").map { |part| part["id"] }
+
+            assert_equal every.uniq, every, "no two elements share an id"
+            [html.at_css('[data-slot="calendar-selection"]')["id"], html.at_css('[role="grid"]')["aria-describedby"]]
+          end
+
+          assert_equal [%w[poetry-calendar-stay-selection poetry-calendar-stay-selection]] * 2,
+                       Array.new(2) { ids.call(key: "stay") }
+          assert_equal [%w[poetry-calendar-trip-selection poetry-calendar-trip-selection]] * 2,
+                       Array.new(2) { ids.call(id: "trip") }
+          assert_equal %w[poetry-calendar-stay-selection poetry-calendar-stay-selection],
+                       ids.call(key: "stay", id: "trip"), "a key leads an id, as for the popover"
+          unkeyed = Array.new(2) { ids.call }
+
+          refute_equal unkeyed[0], unkeyed[1], "two pickers with no key never share one"
+          assert_equal([1, 1], unkeyed.map { |pair| pair.uniq.size })
+        end
+
+        # A single picker's calendar holds nothing with an id, keyed or not.
+        def test_a_single_pickers_calendar_holds_no_id
+          [{ key: "due" }, { id: "due" }, {}].each do |given|
+            calendar = render_inline(Component.new(name: "due_on", value: "2026-06-12", **given))
+                       .at_css('[data-slot="calendar"]')
+
+            assert_empty calendar.css("[id]"), given.inspect
+            assert_nil calendar["id"], given.inspect
+            assert_nil calendar["key"], "key: is no HTML attribute"
+          end
+        end
+
         # -- several months --------------------------------------------------------------------
 
         SCROLLS = %w[max-h-(--available-height) overflow-y-auto].freeze

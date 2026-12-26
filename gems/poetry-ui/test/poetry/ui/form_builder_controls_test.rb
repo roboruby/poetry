@@ -653,6 +653,19 @@ module Poetry
         assert_empty doc.css("[data-selected]")
       end
 
+      # A range picker in a form is keyed by its field's id, so its
+      # calendar's description of the range has the same id on every
+      # render, beside the calendar's own (form.calendar's is the field's).
+      def test_a_range_date_pickers_description_has_the_same_id_on_every_render
+        record = Record.new(stay: [Date.new(2026, 6, 1), Date.new(2026, 6, 3)])
+        ids = Array.new(2) do
+          doc = form("<%= form.date_picker(:stay, mode: :range) %>", model: record)
+          [doc.at_css('[data-slot="calendar-selection"]')["id"], doc.at_css('[role="grid"]')["aria-describedby"]]
+        end
+
+        assert_equal [%w[poetry-calendar-record_stay-selection poetry-calendar-record_stay-selection]] * 2, ids
+      end
+
       # -- Rails' own arguments ----------------------------------------------------------------
 
       def test_select_takes_rails_arguments_a_blank_or_a_prompt_html_options_and_a_block

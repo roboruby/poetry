@@ -51,7 +51,8 @@ module Poetry
           "field under variant: :input) and each month's grid of the calendar, the elements a screen reader " \
           "lands on. form.date_picker passes them; never write aria-describedby on the picker itself, whose " \
           "root has no role.",
-          "key:/id: forwards to the composed Popover - a keyed DatePicker renders cache-stable popover ids.",
+          "key:/id: forwards to the composed Popover and Calendar - a keyed DatePicker renders the same ids " \
+          "on every render: the popover's, and in mode: :range the id of the calendar's description of the range.",
           "variant: :input renders a text field with a calendar button - typed parseable dates " \
           "re-select the calendar; single mode only.",
           "Alt with ArrowDown opens the calendar from the trigger (the calendar button too under variant: " \
@@ -200,11 +201,14 @@ module Poetry
           end
         end
 
-        # Options forwarded to the wrapped Calendar.
+        # Options forwarded to the wrapped Calendar. Identity forwards with
+        # them, as to the Popover: a range's calendar describes the chosen
+        # range in an element with an id, and that id is the same on every
+        # render of a keyed (or explicitly-id'd) picker.
         # @api private
         def calendar_options
           selected = range? ? [@range_start, @range_end] : @value
-          { name: name, mode: (:range if range?), selected: selected,
+          { name: name, mode: (:range if range?), selected: selected, key: popover_key,
             caption_layout: caption_layout, heading_level: heading_level, fixed_weeks: fixed_weeks,
             weekday_format: weekday_format, outside_days: outside_days,
             number_of_months: number_of_months, paged_navigation: paged_navigation,
@@ -279,8 +283,8 @@ module Poetry
         end
 
         # The forwarded identity: the caller's key:, or the explicit root
-        # id (render-stable already; the Popover namespaces its own ids
-        # from it, so no duplicate).
+        # id (render-stable already; the Popover and the Calendar each
+        # namespace their own ids from it, so no duplicate).
         # @api private
         def popover_key
           stable_key || html_attributes["id"].presence

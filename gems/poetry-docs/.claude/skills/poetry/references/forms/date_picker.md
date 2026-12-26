@@ -37,7 +37,7 @@ Class: Poetry::Ui::DatePicker::Component - BEM block `poetry-ui-date_picker`.
 - RULE: unavailable: (days, Ranges of days, weekday names) and contiguous: forward to the Calendar: a pick on an unavailable day is refused and the panel stays open. A typed date is not checked against the list (nor against min:/max:), so validate the date in the model.
 - RULE: labelled_by: takes the id of a field's label: it names the trigger together with the date the trigger shows ("Due on June 12, 2026"), or the typed field under variant: :input. form.date_picker passes it; by hand, labelled_by: field.control_attributes["aria-labelledby"] in a poetry_field(group: true).
 - RULE: described_by: takes the ids of a field's error and hint: they describe the trigger (the typed field under variant: :input) and each month's grid of the calendar, the elements a screen reader lands on. form.date_picker passes them; never write aria-describedby on the picker itself, whose root has no role.
-- RULE: key:/id: forwards to the composed Popover - a keyed DatePicker renders cache-stable popover ids.
+- RULE: key:/id: forwards to the composed Popover and Calendar - a keyed DatePicker renders the same ids on every render: the popover's, and in mode: :range the id of the calendar's description of the range.
 - RULE: variant: :input renders a text field with a calendar button - typed parseable dates re-select the calendar; single mode only.
 - RULE: Alt with ArrowDown opens the calendar from the trigger (the calendar button too under variant: :input, whose typed field opens on ArrowDown alone); Enter and Space open it as on any button.
 - RULE: For an always-visible grid use Calendar directly - DatePicker is the field+popover form.

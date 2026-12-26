@@ -5450,8 +5450,9 @@ components:
       trigger (the typed field under variant: :input) and each month''s grid of the
       calendar, the elements a screen reader lands on. form.date_picker passes them;
       never write aria-describedby on the picker itself, whose root has no role.'
-    - 'key:/id: forwards to the composed Popover - a keyed DatePicker renders cache-stable
-      popover ids.'
+    - 'key:/id: forwards to the composed Popover and Calendar - a keyed DatePicker
+      renders the same ids on every render: the popover''s, and in mode: :range the
+      id of the calendar''s description of the range.'
     - 'variant: :input renders a text field with a calendar button - typed parseable
       dates re-select the calendar; single mode only.'
     - 'Alt with ArrowDown opens the calendar from the trigger (the calendar button
