@@ -127,6 +127,12 @@ class PoetryTesterProofs
                                           "row chosen, a dash with some, a tick with all, and a press on the " \
                                           "dash chooses every row; a checkbox rendered mixed draws a tick " \
                                           "once it is pressed",
+    tables_headings_start_where_their_cells_do: "table headings start on the side their cells start from, " \
+                                                "left to right and right to left: a plain table's, a data " \
+                                                "table's sort links and a resizable table's",
+    tables_select_column_keeps_its_side: "table's select column keeps its boxes as far from the side a row " \
+                                         "starts from, the header's in line with the rows', left to right " \
+                                         "and right to left",
     reorderable_list_moves_by_button_and_keyboard: "reorderable list moves a row by button and by keyboard, " \
                                                    "keeps focus, and the order on the page is the server's",
     reorderable_list_drags_and_refuses: "reorderable list drags a row by its grip, and puts back a move the " \
@@ -2039,6 +2045,58 @@ class PoetryTesterProofs
     box_draws("[data-slot='checkbox']", "true", %w[tick], "a checkbox rendered mixed, once pressed")
   end
 
+  # Which side of its column a Table's heading sits on. The themes pinned
+  # a heading to the left, so where text runs right to left it sat at the
+  # far side of the column from the cells under it, which follow the
+  # direction; the pictures are drawn left to right and never saw it.
+  # Here each page is read left to right and then right to left: the
+  # words of every heading sit on the side of the column the words of
+  # its first cell sit on, and the first column's are on the side text
+  # starts from. A column the page aligns itself (an amount, to the
+  # right) keeps that side in its heading and its cells alike.
+  def tables_headings_start_where_their_cells_do
+    starts = { "ltr" => "left", "rtl" => "right" }
+    %w[table/default data_table/default table/resizable].each do |page|
+      visit("/previews/poetry/ui/#{page}")
+      starts.each do |direction, start|
+        @session.execute_script("document.documentElement.setAttribute('dir', arguments[0])", direction)
+        columns = column_sides
+        raise "#{page}, #{direction}: no column with words in its heading and its first cell" if columns.empty?
+
+        apart = columns.reject { |_, head, cell| head == cell }
+        unless apart.empty?
+          raise "#{page}, #{direction}: " + apart.map { |name, head, cell|
+            "the heading #{name} sits on the #{head} of its column and its cells on the #{cell}"
+          }.join(", ")
+        end
+        raise "#{page}, #{direction}: the first column's heading sits on the #{columns.first[1]}" unless
+          columns.first[1] == start
+      end
+    end
+  end
+
+  # Where the boxes of a selectable Data Table's first column sit. A head
+  # or a cell that holds a checkbox drops the padding of one side, so the
+  # column is no wider than its box needs. The themes dropped it on the
+  # right, which is the side a row ends on left to right and the side it
+  # starts from right to left: there the rows' boxes stood against the
+  # table's edge, and the header's, which was pinned to the left, stood
+  # out of line with them. Here the header's box and the first row's are
+  # measured from the edge of their cells a row starts from, both ways
+  # round: the four distances are one, and it is not nothing.
+  def tables_select_column_keeps_its_side
+    visit("/previews/poetry/ui/data_table/selectable")
+    gaps = %w[ltr rtl].to_h do |direction|
+      @session.execute_script("document.documentElement.setAttribute('dir', arguments[0])", direction)
+      [direction, select_box_gaps]
+    end
+    raise "no box in the select column: #{gaps}" unless gaps.values.all? { |pair| pair.size == 2 }
+    return if gaps.values.flatten.uniq.size == 1 && gaps["ltr"].first.positive?
+
+    raise "the select column's boxes, the header's and then a row's, in pixels from the edge of their cell a " \
+          "row starts from: #{gaps["ltr"].inspect} left to right and #{gaps["rtl"].inspect} right to left"
+  end
+
   # The registration guard finds nothing missing on a healthy page.
   def registration_guard_passes
     visit("/previews/poetry/ui/dialog/default")
@@ -2355,6 +2413,56 @@ class PoetryTesterProofs
     end
 
     head_widths
+  end
+
+  # Each column of the page's table that has words in its heading and in
+  # the first row under it: the heading, and the side of the column the
+  # heading's words and the cell's words sit on (left, right, or middle
+  # when they sit within a pixel of the centre). Words a person cannot
+  # see, such as a sort link's hidden label, are passed over.
+  def column_sides
+    @session.evaluate_script(<<~JS)
+      (() => {
+        const side = (cell) => {
+          const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+          let left = Infinity, right = -Infinity;
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            for (const box of range.getClientRects()) {
+              if (box.width <= 1 || box.height <= 1) continue;
+              left = Math.min(left, box.left);
+              right = Math.max(right, box.right);
+            }
+          }
+          if (left === Infinity) return null;
+          const own = cell.getBoundingClientRect();
+          const before = left - own.left, after = own.right - right;
+          return Math.abs(before - after) <= 1 ? "middle" : (before < after ? "left" : "right");
+        };
+        const table = document.querySelector("table");
+        const cells = table.querySelector("tbody tr").cells;
+        return [...table.querySelector("thead tr").cells]
+          .map((head, index) => [head.textContent.trim(), side(head), side(cells[index])])
+          .filter(([, head, cell]) => head && cell);
+      })()
+    JS
+  end
+
+  # How far the header's box and the first row's box of a select column
+  # stand from the edge of their cells a row starts from, in whole pixels.
+  def select_box_gaps
+    @session.evaluate_script(<<~JS)
+      (() => {
+        const rtl = getComputedStyle(document.documentElement).direction === "rtl";
+        const cells = document.querySelectorAll("thead th:first-child, tbody tr:first-child td:first-child");
+        return [...cells].map((cell) => {
+          const box = cell.querySelector("[role=checkbox]").getBoundingClientRect();
+          const own = cell.getBoundingClientRect();
+          return Math.round(rtl ? own.right - box.right : box.left - own.left);
+        });
+      })()
+    JS
   end
 
   # What a checkbox says and what its indicator draws: aria-checked, and

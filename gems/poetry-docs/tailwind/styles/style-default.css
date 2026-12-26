@@ -1583,11 +1583,11 @@
 }
 
 .cn-table-head {
-  @apply h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0;
+  @apply h-10 px-2 text-start align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pe-0;
 }
 
 .cn-table-cell {
-  @apply p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0;
+  @apply p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pe-0;
 }
 
 .cn-table-caption {

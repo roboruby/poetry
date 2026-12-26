@@ -914,6 +914,26 @@ vega:
       - data-checked:translate-x-[calc(100%-2px)]
       - data-unchecked:translate-x-0
       - rtl:data-checked:-translate-x-[calc(100%-2px)]
+    ".cn-table-cell":
+      reason: A cell that holds a checkbox drops its padding on the side the row ends,
+        as the head over it does; the source's pr-0 drops it on the right, which is
+        the side the row starts from where text runs right to left.
+      dropped:
+      - "[&:has([role=checkbox])]:pr-0"
+      added:
+      - "[&:has([role=checkbox])]:pe-0"
+    ".cn-table-head":
+      reason: The source's text-left keeps a heading on the left where text runs right
+        to left, while the cells under it follow the direction; text-start is the same
+        left to right, and starts a heading where its column's cells start. A head
+        that holds a checkbox drops its padding on the side the row ends (pe-0), where
+        the source's pr-0 drops it on the right.
+      dropped:
+      - "[&:has([role=checkbox])]:pr-0"
+      - text-left
+      added:
+      - "[&:has([role=checkbox])]:pe-0"
+      - text-start
     ".cn-table-row":
       reason: The source's data-[state=selected] is re-keyed to data-selected.
       dropped:
@@ -1901,6 +1921,26 @@ nova:
       - data-checked:translate-x-[calc(100%-2px)]
       - data-unchecked:translate-x-0
       - rtl:data-checked:-translate-x-[calc(100%-2px)]
+    ".cn-table-cell":
+      reason: A cell that holds a checkbox drops its padding on the side the row ends,
+        as the head over it does; the source's pr-0 drops it on the right, which is
+        the side the row starts from where text runs right to left.
+      dropped:
+      - "[&:has([role=checkbox])]:pr-0"
+      added:
+      - "[&:has([role=checkbox])]:pe-0"
+    ".cn-table-head":
+      reason: The source's text-left keeps a heading on the left where text runs right
+        to left, while the cells under it follow the direction; text-start is the same
+        left to right, and starts a heading where its column's cells start. A head
+        that holds a checkbox drops its padding on the side the row ends (pe-0), where
+        the source's pr-0 drops it on the right.
+      dropped:
+      - "[&:has([role=checkbox])]:pr-0"
+      - text-left
+      added:
+      - "[&:has([role=checkbox])]:pe-0"
+      - text-start
     ".cn-table-row":
       reason: The source's data-[state=selected] is re-keyed to data-selected.
       dropped:
@@ -2891,6 +2931,26 @@ mira:
       - data-checked:translate-x-[calc(100%-2px)]
       - data-unchecked:translate-x-0
       - rtl:data-checked:-translate-x-[calc(100%-2px)]
+    ".cn-table-cell":
+      reason: A cell that holds a checkbox drops its padding on the side the row ends,
+        as the head over it does; the source's pr-0 drops it on the right, which is
+        the side the row starts from where text runs right to left.
+      dropped:
+      - "[&:has([role=checkbox])]:pr-0"
+      added:
+      - "[&:has([role=checkbox])]:pe-0"
+    ".cn-table-head":
+      reason: The source's text-left keeps a heading on the left where text runs right
+        to left, while the cells under it follow the direction; text-start is the same
+        left to right, and starts a heading where its column's cells start. A head
+        that holds a checkbox drops its padding on the side the row ends (pe-0), where
+        the source's pr-0 drops it on the right.
+      dropped:
+      - "[&:has([role=checkbox])]:pr-0"
+      - text-left
+      added:
+      - "[&:has([role=checkbox])]:pe-0"
+      - text-start
     ".cn-table-row":
       reason: The source's data-[state=selected] is re-keyed to data-selected.
       dropped:
@@ -3931,6 +3991,26 @@ rhea:
       added:
       - rounded-full
       - rtl:data-checked:-translate-x-[calc(100%-4px)]
+    ".cn-table-cell":
+      reason: A cell that holds a checkbox drops its padding on the side the row ends,
+        as the head over it does; the source's pr-0 drops it on the right, which is
+        the side the row starts from where text runs right to left.
+      dropped:
+      - "[&:has([role=checkbox])]:pr-0"
+      added:
+      - "[&:has([role=checkbox])]:pe-0"
+    ".cn-table-head":
+      reason: The source's text-left keeps a heading on the left where text runs right
+        to left, while the cells under it follow the direction; text-start is the same
+        left to right, and starts a heading where its column's cells start. A head
+        that holds a checkbox drops its padding on the side the row ends (pe-0), where
+        the source's pr-0 drops it on the right.
+      dropped:
+      - "[&:has([role=checkbox])]:pr-0"
+      - text-left
+      added:
+      - "[&:has([role=checkbox])]:pe-0"
+      - text-start
     ".cn-table-row":
       reason: The source's data-[state=selected] is re-keyed to data-selected.
       dropped:
@@ -4943,6 +5023,26 @@ maia:
       - data-checked:translate-x-[calc(100%-2px)]
       - data-unchecked:translate-x-0
       - rtl:data-checked:-translate-x-[calc(100%-2px)]
+    ".cn-table-cell":
+      reason: A cell that holds a checkbox drops its padding on the side the row ends,
+        as the head over it does; the source's pr-0 drops it on the right, which is
+        the side the row starts from where text runs right to left.
+      dropped:
+      - "[&:has([role=checkbox])]:pr-0"
+      added:
+      - "[&:has([role=checkbox])]:pe-0"
+    ".cn-table-head":
+      reason: The source's text-left keeps a heading on the left where text runs right
+        to left, while the cells under it follow the direction; text-start is the same
+        left to right, and starts a heading where its column's cells start. A head
+        that holds a checkbox drops its padding on the side the row ends (pe-0), where
+        the source's pr-0 drops it on the right.
+      dropped:
+      - "[&:has([role=checkbox])]:pr-0"
+      - text-left
+      added:
+      - "[&:has([role=checkbox])]:pe-0"
+      - text-start
     ".cn-table-row":
       reason: The source's data-[state=selected] is re-keyed to data-selected.
       dropped:
@@ -5967,6 +6067,26 @@ luma:
         identical); compact-root geometry corrections recorded in the fidelity pass.
       added:
       - rtl:data-checked:-translate-x-[calc(100%-8px)]
+    ".cn-table-cell":
+      reason: A cell that holds a checkbox drops its padding on the side the row ends,
+        as the head over it does; the source's pr-0 drops it on the right, which is
+        the side the row starts from where text runs right to left.
+      dropped:
+      - "[&:has([role=checkbox])]:pr-0"
+      added:
+      - "[&:has([role=checkbox])]:pe-0"
+    ".cn-table-head":
+      reason: The source's text-left keeps a heading on the left where text runs right
+        to left, while the cells under it follow the direction; text-start is the same
+        left to right, and starts a heading where its column's cells start. A head
+        that holds a checkbox drops its padding on the side the row ends (pe-0), where
+        the source's pr-0 drops it on the right.
+      dropped:
+      - "[&:has([role=checkbox])]:pr-0"
+      - text-left
+      added:
+      - "[&:has([role=checkbox])]:pe-0"
+      - text-start
     ".cn-table-row":
       reason: The source's data-[state=selected] is re-keyed to data-selected.
       dropped:
@@ -6897,6 +7017,26 @@ lyra:
       - data-checked:translate-x-[calc(100%-2px)]
       - data-unchecked:translate-x-0
       - rtl:data-checked:-translate-x-[calc(100%-2px)]
+    ".cn-table-cell":
+      reason: A cell that holds a checkbox drops its padding on the side the row ends,
+        as the head over it does; the source's pr-0 drops it on the right, which is
+        the side the row starts from where text runs right to left.
+      dropped:
+      - "[&:has([role=checkbox])]:pr-0"
+      added:
+      - "[&:has([role=checkbox])]:pe-0"
+    ".cn-table-head":
+      reason: The source's text-left keeps a heading on the left where text runs right
+        to left, while the cells under it follow the direction; text-start is the same
+        left to right, and starts a heading where its column's cells start. A head
+        that holds a checkbox drops its padding on the side the row ends (pe-0), where
+        the source's pr-0 drops it on the right.
+      dropped:
+      - "[&:has([role=checkbox])]:pr-0"
+      - text-left
+      added:
+      - "[&:has([role=checkbox])]:pe-0"
+      - text-start
     ".cn-table-row":
       reason: The source's data-[state=selected] is re-keyed to data-selected.
       dropped:
@@ -7843,6 +7983,26 @@ sera:
       added:
       - rtl:data-checked:-translate-x-[calc(100%+2px)]
       - rtl:data-unchecked:-translate-x-0.25
+    ".cn-table-cell":
+      reason: A cell that holds a checkbox drops its padding on the side the row ends,
+        as the head over it does; the source's pr-0 drops it on the right, which is
+        the side the row starts from where text runs right to left.
+      dropped:
+      - "[&:has([role=checkbox])]:pr-0"
+      added:
+      - "[&:has([role=checkbox])]:pe-0"
+    ".cn-table-head":
+      reason: The source's text-left keeps a heading on the left where text runs right
+        to left, while the cells under it follow the direction; text-start is the same
+        left to right, and starts a heading where its column's cells start. A head
+        that holds a checkbox drops its padding on the side the row ends (pe-0), where
+        the source's pr-0 drops it on the right.
+      dropped:
+      - "[&:has([role=checkbox])]:pr-0"
+      - text-left
+      added:
+      - "[&:has([role=checkbox])]:pe-0"
+      - text-start
     ".cn-table-row":
       reason: The source's data-[state=selected] is re-keyed to data-selected.
       dropped:
