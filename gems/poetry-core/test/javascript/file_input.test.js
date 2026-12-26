@@ -939,6 +939,109 @@ describe("poetry--core--file-input", () => {
     })
   })
 
+  // The clear button is hidden with the selection it clears, and a hidden
+  // button drops focus to the page as a removed one does. It follows the
+  // chips' rule: pressed from the keyboard it hands focus to the control
+  // that adds files, and a pointer's press moves focus nowhere. jsdom
+  // leaves focus on a hidden element, where a browser drops it to the
+  // page, so "left alone" reads here as focus still on the button.
+  describe("focus after the selection is cleared", () => {
+    const focused = () => (document.activeElement === document.body ? "the page" : document.activeElement.id)
+    const press = async (control, detail) => {
+      control.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail }))
+      await nextFrame()
+    }
+
+    it("Enter or Space on the clear button hands focus to the native input", async () => {
+      await mount({ multiple: true })
+      await pick(file("a.txt"), file("b.txt"))
+      el("clear").focus()
+      el("input").files = []
+
+      await press(el("clear"), 0)
+
+      expect(chips().length).toBe(0)
+      expect(el("clear").hidden).toBe(true)
+      expect(focused()).toBe("input")
+    })
+
+    it("a refused file listed alone is cleared the same way", async () => {
+      await mount({ accept: ".txt", rejections: "chips" })
+      el("zone").dispatchEvent(drag("drop", [file("d.png", 10, "image/png")]))
+      await nextFrame()
+      expect(el("clear").hidden).toBe(false)
+      el("clear").focus()
+
+      await press(el("clear"), 0)
+
+      expect(chips().length).toBe(0)
+      expect(el("clear").hidden).toBe(true)
+      expect(focused()).toBe("input")
+    })
+
+    it("a pointer's press hands focus nowhere, whether or not the browser focused the button", async () => {
+      await mount({ multiple: true })
+      await pick(file("a.txt"))
+      el("clear").focus()
+      el("input").files = []
+
+      await press(el("clear"), 1)
+
+      expect(el("clear").hidden).toBe(true)
+      expect(focused()).toBe("clear")
+
+      await pick(file("b.txt"))
+      el("form").insertAdjacentHTML("beforeend", `<button id="beside" type="button">Beside</button>`)
+      el("beside").focus()
+      el("input").files = []
+
+      await press(el("clear"), 1)
+
+      expect(focused()).toBe("beside")
+    })
+
+    it("cleared from the keyboard while focus is elsewhere, focus stays there", async () => {
+      await mount({ multiple: true })
+      await pick(file("a.txt"))
+      el("form").insertAdjacentHTML("beforeend", `<button id="beside" type="button">Beside</button>`)
+      el("beside").focus()
+      el("input").files = []
+
+      await press(el("clear"), 0)
+
+      expect(el("clear").hidden).toBe(true)
+      expect(focused()).toBe("beside")
+    })
+
+    it("a host's control that clears and stays on the page keeps focus", async () => {
+      await mount({ multiple: true })
+      el("zone").insertAdjacentHTML("beforeend",
+        `<button id="reset" type="button" data-action="click->poetry--core--file-input#clear">Start over</button>`)
+      await pick(file("a.txt"))
+      el("reset").focus()
+      el("input").files = []
+
+      await press(el("reset"), 0)
+
+      expect(chips().length).toBe(0)
+      expect(focused()).toBe("reset")
+    })
+
+    it("with an input that cannot take focus, focus goes to a trigger that opens the picker", async () => {
+      await mount({ multiple: true })
+      await pick(file("a.txt"))
+      el("zone").insertAdjacentHTML("beforeend",
+        `<button id="browse" type="button" data-action="click->poetry--core--file-drop#open">Browse</button>`)
+      el("clear").focus()
+      el("input").files = []
+      el("input").disabled = true
+
+      await press(el("clear"), 0)
+
+      expect(focused()).toBe("browse")
+    })
+  })
+
   describe("upload: on_submit", () => {
     it("follows Rails' direct-upload events on the input, chip by chip, and cancels the alert", async () => {
       await mount({ multiple: true, upload: "on_submit" })

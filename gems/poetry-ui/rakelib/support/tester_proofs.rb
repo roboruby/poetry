@@ -58,6 +58,10 @@ class PoetryTesterProofs
                                                       "keyboard, to the next chip's Remove, the one before after " \
                                                       "the last, and the input when none is left; a pointer's " \
                                                       "press moves it to no control",
+    file_input_hands_focus_on_when_the_selection_is_cleared: "file input hands focus to the native input when " \
+                                                             "Clear selection is pressed with Enter or Space, a " \
+                                                             "refused file's alone too; a pointer's press moves " \
+                                                             "it to no control",
     composer_chooses_from_menus: "composer chooses a mention by keyboard and a reference by pointer",
     composer_chooses_from_a_server_fed_menu: "composer chooses from a menu the server feeds: its answer as it " \
                                              "came, the newest word's, and options the page rendered",
@@ -951,6 +955,37 @@ class PoetryTesterProofs
     raise "the press left #{chip_names(zone).inspect}" unless chip_names(zone) == ["b.png"]
 
     focus_rests_on("the page", "a pointer's press on a chip's Remove")
+  end
+
+  # "Clear selection" goes with the selection it clears, hidden until
+  # there is one again, and a hidden button drops focus to the page as a
+  # removed one does. Pressed from the keyboard it hands focus to the
+  # native input, the control that adds files, as the Remove of the only
+  # chip does: with files chosen, and with a refused file listed alone. A
+  # pointer's press hands nothing on, as on a chip.
+  def file_input_hands_focus_on_when_the_selection_is_cleared
+    zone = "[data-slot='file-input']"
+    clear = "#{zone} [data-slot='file-input-clear']"
+    keys = { enter: "Enter", space: "Space" }
+    { "dropzone" => %w[a.png b.png], "dropzone_rejection_chips" => %w[plan.pdf] }.each do |page, files|
+      visit("/previews/poetry/ui/file_input/#{page}")
+      keys.each do |key, name|
+        drop_files(zone, *files)
+        @session.execute_script("document.querySelector(arguments[0]).focus()", clear)
+        focus_rests_on("file-input-clear", "focus is put on Clear selection (#{page})")
+        type_key(key)
+        raise "#{name} on Clear selection left #{chip_names(zone).inspect} (#{page})" unless
+          wait_for { chip_names(zone).empty? }
+
+        focus_rests_on("file-input-control", "#{name} on Clear selection (#{page})")
+      end
+    end
+
+    drop_files(zone, "plan.pdf")
+    press_at(*centre_of(clear))
+    raise "a press on Clear selection left #{chip_names(zone).inspect}" unless wait_for { chip_names(zone).empty? }
+
+    focus_rests_on("the page", "a pointer's press on Clear selection")
   end
 
   # A typed trigger opens its menu; the keyboard writes a mention as

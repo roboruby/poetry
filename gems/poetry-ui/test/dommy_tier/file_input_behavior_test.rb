@@ -198,5 +198,36 @@ module DommyTier
                      "clear_hidden" => true }, zone(harness))
       assert_no_js_errors harness
     end
+
+    # Clear selection is hidden with the selection it clears. Enter or
+    # Space on it is a click that counts no press: focus goes to the native
+    # input, the control that adds files. A pointer's click counts one and
+    # hands focus nowhere (this engine leaves it on the hidden button,
+    # where a browser drops it to the page). The engine's click carries no
+    # count of presses, so each click here is given the count a browser
+    # gives it.
+    def test_clear_pressed_from_the_keyboard_hands_focus_to_the_native_input
+      [[0, "file-input-control"], [1, "file-input-clear"]].each do |detail, focused|
+        harness = render_zone
+        drop(harness, ["1.png", 10, "image/png"], ["2.png", 10, "image/png"])
+        harness.execute(<<~JS)
+          (() => {
+            const clear = document.querySelector('[data-slot="file-input-clear"]');
+            clear.focus();
+            document.querySelector('[data-slot="file-input-control"]').files = [];
+            const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+            Object.defineProperty(click, "detail", { value: #{detail} });
+            clear.dispatchEvent(click);
+          })()
+        JS
+        harness.pump(rounds: 10)
+
+        assert_empty chips(harness)
+        assert zone(harness)["clear_hidden"]
+        assert_equal focused, harness.evaluate("document.activeElement.getAttribute('data-slot')"),
+                     "after a click that counts #{detail} press on Clear selection"
+        assert_no_js_errors harness
+      end
+    end
   end
 end

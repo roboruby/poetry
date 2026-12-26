@@ -51,7 +51,11 @@ const NOT_ADDED = Object.freeze({ one: "1 file was not added", other: "%{count} 
  * to the last chip's when the removed one was last, and to the control
  * that adds files when no chip is left. A press of a pointer moves focus
  * nowhere: a hidden focus on the next chip's Remove would let a stray
- * Space or Enter take that file too.
+ * Space or Enter take that file too. The clear button goes with the
+ * selection it clears, hidden until there is one again, and a hidden
+ * button drops focus to the page the same way: pressed from the keyboard,
+ * it hands focus to the control that adds files, and a pointer's press
+ * moves it nowhere, as on a chip.
  */
 export default class FileInputController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -162,7 +166,7 @@ export default class FileInputController extends Controller {
 
     if (!row) return
     // Read while the chip still stands in the list.
-    const place = this.#holdsFocus(row, event) ? this.#chips().indexOf(row.element) : -1
+    const place = this.#holdsFocus(row.element, event) ? this.#chips().indexOf(row.element) : -1
 
     if (row.errors) {
       this.#forget(row)
@@ -224,6 +228,9 @@ export default class FileInputController extends Controller {
    * The clear button's click action: cancels every upload, empties the
    * input and dispatches a real change, which the file-drop controller
    * hears as a cleared selection. The refused files listed go too.
+   * Pressed from the keyboard, the button is hidden with the selection it
+   * cleared, and focus is handed to the control that adds files; a control
+   * that stays on the page keeps it.
    *
    * @param {MouseEvent} event
    */
@@ -232,11 +239,16 @@ export default class FileInputController extends Controller {
     // file picker.
     event.preventDefault()
     event.stopPropagation()
+    const control = event.currentTarget
+    // Read while the button still shows.
+    const held = this.#holdsFocus(control, event)
+
     this.#uploads?.cancelAll()
     this.inputTarget.value = ""
     this.inputTarget.dispatchEvent(new Event("change", { bubbles: true }))
     this.#reflect()
     this.#reject([])
+    if (held && control.closest("[hidden]")) this.#focusIntake()
   }
 
   /**
@@ -255,17 +267,18 @@ export default class FileInputController extends Controller {
   }
 
   /**
-   * Whether a removal takes the keyboard's focus with it: the press came
-   * from no pointer (Enter or Space on a button is a click that counts no
-   * press) and focus is inside the chip. A pointer's press is left out
-   * even where the browser focuses the button it lands on.
+   * Whether a press takes the keyboard's focus with what it removes: the
+   * press came from no pointer (Enter or Space on a button is a click
+   * that counts no press) and focus is inside what is about to go, a chip
+   * or the clear button. A pointer's press is left out even where the
+   * browser focuses the button it lands on.
    *
-   * @param {{ element: Element }} row
+   * @param {Element} element - what the press removes or hides
    * @param {Event} event - the press
    * @returns {boolean}
    */
-  #holdsFocus(row, event) {
-    return event.detail === 0 && row.element.contains(document.activeElement)
+  #holdsFocus(element, event) {
+    return event.detail === 0 && element.contains(document.activeElement)
   }
 
   /**
