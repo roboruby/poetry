@@ -23,6 +23,7 @@ import {
 } from "@poetry/controllers/helpers/scroller_geometry"
 import { useBeforeCache } from "@poetry/controllers/behaviors/before_cache"
 import { teardown } from "@poetry/controllers/helpers/scope"
+import { prefersReducedMotion } from "@poetry/controllers/helpers/motion"
 
 // How long (ms) data-autoscrolling stays set during a programmatic scroll
 // before clearing. While set, the follow-bottom RELEASE is suppressed so the
@@ -961,19 +962,12 @@ export default class extends Controller {
     spacer.style.marginTop = nextHeight > 0 ? `${-this.spacerGap}px` : ""
   }
 
-  // Instant scroll under prefers-reduced-motion (follow moves are already
-  // behavior: auto in source - this only downgrades requested smooth jumps).
+  // A smooth jump lands at once where motion is reduced: the system's
+  // preference, or data-motion on <html> (helpers/motion.js). Follow moves
+  // are already behavior: auto in source - this only downgrades requested
+  // smooth jumps.
   #resolveBehavior(behavior) {
-    if (behavior !== "smooth") return behavior
-
-    if (
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return "auto"
-    }
-
-    return behavior
+    return behavior === "smooth" && prefersReducedMotion() ? "auto" : behavior
   }
 
   #scrollToPosition(scrollTop, { behavior = "auto", autoscrolling = false } = {}) {

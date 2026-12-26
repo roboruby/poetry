@@ -29,6 +29,7 @@
 
 ### Changed
 
+- The `message-scroller` controller's smooth jumps follow `data-motion` on `<html>`. A jump asked to be smooth (the `jump` action, or `behavior: "smooth"` given to `scrollToEnd`, `scrollToStart` or `scrollToMessage`) already landed at once under the system's preference; it read the media query alone. It now asks `prefersReducedMotion()`: at once in an app that says `data-motion="reduce"` with motion on, and smooth under the system's preference where the app says `data-motion="full"`.
 - The date-picker controller has a `triggerKeydown` action for the button that opens the panel: Alt with ArrowDown opens the calendar, and every other key is left alone.
 - The usage skill's deciding tree lists the Select's `multiple:` among the choices that write a form value: several from a short list, shown as labels in the trigger. It named the Combobox as the one control that picks several; the Combobox's `multiple:` is the one a person types into to filter.
 - The usage skill's "Chips, toggles, badges" routing names the Tag Group's selection: a choice among chips that exist, which can post, is TagGroup `selection_mode:`; a row of pressed buttons that holds interface state and posts nothing is ToggleGroup; picking from a list that is not all on screen is Combobox `multiple:`.

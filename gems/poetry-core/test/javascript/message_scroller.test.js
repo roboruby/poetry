@@ -819,6 +819,75 @@ describe("poetry--core--message-scroller", () => {
 
       expect(metrics.lastScrollTo).toEqual({ top: 400, behavior: "auto" })
     })
+
+    it('jump follows data-motion on <html>: instant at "reduce" with motion on, smooth at "full" under the preference', async () => {
+      const { viewport, button, rowElements, metrics } = await mount({
+        values: { "auto-scroll": false, "default-scroll-position": "start" },
+        rows: [{ id: "m1", top: 0, height: 100 }]
+      })
+      setRect(rowElements[0], { top: 0, height: 500 })
+      metrics.scrollHeight = 600
+      viewport.dispatchEvent(new Event("scroll"))
+      const jumped = (reduced, form) => {
+        vi.stubGlobal("matchMedia", (query) => ({ matches: reduced && query.includes("reduce") }))
+        if (form) document.documentElement.setAttribute("data-motion", form)
+        else document.documentElement.removeAttribute("data-motion")
+        // Away from the end again, where the button is there to press.
+        metrics.scrollTop = 0
+        viewport.dispatchEvent(new Event("scroll"))
+        metrics.lastScrollTo = undefined
+        button.click()
+        return metrics.lastScrollTo
+      }
+
+      try {
+        expect(jumped(false, "reduce"), "the app stills it").toEqual({ top: 400, behavior: "auto" })
+        expect(jumped(true, "full"), "the app keeps it").toEqual({ top: 400, behavior: "smooth" })
+        expect(jumped(true, null), "nothing said: the system's word").toEqual({ top: 400, behavior: "auto" })
+        expect(jumped(false, null)).toEqual({ top: 400, behavior: "smooth" })
+      } finally {
+        document.documentElement.removeAttribute("data-motion")
+      }
+    })
+
+    it("a jump that asks for no motion is as it was asked, whatever the page says", async () => {
+      const { viewport, button, rowElements, metrics } = await mount({
+        values: { "auto-scroll": false, "default-scroll-position": "start" },
+        rows: [{ id: "m1", top: 0, height: 100 }]
+      })
+      setRect(rowElements[0], { top: 0, height: 500 })
+      metrics.scrollHeight = 600
+      viewport.dispatchEvent(new Event("scroll"))
+      button.dataset.behavior = "auto"
+      document.documentElement.setAttribute("data-motion", "full")
+
+      try {
+        button.click()
+
+        expect(metrics.lastScrollTo).toEqual({ top: 400, behavior: "auto" })
+      } finally {
+        document.documentElement.removeAttribute("data-motion")
+      }
+    })
+
+    it("passes on a behaviour that is not smooth as it was given, where motion is reduced too", async () => {
+      const { root, viewport, rowElements, metrics } = await mount({
+        values: { "auto-scroll": false, "default-scroll-position": "start" },
+        rows: [{ id: "m1", top: 0, height: 100 }]
+      })
+      setRect(rowElements[0], { top: 0, height: 500 })
+      metrics.scrollHeight = 600
+      viewport.dispatchEvent(new Event("scroll"))
+      document.documentElement.setAttribute("data-motion", "reduce")
+
+      try {
+        application.getControllerForElementAndIdentifier(root, ID).scrollToEnd({ behavior: "instant" })
+
+        expect(metrics.lastScrollTo).toEqual({ top: 400, behavior: "instant" })
+      } finally {
+        document.documentElement.removeAttribute("data-motion")
+      }
+    })
   })
 
   describe("visibility tracking (opt-in)", () => {

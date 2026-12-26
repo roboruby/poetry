@@ -141,6 +141,9 @@ class PoetryTesterProofs
     motion_carousel_asks_for_no_smooth_scroll: "carousel asks the browser for a smooth scroll where motion is " \
                                                "allowed and for none where it is reduced, by the system or by " \
                                                "data-motion on <html>, and goes to its next slide either way",
+    motion_message_scroller_jumps_at_once: "message scroller's jump, asked to be smooth, is smooth where " \
+                                           "motion is allowed and lands at once where it is reduced, by the " \
+                                           "system or by data-motion on <html>",
     registration_guard_passes: "registration guard finds every poetry controller registered",
     registration_guard_names_the_stray: "registration guard names an unregistered poetry controller"
   }.freeze
@@ -1381,6 +1384,26 @@ class PoetryTesterProofs
     end
   end
 
+  # A message scroller's own button jumps at once for everyone. A host
+  # asks for a smooth jump with the action's parameter, and that one
+  # follows the page: smooth where motion is allowed, at once where it is
+  # reduced. The reader wheels away from the end first, as a person
+  # does: the scroller goes on following through a scroll a script makes.
+  def motion_message_scroller_jumps_at_once
+    in_each_motion_state("/previews/poetry/ui/message_scroller/default") do |facts|
+      button = @session.find("[data-slot='message-scroller-button']", visible: :all)
+      wheel("[data-slot='message-scroller-viewport']", -600)
+      came!(facts, "the jump button never came") { button["data-active"] == "true" }
+      @session.execute_script(<<~JS, button)
+        arguments[0].setAttribute("data-poetry--core--message-scroller-behavior-param", "smooth")
+      JS
+      note_asked("scrollTo", "given[0] && given[0].behavior")
+      button.click
+      asked!(facts, "the jump", [facts[:still] ? "auto" : "smooth"])
+      came!(facts, "the jump never reached the end") { button["data-active"] == "false" }
+    end
+  end
+
   # From the press to the line every frame of the page is read, and none
   # shows a list that is no longer busy and does not yet say what became
   # of the move. A morphing refresh puts the server's attributes back,
@@ -2219,6 +2242,17 @@ class PoetryTesterProofs
   # Holds a state to something that comes true within two seconds.
   def came!(facts, complaint, &)
     raise "#{facts[:label]}, #{complaint}" unless wait_for(&)
+  end
+
+  # Turns the wheel over an element, as a hand does: a negative distance scrolls up.
+  def wheel(selector, distance)
+    x, y = @session.evaluate_script(<<~JS, selector)
+      (() => { const box = document.querySelector(arguments[0]).getBoundingClientRect()
+               return [box.x + box.width / 2, box.y + box.height / 2] })()
+    JS
+    page = @session.driver.browser.page
+    page.mouse.move(x: x, y: y)
+    page.command("Input.dispatchMouseEvent", type: "mouseWheel", x: x, y: y, deltaX: 0, deltaY: distance)
   end
 
   # Reads, on every frame from here on, whether a root wears its busy
