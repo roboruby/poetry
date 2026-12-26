@@ -909,6 +909,34 @@ describe("poetry--core--drawer overscroll", () => {
     expect(movement()).toBe("100px")
   })
 
+  it('follows data-motion on <html>: stays put at "reduce" with motion on, and gives at "full" under the preference', async () => {
+    // A press on the handle pulled 100px up against the open edge: what
+    // the drawer's movement reads, then the drawer closed again.
+    const pulled = async (reduced, form) => {
+      window.matchMedia = (query) => ({ matches: reduced && query === "(prefers-reduced-motion: reduce)" })
+      if (form) document.documentElement.setAttribute("data-motion", form)
+      else document.documentElement.removeAttribute("data-motion")
+      const dialog = await openDrawer({ overscroll: true })
+
+      pull(el("handle"), 300, [[250, 16], [200, 32]])
+      const read = [dialog.hasAttribute("data-swiping"), movement()]
+      pointer("pointerup", dialog, { y: 200, time: 48 })
+      application.stop()
+      document.body.replaceChildren()
+      await nextFrame()
+      return read
+    }
+
+    try {
+      expect(await pulled(false, "reduce"), "the app stills it").toEqual([false, ""])
+      expect(await pulled(true, "full"), "the app keeps it").toEqual([true, "-10px"])
+      expect(await pulled(true, null), "nothing said: the system's word").toEqual([false, ""])
+      expect(await pulled(false, null)).toEqual([true, "-10px"])
+    } finally {
+      document.documentElement.removeAttribute("data-motion")
+    }
+  })
+
   it("keeps every other way to close: Escape, the backdrop and a wired button", async () => {
     const close = '<button id="close" type="button" data-action="click->poetry--core--drawer#close">Close</button>'
     const reopen = async () => {

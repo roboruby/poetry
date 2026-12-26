@@ -121,6 +121,16 @@
         moves: a drag, a swipe, a slider.
       </p>
       <p>
+        What a script moves is stilled with the rest: a carousel's
+        Previous and Next bring the slide at once, a message scroller's
+        smooth jump lands at once, the rows of a reorderable list change
+        places without sliding as one is dragged past them, and a drawer
+        does not give when it is pulled against its open edge. Each asks
+        at the moment it would move, and follows
+        <code>data-motion</code> on <code>&lt;html&gt;</code> as the
+        styles do.
+      </p>
+      <p>
         One rule does this, in <code>poetry/aliases.css</code>, the
         stylesheet <code>poetry:install</code> writes into your app. It
         reaches every element Poetry names with <code>data-slot</code> and

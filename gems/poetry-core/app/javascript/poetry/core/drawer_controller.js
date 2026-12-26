@@ -1,6 +1,7 @@
 import DialogController from "@poetry/controllers/dialog_controller"
 import { announce } from "@poetry/controllers/helpers/announce"
 import { isImeKeydown } from "@poetry/controllers/helpers/escape"
+import { prefersReducedMotion } from "@poetry/controllers/helpers/motion"
 import { enterPresence, exitPresence } from "@poetry/controllers/helpers/presence"
 
 const SWIPE_SLOP = 4 // px before a drag counts (clicks stay clicks)
@@ -15,10 +16,10 @@ const PRESS_CLICK_MS = 500 // a click this soon after a press on the handle is t
 const INTERACTIVE = "button, a[href], input, select, textarea, [contenteditable], [role=button]"
 const HANDLE = '[data-slot="drawer-swipe-handle"]'
 
-// A person who asked the system for less motion: the drawer does not give
-// against its open edge for them.
-const still = () => typeof window.matchMedia === "function" &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches
+// Where motion is reduced the drawer does not give against its open
+// edge: for a person who asked the system for less motion, and where
+// the app says so with data-motion on <html> (helpers/motion.js).
+const still = () => prefersReducedMotion()
 
 /**
  * The Drawer: the dialog machinery + the swipe-to-dismiss gesture.

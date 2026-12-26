@@ -7153,7 +7153,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 103
+          "line": 104
         },
         {
           "name": "escapeClose",
@@ -7173,7 +7173,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 133
+          "line": 134
         },
         {
           "name": "close",
@@ -7193,7 +7193,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 149
+          "line": 150
         },
         {
           "name": "backdropClose",
@@ -7213,7 +7213,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 172
+          "line": 173
         },
         {
           "name": "swipeStart",
@@ -7233,7 +7233,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 196
+          "line": 197
         },
         {
           "name": "swipeMove",
@@ -7253,7 +7253,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 231
+          "line": 232
         },
         {
           "name": "swipeEnd",
@@ -7278,7 +7278,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 286
+          "line": 287
         },
         {
           "name": "swipeCancel",
@@ -7298,7 +7298,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 327
+          "line": 328
         },
         {
           "name": "stepSnap",
@@ -7318,7 +7318,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 360
+          "line": 361
         },
         {
           "name": "snapKeydown",
@@ -7338,7 +7338,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 374
+          "line": 375
         },
         {
           "name": "revealFocused",
@@ -7358,7 +7358,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/drawer_controller.js",
-          "line": 395
+          "line": 396
         }
       ],
       "constants": []

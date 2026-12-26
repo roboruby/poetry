@@ -147,6 +147,8 @@ class PoetryTesterProofs
     motion_list_slides_no_row_that_makes_way: "reorderable list slides the rows that make way for a held row " \
                                               "where motion is allowed and moves them at once where it is " \
                                               "reduced, by the system or by data-motion on <html>",
+    motion_drawer_does_not_give: "drawer pulled up against its open edge gives where motion is allowed and stays " \
+                                 "where it is where motion is reduced, by the system or by data-motion on <html>",
     registration_guard_passes: "registration guard finds every poetry controller registered",
     registration_guard_names_the_stray: "registration guard names an unregistered poetry controller"
   }.freeze
@@ -1432,6 +1434,28 @@ class PoetryTesterProofs
     end
   end
 
+  # A drawer that gives, its handle pulled 100px up against its open edge:
+  # it follows by the square root of that, 10px, where motion is allowed,
+  # and stands where it stood where motion is reduced. It decides as the
+  # press lands, so the page says its word before that.
+  def motion_drawer_does_not_give
+    in_each_motion_state("/previews/poetry/ui/drawer/overscroll") do |facts|
+      @session.find('[data-action*="drawer#open"]').click
+      came!(facts, "the drawer never came to rest") { drawer_at_rest? }
+      rest = drawer_top
+      pointer = @session.driver.browser.page.mouse
+      x, y = middle_of("[data-slot='drawer-swipe-handle']")
+      pointer.move(x: x, y: y)
+      pointer.down
+      pointer.move(x: x, y: y - 100, steps: 10)
+      gave = rest - drawer_top
+      pointer.up
+      wanted = facts[:still] ? 0 : 10
+      raise "#{facts[:label]}, the drawer stood #{gave.round(1)}px above its rest, not #{wanted}px" unless
+        (gave - wanted).abs < 0.6
+    end
+  end
+
   # From the press to the line every frame of the page is read, and none
   # shows a list that is no longer busy and does not yet say what became
   # of the move. A morphing refresh puts the server's attributes back,
@@ -2288,6 +2312,23 @@ class PoetryTesterProofs
     @session.evaluate_script(<<~JS, selector)
       (() => { const box = document.querySelector(arguments[0]).getBoundingClientRect()
                return [box.x + box.width / 2, box.y + box.height / 2] })()
+    JS
+  end
+
+  # Whether the page's drawer is open, has shed its starting style and
+  # is no longer on its way in.
+  def drawer_at_rest?
+    @session.evaluate_script(<<~JS)
+      (() => { const drawer = document.querySelector("dialog[data-slot='drawer-content']")
+               return drawer.open && drawer.hasAttribute("data-open") && !drawer.hasAttribute("data-starting-style") &&
+                      drawer.getAnimations().length === 0 })()
+    JS
+  end
+
+  # Where the top of the page's drawer stands on screen.
+  def drawer_top
+    @session.evaluate_script(<<~JS)
+      document.querySelector("dialog[data-slot='drawer-content']").getBoundingClientRect().top
     JS
   end
 
