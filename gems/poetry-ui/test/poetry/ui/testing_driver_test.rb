@@ -330,6 +330,88 @@ module Poetry
         assert_equal %w[1], tree.selected
       end
 
+      # --- a select's option, by keyboard and by pointer ---
+
+      # The stand-in select, open: a tester's root, its trigger, its native
+      # select and its list in one. An arrow moves focus one option down or
+      # up, and Enter does to the option with focus what a press on an
+      # option does: it chooses it, or in a select of several toggles it.
+      class Listbox < Group
+        def initialize(*values, several: false, **)
+          @several = several
+          super(*values, single: !several, **)
+          self.focused = items.first
+        end
+
+        def [](name) = ("list" if name == "aria-controls")
+
+        def multiple? = @several
+
+        # Every part but an option is the stand-in itself. An option is
+        # found by its whole text, and the one with focus by :focus.
+        def find(selector, text: nil, **)
+          return self unless selector.include?("select-item")
+
+          found = selector.end_with?(":focus") ? focused : items.find { |item| item.text == text }
+          found || raise(Capybara::ElementNotFound, "no #{selector} #{text}")
+        end
+
+        def key(key)
+          return press(focused) if key == :enter
+
+          self.focused = items[items.index(focused) + { down: 1, up: -1 }.fetch(key)]
+        end
+      end
+
+      # A session over the open stand-in select: the list is open and every
+      # wait holds, since each move lands at once, and the list is found by its id.
+      class ListSession < Session
+        # rubocop:disable-next Naming/PredicatePrefix -- the name a tester asks a session under
+        def has_selector?(*, **) = true
+
+        def assert_selector(*, **) = nil
+
+        def find(*, **) = @group
+      end
+
+      # The select's tester on a session whose driver holds both a mouse and a keyboard.
+      def picking(list)
+        @group = list
+        mouse = Mouse.new(list)
+        keyboard = Keyboard.new(list)
+        [poetry_select(list, session: ListSession.new(list, Driver.new(Armed.new(mouse, keyboard)))), mouse, keyboard]
+      end
+
+      test "a select's pick by keyboard walks the highlight to the option and types Enter, and presses nothing" do
+        select, mouse, keyboard = picking(Listbox.new("a", "b", "c", checked: "a", several: true))
+
+        assert_same select, select.select_option("C", via: :keyboard)
+        assert_equal [%i[down down enter], [true, nil, true]], [keyboard.typed, group.items.map(&:checked)]
+        assert_same select, select.deselect_option("A", via: :keyboard)
+        assert_equal [%i[down down enter up up enter], [false, nil, true]], [keyboard.typed, group.items.map(&:checked)]
+
+        one, one_mouse, one_keyboard = picking(Listbox.new("a", "b", "c", checked: "a"))
+
+        assert_same one, one.select_option("B", via: :keyboard)
+        assert_equal [%i[down enter], [false, true, false]], [one_keyboard.typed, group.items.map(&:checked)]
+        assert_empty mouse.clicks + one_mouse.clicks
+      end
+
+      test "a select's pick by pointer presses the option where it is, and types no key" do
+        select, mouse, keyboard = picking(Listbox.new("a", "b", "c", checked: "a", several: true))
+
+        assert_same select, select.select_option("C")
+        assert_same select, select.deselect_option("A")
+        assert_equal [{ x: 25.0, y: 3.5 }, { x: 5.0, y: 3.5 }], mouse.clicks
+        assert_equal [false, nil, true], group.items.map(&:checked)
+
+        one, one_mouse, one_keyboard = picking(Listbox.new("a", "b", "c", checked: "a"))
+
+        assert_same one, one.select_option("B")
+        assert_equal [[{ x: 15.0, y: 3.5 }], [false, true, false]], [one_mouse.clicks, group.items.map(&:checked)]
+        assert_empty keyboard.typed + one_keyboard.typed
+      end
+
       # --- tabs, by keyboard ---
 
       def tabs(list, keyboard) = poetry_tabs(list, session: Session.new(list, Driver.new(Armed.new(nil, keyboard))))
