@@ -31123,7 +31123,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 244
+          "line": 245
         },
         {
           "name": "param",
@@ -31140,7 +31140,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 273
+          "line": 274
         },
         {
           "name": "parent_param",
@@ -31157,7 +31157,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 276
+          "line": 277
         },
         {
           "name": "reorderable",
@@ -31174,7 +31174,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 267
+          "line": 268
         },
         {
           "name": "root_attributes",
@@ -31186,7 +31186,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 552
+          "line": 553
         },
         {
           "name": "selected",
@@ -31203,7 +31203,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 255
+          "line": 256
         },
         {
           "name": "selection_mode",
@@ -31220,7 +31220,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 245
+          "line": 246
         },
         {
           "name": "selection_name",
@@ -31237,7 +31237,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 250
+          "line": 251
         },
         {
           "name": "toggle_position",
@@ -31254,7 +31254,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 260
+          "line": 261
         },
         {
           "name": "with_group",
@@ -31271,7 +31271,7 @@
             }
           ],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 439
+          "line": 440
         },
         {
           "name": "with_item",
@@ -31288,7 +31288,7 @@
             }
           ],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 422
+          "line": 423
         }
       ],
       "constants": [
@@ -31347,7 +31347,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 819
+          "line": 820
         }
       ],
       "constants": []

@@ -1836,7 +1836,7 @@
     }
   },
   "poetry--core--reorderable-list": {
-    "doc": "The reorderable list: rows a person moves with four buttons that work without JavaScript (each a PATCH naming the move), and that this controller also lets them drag by a grip. A move names records, never an index: \"first\", \"last\", or JSON {\"before\": key} / {\"after\": key}, the values the positioning gem reads.\n\nOne move at a time: from the submit until the server's order is back the list is aria-busy, a drag does not start and a second submit is refused. The server has the last word, read from its answer: a Turbo Stream is the answer, a redirect is followed by Turbo, a 204 makes the list ask for a refresh (a morph under turbo-refresh-method=morph), and a failure puts a dragged row back at once, says so on the status line and asks for a refresh, unless its answer holds a stream, which is then the answer. Once the server's order is on the page the move is announced from the rows the server rendered.\n\nThe dragged row is never moved in the document while it is held - its neighbours move around it - so the grip keeps the pointer it captured.",
+    "doc": "The reorderable list: rows a person moves with four buttons that work without JavaScript (each a PATCH naming the move), and that this controller also lets them drag by a grip. A move names records, never an index: \"first\", \"last\", or JSON {\"before\": key} / {\"after\": key}, the values the positioning gem reads.\n\nOne move at a time: from the submit until the server's order is back the list is aria-busy, a drag does not start and a second submit is refused. The server has the last word, read from its answer: a Turbo Stream is the answer, a redirect is followed by Turbo, and an answer with nothing to draw (a 204, or any status with no stream in it) makes the list ask for a refresh (a morph under turbo-refresh-method=morph). A failure also puts a dragged row back at once and says so on the status line. Once the server's order is on the page the move is announced from the rows the server rendered.\n\nThe dragged row is never moved in the document while it is held - its neighbours move around it - so the grip keeps the pointer it captured.",
     "targets": [
       "list",
       "status"
@@ -1868,7 +1868,7 @@
       "drop": "The grip's pointerup action: an unchanged order sends nothing; otherwise the row's form sends where it now is, after the row above it or, at the top of what is shown, before the row below it.",
       "grab": "The grip's pointerdown action: takes the row up, unless a move is still waiting for its answer.",
       "submit": "The root's submit action, for every row's form: refuses a move while another waits for its answer, and otherwise records the move and marks the list busy. Turbo's own busy mark lands a moment later, so the list sets its own at the moment of sending.",
-      "submitEnd": "The root's turbo:submit-end action: reads the server's answer. A failure puts a dragged row back, and asks for a refresh unless its answer holds a stream; a stream is the answer; a redirect is a visit Turbo makes; anything else asks for a refresh, so the order on the page is the server's."
+      "submitEnd": "The root's turbo:submit-end action: reads the server's answer. A failure puts a dragged row back; a stream is the answer, to a move made and to one refused; a redirect is a visit Turbo makes; anything else (a 204, a 200 or a 422 with nothing in it) asks for a refresh, so the order on the page is the server's."
     }
   },
   "poetry--core--reply-announcer": {
@@ -2694,7 +2694,7 @@
       "selectStart": "A row box's pointerdown action: the press never takes focus off the tree (the row takes it, as it does for a press anywhere else on it), and whether Shift was held is remembered for the change the click makes, which carries no modifiers.",
       "selected": "The root's poetry:checkbox:change action, answered only for a row's own box. A change made with Shift held, in multiple mode, selects the run from the anchor to this row (this row alone when no anchor is showing); any other change makes this row the anchor, and in single mode a row that became selected deselects the others.",
       "submit": "The root's submit action in a reorderable tree, for every row's form: refuses a move while another waits for its answer, and otherwise records the move and marks the tree busy.",
-      "submitEnd": "The root's turbo:submit-end action in a reorderable tree: reads the server's answer. A failure is said on the status row, and asks for a refresh unless its answer holds a stream; a stream is the answer; a redirect is a visit Turbo makes; anything else asks for a refresh, so the order on the page is the server's.",
+      "submitEnd": "The root's turbo:submit-end action in a reorderable tree: reads the server's answer. A failure is said on the status row; a stream is the answer, to a move made and to one refused; a redirect is a visit Turbo makes; anything else (a 204, a 200 or a 422 with nothing in it) asks for a refresh, so the order on the page is the server's.",
       "toggle": "The chevron's click action (the chevron rides tabindex -1; its pointerdown is preventDefault'd via pressStart so focus never leaves the row): toggles, then refocuses the row."
     }
   }

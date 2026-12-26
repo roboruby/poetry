@@ -9,7 +9,10 @@
 # not have, a sibling that is not one, and a row sent under itself. A
 # refusal carries nothing, as a bare status does; after
 # /tgate/reset?refusal=stream it carries a Turbo Stream that writes why
-# in the page's notice, until the next reset.
+# in the page's notice, until the next reset. A move the gate makes is
+# answered 204; after /tgate/reset?accepted=empty it is answered 200,
+# typed as a Turbo Stream with nothing in it, which is what a bare
+# `head :ok` sends where Turbo's own format is known.
 # /tgate/reset puts the first tree back and redirects to /tgate: a
 # refresh visits the page's own address, so a reset in the page's query
 # would undo every move.
@@ -25,6 +28,7 @@ class TreeGateController < ApplicationController
   LOCK = Mutex.new
   @tree = FIRST.transform_values(&:dup)
   @refusal = nil
+  @accepted = nil
 
   class << self
     # The tree the server keeps: each parent's rows in order.
@@ -33,11 +37,17 @@ class TreeGateController < ApplicationController
     # What a refusal carries: "stream" for a Turbo Stream, else nothing.
     def refusal = LOCK.synchronize { @refusal }
 
-    # Puts the first tree back, and takes what a refusal carries from now on.
-    def reset!(refusal = nil)
+    # What a move the gate makes is answered with: "empty" for a 200
+    # with nothing in it, else a 204.
+    def accepted = LOCK.synchronize { @accepted }
+
+    # Puts the first tree back, and takes what a refusal carries and what
+    # a move made is answered with from now on.
+    def reset!(refusal = nil, accepted = nil)
       LOCK.synchronize do
         @tree = FIRST.transform_values(&:dup)
         @refusal = refusal
+        @accepted = accepted
       end
     end
 
@@ -88,7 +98,7 @@ class TreeGateController < ApplicationController
   end
 
   def reset
-    self.class.reset!(params[:refusal])
+    self.class.reset!(params[:refusal], params[:accepted])
     redirect_to "/tgate"
   end
 
@@ -96,13 +106,22 @@ class TreeGateController < ApplicationController
     return refuse unless self.class.move(params[:id], params[:position], params[:parent_id])
 
     if request.headers["Accept"].to_s.include?("turbo-stream")
-      head :no_content
+      accept
     else
       redirect_to "/tgate", status: :see_other
     end
   end
 
   private
+
+  # A move made: 204, or a 200 typed as a Turbo Stream with nothing in
+  # it when the gate was reset to answer so. The tree asks for the page
+  # after either.
+  def accept
+    return head(:no_content) unless self.class.accepted == "empty"
+
+    head :ok, content_type: "text/vnd.turbo-stream.html"
+  end
 
   # A refusal: 422 with nothing, or with a stream that writes why in the
   # page's notice when the gate was reset to carry one.

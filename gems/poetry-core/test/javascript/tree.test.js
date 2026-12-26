@@ -2426,9 +2426,30 @@ describe("poetry--core--tree moving rows", () => {
 
     el("down-alpha").click()
     submitEnd("form-alpha", { success: true, fetchResponse: { redirected: true, contentType: "text/html" } })
-    submitEnd("form-alpha", { success: true, fetchResponse: { redirected: false, contentType: "text/vnd.turbo-stream.html" } })
+    await nextFrame()
+    expect(refreshes(), "a redirect is Turbo's visit").toBe(0)
+    submitEnd("form-alpha", { success: true, fetchResponse: { redirected: false, contentType: "text/vnd.turbo-stream.html", responseText: Promise.resolve('<turbo-stream action="update" target="rows"><template></template></turbo-stream>') } })
+    await nextFrame()
 
-    expect(refreshes()).toBe(0)
+    expect(refreshes(), "a stream is the answer").toBe(0)
+  })
+
+  it("asks for a refresh after a move the server took and answered 200 with nothing in it, and says where the row went", async () => {
+    await mount()
+
+    el("down-charlie").click()
+    submitEnd("form-charlie", { success: true, fetchResponse: {
+      redirected: false, contentType: "text/vnd.turbo-stream.html; charset=utf-8", responseText: Promise.resolve("")
+    } })
+    await nextFrame()
+    expect(refreshes(), "as after a 204").toBe(1)
+    expect(el("tree").getAttribute("aria-busy"), "busy until the server's rows are drawn").toBe("true")
+
+    serverMoves("charlie", "after", "kept")
+    document.dispatchEvent(new Event("turbo:morph"))
+    await announced("Charlie moved after Delta.")
+    expect(el("tree").hasAttribute("aria-busy")).toBe(false)
+    expect(el("status").textContent, "nothing is said to have failed").toBe("")
   })
 
   it("puts the rows' showing and the tab stop right again once the server's rows are on the page", async () => {
@@ -2534,7 +2555,7 @@ describe("poetry--core--tree moving rows", () => {
 
     el("row-charlie").focus()
     key("charlie", "ArrowDown", { altKey: true })
-    submitEnd("form-charlie", { success: true, fetchResponse: { redirected: false, contentType: "text/vnd.turbo-stream.html" } })
+    submitEnd("form-charlie", { success: true, fetchResponse: { redirected: false, contentType: "text/vnd.turbo-stream.html", responseText: Promise.resolve('<turbo-stream action="update" target="rows"><template></template></turbo-stream>') } })
 
     const fresh = document.createElement("div")
     fresh.innerHTML = movingTree([

@@ -7,7 +7,10 @@
 # JavaScript, and 422 for the one row the gate will not move ("Pinned"),
 # so a refused move can be proven. A refusal carries nothing, as a bare
 # status does; after /rgate/reset?refusal=stream it carries a Turbo
-# Stream that writes why in the page's notice, until the next reset.
+# Stream that writes why in the page's notice, until the next reset. A
+# move the gate makes is answered 204; after /rgate/reset?accepted=empty
+# it is answered 200, typed as a Turbo Stream with nothing in it, which
+# is what a bare `head :ok` sends where Turbo's own format is known.
 # /rgate/reset puts the first order back and redirects to /rgate: a
 # refresh visits the page's own address, so a reset in the page's query
 # would undo every move.
@@ -19,6 +22,7 @@ class ReorderableListGateController < ApplicationController
   LOCK = Mutex.new
   @order = ROWS.keys
   @refusal = nil
+  @accepted = nil
 
   class << self
     # The order the server keeps.
@@ -27,11 +31,17 @@ class ReorderableListGateController < ApplicationController
     # What a refusal carries: "stream" for a Turbo Stream, else nothing.
     def refusal = LOCK.synchronize { @refusal }
 
-    # Puts the first order back, and takes what a refusal carries from now on.
-    def reset!(refusal = nil)
+    # What a move the gate makes is answered with: "empty" for a 200
+    # with nothing in it, else a 204.
+    def accepted = LOCK.synchronize { @accepted }
+
+    # Puts the first order back, and takes what a refusal carries and what
+    # a move made is answered with from now on.
+    def reset!(refusal = nil, accepted = nil)
       LOCK.synchronize do
         @order = ROWS.keys
         @refusal = refusal
+        @accepted = accepted
       end
     end
 
@@ -69,7 +79,7 @@ class ReorderableListGateController < ApplicationController
   end
 
   def reset
-    self.class.reset!(params[:refusal])
+    self.class.reset!(params[:refusal], params[:accepted])
     redirect_to "/rgate"
   end
 
@@ -77,13 +87,22 @@ class ReorderableListGateController < ApplicationController
     return refuse unless self.class.move(params[:id], params[:position])
 
     if request.headers["Accept"].to_s.include?("turbo-stream")
-      head :no_content
+      accept
     else
       redirect_to "/rgate", status: :see_other
     end
   end
 
   private
+
+  # A move made: 204, or a 200 typed as a Turbo Stream with nothing in
+  # it when the gate was reset to answer so. The list asks for the page
+  # after either.
+  def accept
+    return head(:no_content) unless self.class.accepted == "empty"
+
+    head :ok, content_type: "text/vnd.turbo-stream.html"
+  end
 
   # A refusal: 422 with nothing, or with a stream that writes why in the
   # page's notice when the gate was reset to carry one.

@@ -260,9 +260,13 @@ describe("poetry--core--reorderable-list", () => {
     await announced("Bravo moved to the top.")
 
     el("top-c").click()
-    submitEnd("form-c", { success: true, fetchResponse: { redirected: false, contentType: "text/vnd.turbo-stream.html; charset=utf-8" } })
+    submitEnd("form-c", { success: true, fetchResponse: {
+      redirected: false, contentType: "text/vnd.turbo-stream.html; charset=utf-8",
+      responseText: Promise.resolve('<turbo-stream action="update" target="rows"><template></template></turbo-stream>')
+    } })
     expect(refreshes(), "a stream is the answer").toBe(0)
     await wait(250)
+    expect(refreshes(), "and nothing asks for the page while it waits").toBe(0)
     expect(el("slides").getAttribute("aria-busy"), "still waiting until the stream is drawn").toBe("true")
     await drawStream("update", () => el("list-slides").prepend(el("reorderable-list-item-c")))
     await wait(250)
@@ -305,12 +309,31 @@ describe("poetry--core--reorderable-list", () => {
     await announced("Alpha was not moved.")
   })
 
+  it("asks for a refresh after a move the server took and answered 200 with nothing in it, and says where the row went", async () => {
+    await mount(markup([["a", "Alpha"], ["z", "Zulu"], ["b", "Bravo"]]))
+
+    el("down-a").click()
+    submitEnd("form-a", { success: true, fetchResponse: {
+      redirected: false, contentType: "text/vnd.turbo-stream.html; charset=utf-8", responseText: Promise.resolve("")
+    } })
+    await wait(20)
+    expect(refreshes(), "as after a 204").toBe(1)
+    expect(el("slides").getAttribute("aria-busy"), "busy until the server's order is drawn").toBe("true")
+
+    el("reorderable-list-item-z").after(el("reorderable-list-item-a"))
+    document.dispatchEvent(new Event("turbo:morph"))
+    await wait(250)
+    await announced("Alpha moved after Zulu.")
+    expect(el("slides").hasAttribute("aria-busy")).toBe(false)
+    expect(el("status-slides").textContent, "nothing is said to have failed").toBe("")
+  })
+
   it("settles a move when the server's answer is a new list with the same rows", async () => {
     await mount(markup([["a", "Alpha"], ["z", "Zulu"], ["b", "Bravo"]]))
 
     el("down-a").click()
     expect(sent).toEqual([{ form: "form-a", position: '{"after":"z"}' }])
-    submitEnd("form-a", { success: true, fetchResponse: { redirected: false, contentType: "text/vnd.turbo-stream.html" } })
+    submitEnd("form-a", { success: true, fetchResponse: { redirected: false, contentType: "text/vnd.turbo-stream.html", responseText: Promise.resolve('<turbo-stream action="update" target="rows"><template></template></turbo-stream>') } })
 
     // A stream replaced the list: Alpha after Zulu.
     const fresh = document.createElement("div")
@@ -387,7 +410,7 @@ describe("poetry--core--reorderable-list", () => {
 
     el("down-a").focus()
     el("down-a").click()
-    submitEnd("form-a", { success: true, fetchResponse: { redirected: false, contentType: "text/vnd.turbo-stream.html" } })
+    submitEnd("form-a", { success: true, fetchResponse: { redirected: false, contentType: "text/vnd.turbo-stream.html", responseText: Promise.resolve('<turbo-stream action="update" target="rows"><template></template></turbo-stream>') } })
     const fresh = document.createElement("div")
     fresh.innerHTML = markup([["z", "Zulu"], ["a", "Alpha"], ["b", "Bravo"]])
     el("slides").replaceWith(fresh.firstElementChild)

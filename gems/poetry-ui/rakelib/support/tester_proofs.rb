@@ -89,6 +89,9 @@ class PoetryTesterProofs
     tree_keeps_what_a_refusal_with_a_stream_says: "tree keeps what a refused move says, and what the server's " \
                                                   "stream wrote with it, when a refusal carries a Turbo " \
                                                   "Stream: no refresh follows, as one does after a bare refusal",
+    tree_moves_a_row_the_server_answers_with_nothing: "tree moves a row when the server takes the move and " \
+                                                      "answers 200 with nothing in it: it asks for the page, as " \
+                                                      "after a 204, and says where the row went",
     tree_drags_a_row_to_a_level_in_right_to_left: "tree drags a row to a deeper and to a shallower level where " \
                                                   "text runs right to left, the pointer travelling toward the " \
                                                   "indent for deeper",
@@ -116,6 +119,10 @@ class PoetryTesterProofs
                                                               "and what the server's stream wrote with it, " \
                                                               "when a refusal carries a Turbo Stream: no " \
                                                               "refresh follows, as one does after a bare refusal",
+    reorderable_list_moves_a_row_the_server_answers_with_nothing: "reorderable list moves a row when the server " \
+                                                                  "takes the move and answers 200 with nothing " \
+                                                                  "in it: it asks for the page, as after a 204, " \
+                                                                  "and says where the row went",
     registration_guard_passes: "registration guard finds every poetry controller registered",
     registration_guard_names_the_stray: "registration guard names an unregistered poetry controller"
   }.freeze
@@ -1274,6 +1281,34 @@ class PoetryTesterProofs
     refused_bare(slides.announced) { slides.status }
   end
 
+  # A move the server takes may be answered with nothing to draw: a 200
+  # typed as a Turbo Stream with an empty body, which is what a bare
+  # `head :ok` sends to a Turbo form. The list asks for the page, as it
+  # does after a 204: the move returns at once, the order on the page is
+  # the server's, and the move is said to have been made.
+  def reorderable_list_moves_a_row_the_server_answers_with_nothing
+    visit("/rgate/reset?accepted=empty")
+    slides = Poetry::Ui::Testing::ReorderableList.new("#slides", session: @session)
+    count_visits
+
+    slides.move("Demo", :up)
+    moved_on_an_empty_answer(slides.labels, %w[Intro Demo Pricing Thanks Pinned], slides.announced,
+                             "Demo moved before Pricing.") { slides.status }
+    visit("/rgate/reset")
+  end
+
+  # The same, on a tree.
+  def tree_moves_a_row_the_server_answers_with_nothing
+    visit("/tgate/reset?accepted=empty")
+    files = Poetry::Ui::Testing::Tree.new("#files", session: @session)
+    count_visits
+
+    files.move("notes", :up)
+    moved_on_an_empty_answer(files.rows, %w[Documents Report Budget Contract Notes Photos Beach Pinned],
+                             files.announced, "Notes moved before Photos.") { files.status }
+    visit("/tgate/reset")
+  end
+
   # The same, on a tree.
   def tree_keeps_what_a_refusal_with_a_stream_says
     visit("/tgate/reset?refusal=stream")
@@ -1965,6 +2000,16 @@ class PoetryTesterProofs
     raise "the line did not stay: #{yield.inspect}" unless yield.start_with?("Pinned could not be moved.")
     raise "the stream's own words did not stay: #{gate_notice.inspect}" if gate_notice != "Pinned stays where it is."
     raise "the page was asked for #{visits_seen} time(s) after a refusal that carried a stream" unless visits_seen.zero?
+  end
+
+  # A move answered with nothing to draw, once the move has returned: the
+  # rows are in the server's order, the move was said to have been made,
+  # the status line says nothing, and the page was asked for once.
+  def moved_on_an_empty_answer(rows, order, announced, said)
+    raise "the page shows #{rows.inspect}" unless rows == order
+    raise "said #{announced.inspect}" unless announced.include?(said)
+    raise "status #{yield.inspect}" unless yield.empty?
+    raise "the page was asked for #{visits_seen} time(s) after an answer with nothing in it" unless visits_seen == 1
   end
 
   # A bare refusal, once the move has returned: the move was said to be

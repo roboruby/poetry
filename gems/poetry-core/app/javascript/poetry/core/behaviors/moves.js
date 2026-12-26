@@ -8,13 +8,14 @@
 // One move at a time: from the submit until the server's order is back
 // the root is aria-busy and a second submit is refused. The server has
 // the last word, read from its answer: a Turbo Stream is the answer, a
-// redirect is followed by Turbo, a 204 makes the root ask for a refresh
-// (a morph under turbo-refresh-method=morph), and a failure says so on
-// the status line. A failure asks for a refresh too, unless its answer
-// holds a stream: Turbo draws a stream whatever the status, so it is the
-// answer there as well, and a refresh after it would take away what it
-// drew. Once the server's order is on the page the move is announced
-// from the rows the server rendered.
+// redirect is followed by Turbo, and an answer with nothing to draw
+// makes the root ask for a refresh (a morph under
+// turbo-refresh-method=morph): a 204, and any other status whose body
+// holds no stream. A failure says so on the status line as well. Turbo
+// draws a stream whatever the status, so a stream is the answer to a
+// refusal too, and a refresh after it would take away what it drew.
+// Once the server's order is on the page the move is announced from the
+// rows the server rendered.
 //
 // The controller keeps what only it knows and hands it in: which element
 // is a row, what a row is called, the row a key names, and whether the
@@ -191,10 +192,11 @@ export function useMoves(controller, options) {
   // Whether an answer is typed as a Turbo Stream.
   const streamed = (fetchResponse) => String(fetchResponse?.contentType ?? "").startsWith(STREAM)
 
-  // A refused move asks for a refresh, unless its answer holds a stream
-  // for Turbo to draw. The type alone does not say that it does: a bare
-  // status sent to a Turbo form is typed as a stream and holds none, so
-  // the body is read.
+  // An answer asks for a refresh, unless it holds a stream for Turbo to
+  // draw. The type alone does not say that it does: a bare status sent
+  // to a Turbo form (a 200 or a 422 with no body) is typed as a stream
+  // and holds none, and a root that waited for one to be drawn would
+  // wait for nothing. So the body is read.
   const refreshUnlessStream = async (fetchResponse) => {
     let body = ""
     try {
@@ -267,20 +269,18 @@ export function useMoves(controller, options) {
     const { success, fetchResponse } = event.detail ?? {}
     if (move) move.answered = true
 
-    if (!success) {
-      if (move) {
-        move.failed = true
-        options.refused?.(move)
-      }
-      refreshUnlessStream(fetchResponse)
-    } else if (fetchResponse?.redirected) {
-      // Turbo visits the address; the page it renders settles the move.
-    } else if (streamed(fetchResponse)) {
-      // The stream is the answer: Turbo reads its body and draws it a
-      // frame later, and the root settles once it is drawn.
-    } else {
-      refresh()
+    if (!success && move) {
+      move.failed = true
+      options.refused?.(move)
     }
+    // Turbo visits a redirect's address, and the page it renders settles
+    // the move.
+    if (success && fetchResponse?.redirected) return
+
+    // A stream is the answer: Turbo reads its body and draws it a frame
+    // later, and the root settles once it is drawn. Anything else has
+    // nothing to draw.
+    refreshUnlessStream(fetchResponse)
   }
 
   // A drag's sender (documented on the handle below).
@@ -318,10 +318,10 @@ export function useMoves(controller, options) {
     submit,
     /**
      * The root's turbo:submit-end action: reads the server's answer. A
-     * failure is handed to `refused`, and asks for a refresh unless its
-     * answer holds a stream; a stream is the answer; a redirect is a
-     * visit Turbo makes; anything else asks for a refresh, so the order
-     * on the page is the server's.
+     * failure is handed to `refused`; a stream is the answer, to a move
+     * made and to one refused; a redirect is a visit Turbo makes;
+     * anything else (a 204, a 200 or a 422 with nothing in it) asks for
+     * a refresh, so the order on the page is the server's.
      *
      * @param {CustomEvent} event
      */

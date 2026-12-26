@@ -44,6 +44,7 @@
 
 ### Fixed
 
+- The Reorderable List's and the Tree's pages say that any success with nothing to draw makes the list ask for a refresh: a 204, or a 200 with an empty body such as `head :ok` sends.
 - The Accessibility guide says a tree is among the groups that leave an arrow alone when Ctrl, Alt or Meta is held, which is now what a tree does.
 - The Accessibility guide says how a tree reads right to left: it indents from the right, a closed parent's chevron points left, and ArrowLeft opens a row where ArrowRight closes it or goes to its parent.
 - A component's page no longer builds Poetry's component registry to link to its markdown twin. The head asked whether the page had a twin, and the answer built a fresh registry (every component introspected, about a hundred source files parsed) and wrote the twin, on every request: on poetryui.com about 600 ms of a component page's 900 ms. The twin is now written from the committed registry, read once and again only when the file changes, each component's once; the page asks only whether its slug has a registry key. In the test app a component page allocates 84,000 objects where it took 450,000, and its `.md` address answers in about a millisecond.

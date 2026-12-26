@@ -81,7 +81,7 @@
     start. The answer decides what the page shows next, so the order on it is always the server's.
   </p>
   <ul class="flex max-w-2xl list-disc flex-col gap-1.5 pl-5 text-muted-foreground">
-    <li><code class="text-foreground">204 No Content</code>: the tree asks for a refresh, which morphs the page in place.</li>
+    <li><code class="text-foreground">204 No Content</code>, or any success with nothing to draw: the tree asks for a refresh, which morphs the page in place. A <code class="text-foreground">200</code> with an empty body, which is what <code class="text-foreground">head :ok</code> sends, is read as the 204 is.</li>
     <li>A Turbo Stream: the stream is the answer, such as the tree rendered again in its new order.</li>
     <li>A redirect: Turbo follows it, and the page it lands on shows the order.</li>
     <li><code class="text-foreground">422</code>, or any failure: the row has not moved, and the tree says the move was refused on its status row and to assistive technology. A bare refusal makes the tree ask for a refresh. A refusal may carry a Turbo Stream instead, to say why in an element of your own or to render the tree as it stands: the stream is then the answer and no refresh follows it, so what it wrote and the tree's line both stay. Do not answer a refusal with a page: Turbo draws the page, and the refresh the tree asks for brings the tree back.</li>

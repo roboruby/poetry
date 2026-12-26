@@ -319,13 +319,65 @@ describe("useMoves", () => {
     await announced("Charlie is now first.")
 
     el("top-a").click()
-    submitEnd("form-a", { success: true, fetchResponse: { redirected: false, contentType: "text/vnd.turbo-stream.html; charset=utf-8" } })
+    submitEnd("form-a", { success: true, fetchResponse: {
+      redirected: false, contentType: "text/vnd.turbo-stream.html; charset=utf-8",
+      responseText: Promise.resolve('<turbo-stream action="update" target="rows"><template></template></turbo-stream>')
+    } })
     expect(refreshes(), "a stream is the answer").toBe(1)
     await wait(60)
     expect(el("grid").getAttribute("aria-busy"), "waiting until the stream is drawn").toBe("true")
     await drawStream("update", () => el("body-grid").prepend(el("row-a")))
     await announced("Alpha is now first.")
     expect(el("grid").hasAttribute("aria-busy")).toBe(false)
+    expect(refreshes(), "and nothing asked for the page while it waited").toBe(1)
+  })
+
+  it("asks for a refresh after a failure that answers a move the root no longer holds, and marks nothing", async () => {
+    await mount()
+
+    submitEnd("form-b", { success: false, fetchResponse: { redirected: false, contentType: "" } })
+    expect(refreshes(), "the page is asked for all the same").toBe(1)
+    expect(seen.refused, "no move to hand to the controller").toEqual([])
+    document.dispatchEvent(new Event("turbo:render"))
+    await wait(60)
+    expect(el("status-grid").textContent).toBe("")
+  })
+
+  it("asks for a refresh after a failure a redirect led to: only a success is left to Turbo's visit", async () => {
+    await mount()
+
+    el("top-b").click()
+    submitEnd("form-b", { success: false, fetchResponse: { redirected: true, contentType: "text/html" } })
+    expect(refreshes()).toBe(1)
+    document.dispatchEvent(new Event("turbo:render"))
+    await announced("Bravo was refused.")
+  })
+
+  it("asks for a refresh after a move the server took and answered with nothing to draw, typed as a stream or not", async () => {
+    await mount()
+    const taken = (fetchResponse) => ({ success: true, fetchResponse: { redirected: false, ...fetchResponse } })
+    const answers = [
+      ["a bare 200 sent to a Turbo form", () => ({ contentType: "text/vnd.turbo-stream.html; charset=utf-8", responseText: Promise.resolve("") })],
+      ["a stream's type over words", () => ({ contentType: "text/vnd.turbo-stream.html", responseText: Promise.resolve("ok") })],
+      ["a stream's type over a body that cannot be read", () => ({ contentType: "text/vnd.turbo-stream.html", responseText: Promise.reject(new Error("gone")) })],
+      ["a page", () => ({ contentType: "text/html; charset=utf-8", responseText: Promise.resolve("<p>Saved</p>") })]
+    ]
+    const rows = ["b", "c", "a", "b"]
+
+    for (const [index, [name, answer]] of answers.entries()) {
+      const before = refreshes()
+      el(`top-${rows[index]}`).click()
+      submitEnd(`form-${rows[index]}`, taken(answer()))
+      await wait(20)
+      expect(refreshes() - before, name).toBe(1)
+      expect(el("grid").getAttribute("aria-busy"), `${name}: busy until the page is drawn`).toBe("true")
+
+      el("body-grid").prepend(el(`row-${rows[index]}`))
+      document.dispatchEvent(new Event("turbo:morph"))
+      await vi.waitFor(() => expect(el("grid").hasAttribute("aria-busy"), name).toBe(false), { timeout: 2000 })
+      await announced(`${names(el(`row-${rows[index]}`))} is now first.`)
+      expect(el("status-grid").textContent, `${name}: nothing is said to have failed`).toBe("")
+    }
   })
 
   it("does not settle on a refresh stream's render, which only starts a visit", async () => {
@@ -378,7 +430,7 @@ describe("useMoves", () => {
     await mount()
 
     el("top-c").click()
-    submitEnd("form-c", { success: true, fetchResponse: { redirected: false, contentType: "text/vnd.turbo-stream.html" } })
+    submitEnd("form-c", { success: true, fetchResponse: { redirected: false, contentType: "text/vnd.turbo-stream.html", responseText: Promise.resolve('<turbo-stream action="update" target="rows"><template></template></turbo-stream>') } })
     const fresh = document.createElement("div")
     fresh.innerHTML = table([["c", "Charlie"], ["a", "Alpha"], ["b", "Bravo"]])
     el("grid").replaceWith(fresh.firstElementChild)
@@ -391,7 +443,7 @@ describe("useMoves", () => {
 
     el("top-c").focus()
     el("top-c").click()
-    submitEnd("form-c", { success: true, fetchResponse: { redirected: false, contentType: "text/vnd.turbo-stream.html" } })
+    submitEnd("form-c", { success: true, fetchResponse: { redirected: false, contentType: "text/vnd.turbo-stream.html", responseText: Promise.resolve('<turbo-stream action="update" target="rows"><template></template></turbo-stream>') } })
     const fresh = document.createElement("div")
     fresh.innerHTML = table([["c", "Charlie"], ["a", "Alpha"], ["b", "Bravo"]])
     el("grid").replaceWith(fresh.firstElementChild)

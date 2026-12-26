@@ -405,10 +405,11 @@ export default class TreeController extends Controller {
 
   /**
    * The root's turbo:submit-end action in a reorderable tree: reads the
-   * server's answer. A failure is said on the status row, and asks for
-   * a refresh unless its answer holds a stream; a stream is the answer;
-   * a redirect is a visit Turbo makes; anything else asks for a refresh,
-   * so the order on the page is the server's.
+   * server's answer. A failure is said on the status row; a stream is
+   * the answer, to a move made and to one refused; a redirect is a
+   * visit Turbo makes; anything else (a 204, a 200 or a 422 with
+   * nothing in it) asks for a refresh, so the order on the page is the
+   * server's.
    *
    * @param {CustomEvent} event
    */

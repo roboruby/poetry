@@ -27,11 +27,11 @@ const still = () => typeof window.matchMedia === "function" &&
  * One move at a time: from the submit until the server's order is back
  * the list is aria-busy, a drag does not start and a second submit is
  * refused. The server has the last word, read from its answer: a Turbo
- * Stream is the answer, a redirect is followed by Turbo, a 204 makes the
- * list ask for a refresh (a morph under turbo-refresh-method=morph), and
- * a failure puts a dragged row back at once, says so on the status line
- * and asks for a refresh, unless its answer holds a stream, which is then
- * the answer. Once the server's order is on the page the move is
+ * Stream is the answer, a redirect is followed by Turbo, and an answer
+ * with nothing to draw (a 204, or any status with no stream in it) makes
+ * the list ask for a refresh (a morph under turbo-refresh-method=morph).
+ * A failure also puts a dragged row back at once and says so on the
+ * status line. Once the server's order is on the page the move is
  * announced from the rows the server rendered.
  *
  * The dragged row is never moved in the document while it is held - its
@@ -171,10 +171,10 @@ export default class ReorderableListController extends Controller {
 
   /**
    * The root's turbo:submit-end action: reads the server's answer. A
-   * failure puts a dragged row back, and asks for a refresh unless its
-   * answer holds a stream; a stream is the answer; a redirect is a visit
-   * Turbo makes; anything else asks for a refresh, so the order on the
-   * page is the server's.
+   * failure puts a dragged row back; a stream is the answer, to a move
+   * made and to one refused; a redirect is a visit Turbo makes; anything
+   * else (a 204, a 200 or a 422 with nothing in it) asks for a refresh,
+   * so the order on the page is the server's.
    *
    * @param {CustomEvent} event
    */

@@ -162,15 +162,16 @@ module Poetry
           "parent_id) is the new parent's id, empty at the top level. The controller looks the " \
           "parent up among the records the person may change and calls @node.update!(parent: parent, " \
           "position: params.expect(:position)) on a model positioned within its parent.",
-          "Answer a move sent by Turbo with 204 (the tree asks for a refresh) or a Turbo Stream, a " \
-          "refused one with 422, and a form sent with no JavaScript with a 303 redirect back; put " \
-          "turbo_refreshes_with method: :morph, scroll: :preserve in the layout, so the refresh keeps " \
-          "the folders a person opened. Refuse a row moved under itself or under a row of its own, " \
-          "with a validation on the model: the tree offers no such move, and a request can still ask.",
-          "A refused move's 422 is bare (the tree asks for a refresh) or carries a Turbo Stream, which " \
-          "is then the answer and is followed by no refresh: say why in it, in an element of your own, " \
-          "or render the tree as it stands. Never answer a refusal with a page. The line on the tree's " \
-          "status row is the tree's own (poetry.tree.messages.failed), the same for every refusal.",
+          "Answer a move sent by Turbo with a Turbo Stream, which is the answer, or with nothing to " \
+          "draw, after which the tree asks for a refresh: 204 or a bare 200 for a move made, a bare " \
+          "422 for one refused. A refusal may carry a Turbo Stream too, to say why in an element of " \
+          "your own or to render the tree as it stands, and no refresh follows it; never answer one " \
+          "with a page. The line on the tree's status row is the tree's own " \
+          "(poetry.tree.messages.failed), the same for every refusal. Answer a form sent with no " \
+          "JavaScript with a 303 redirect back, and put turbo_refreshes_with method: :morph, scroll: " \
+          ":preserve in the layout, so a refresh keeps the folders a person opened.",
+          "Refuse a row moved under itself or under a row of its own, with a validation on the " \
+          "model: the tree offers no such move, and a request can still ask.",
           "Never put a reorderable tree inside a form: every row holds a form of its own, and HTML " \
           "drops a form nested in another, so the row's buttons would submit the outer one. A tree " \
           "that selects and reorders therefore posts no selection through a form around it: follow " \
