@@ -243,7 +243,11 @@ duration: `exitPresence` gives an animation that has a name and no
 readable length a full second. It spares an element that wears
 `animate-spin`, `animate-pulse`, `animate-caret-blink` or `scroll-fade-*`,
 and it cannot reach an element with no `data-slot` or motion a controller
-runs by script.
+runs by script. A controller that moves something by script (a scroll it
+asks to be smooth, an `animate()`, a sheet that follows the pointer past
+its edge) asks `prefersReducedMotion()` in `helpers/motion.js` at the
+moment it would move, and never reads `matchMedia` for it itself: the
+helper reads `data-motion` on `<html>` first, both ways, as the rule does.
 
 ## Standing rules
 

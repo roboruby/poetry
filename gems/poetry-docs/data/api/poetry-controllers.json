@@ -2915,6 +2915,34 @@
       ]
     },
     {
+      "path": "@poetry/controllers/helpers/motion",
+      "type": "module",
+      "superclass": null,
+      "docstring": "Whether motion is reduced for this page: what a script asks before it\nmoves something by itself, a scroll it would animate, a row it would\nslide, a sheet that would give. A stylesheet cannot still those. The\nrule that stills what the styles move (tokens/aliases.css) reads the\nsame two things, so a page is of one mind.\n\n- data-motion on <html> is the app's own setting and is read first:\n  \"reduce\" stills whatever the system says, and \"full\" keeps motion\n  for a person whose system asks for less.\n- Otherwise the system's preference, the prefers-reduced-motion media\n  query. Where there is no matchMedia (an engine with no layout)\n  nothing is reduced.\n\nIt is the motion gem's own policy, in core: the two read the same\nattribute and the same query, in the same order. The answer is asked\nfor at the moment of moving and never kept, since either can change\nwhile a page is open.",
+      "examples": [],
+      "file": "app/javascript/poetry/core/helpers/motion.js",
+      "methods": [
+        {
+          "name": "prefersReducedMotion",
+          "scope": "class",
+          "group": null,
+          "signature": "prefersReducedMotion()",
+          "docstring": "Whether motion is reduced for this page right now.",
+          "params": [],
+          "return": {
+            "types": [
+              "boolean"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/motion.js",
+          "line": 26
+        }
+      ],
+      "constants": []
+    },
+    {
       "path": "@poetry/controllers/helpers/portal",
       "type": "module",
       "superclass": null,
