@@ -53,6 +53,16 @@ module Mutation
     # @return [Array(Array<String>, Array<String>, Hash)] the guarded files, the copied ones and the floor
     def ours!(own) = [Array(own.delete("guarded")), Array(own.delete("copied")), own.delete("floor")]
 
+    # @param gem [String]
+    # @param sources [Array<String>] files, from the gem's directory
+    # @return [Array<String>] the ones no entry of the gem's map names, or none where the gem has no map
+    def unmapped(gem, sources)
+      globs = Array(read(gem)["tests"]).flat_map { |entry| Array(entry["sources"]) }
+      return [] if globs.empty?
+
+      sources.reject { |source| globs.any? { |glob| File.fnmatch?(glob, source, File::FNM_PATHNAME | File::FNM_EXTGLOB) } }
+    end
+
     # @return [Hash{String => Array<String>}] the guarded files of each gem that holds some
     def guarded
       held = Dir.glob(path("*")).to_h { |file| [File.basename(file, ".yml"), YAML.safe_load_file(file)["guarded"]] }

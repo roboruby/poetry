@@ -39,6 +39,22 @@ module Mutation
                       "#{unsettled} mutants were not killed where none may be"])
     end
 
+    # Why a run ended with no report. mutineer says it in words of its own,
+    # and where the files named have no test to judge them its words are
+    # about a flag: a gem with a map leaves some of its code to a test too
+    # slow for a mutant, and its settings say which.
+    #
+    # @param request [Request]
+    # @return [String]
+    def silent(request)
+      left = Settings.unmapped(request.gem, request.sources)
+      said = "#{request.gem}: mutineer wrote no report (it says why above)"
+      return said if left.empty?
+
+      "#{said}\n#{request.gem}: no test is mapped to #{left.join(", ")}, so no mutant there can be judged: " \
+        "#{Settings.path(request.gem).delete_prefix("#{Mutation::ROOT}/")} says which code is, and why the rest is not"
+    end
+
     # @param report [Hash]
     # @param dropped [Array<String>]
     # @param unlocked [Array<String>]

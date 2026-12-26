@@ -90,6 +90,26 @@ class MutationSettingsTest < Minitest::Test
     end
   end
 
+  # A gem may leave some of its code to a test too slow for a mutant.
+  # Asked for such a file, mutineer stops on a flag it was not given, and
+  # the run says which file has no test instead.
+  def test_a_named_file_no_test_is_mapped_to_is_named_when_a_run_writes_no_report
+    controller = "app/controllers/poetry/docs/a2ui_controller.rb"
+    mapped = "app/lib/poetry/docs/agui_replay.rb"
+
+    assert_equal [controller], Settings.unmapped("poetry-docs", [mapped, controller])
+    said = Mutation::Reading.silent(Mutation.parse(["poetry-docs", mapped, controller]))
+
+    assert_includes said, "no test is mapped to #{controller}, so no mutant there can be judged: " \
+                          "tools/mutation/gems/poetry-docs.yml says which"
+  end
+
+  def test_a_gem_with_no_map_or_a_run_with_no_file_leaves_nothing_unmapped
+    assert_empty Settings.unmapped("no-such-gem", ["lib/a.rb"])
+    assert_equal "poetry-docs: mutineer wrote no report (it says why above)",
+                 Mutation::Reading.silent(Mutation.parse(%w[poetry-docs --guarded]))
+  end
+
   private
 
   # The guarded files that are not there, and the globs that match nothing.

@@ -116,7 +116,7 @@ module Mutation
   def judge(request, dir, settings, judges: nil)
     report = nil
     lost = Tree.lock_lost(dir) { report = mutate(dir, request, settings, judges: judges) }
-    return fail_with("#{request.gem}: mutineer wrote no report (it says why above)") unless report
+    return fail_with(Reading.silent(request)) unless report
 
     whole = request.guarded && request.narrow.nil?
     Narrow.record(request.gem, dir) if whole

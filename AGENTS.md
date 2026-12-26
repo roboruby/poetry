@@ -271,7 +271,8 @@ tests and gates; read the gem's file before working in it.
   `test/mutation_reading_test.rb`, `test/mutation_owed_test.rb`,
   `test/mutation_tree_test.rb`, `test/mutation_alone_test.rb`,
   `test/mutation_merge_test.rb`, `test/mutation_narrow_test.rb`,
-  `test/mutation_narrow_run_test.rb` and `test/mutation_workers_test.rb`.
+  `test/mutation_narrow_run_test.rb`, `test/mutation_parents_test.rb` and
+  `test/mutation_workers_test.rb`.
 
 ## Releases
 
