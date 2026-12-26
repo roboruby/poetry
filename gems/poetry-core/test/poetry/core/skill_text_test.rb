@@ -80,6 +80,18 @@ module Poetry
         end
       end
 
+      # Reduced motion is the library's to honour, and the decision tree says
+      # so: an assistant adds no variant of its own to a helper, and stills
+      # the motion it writes on its own elements.
+      def test_the_decision_tree_says_who_honours_reduced_motion
+        text = SkillText.deciding_reference.gsub(/\s+/, " ")
+
+        assert_includes text, "Reduced motion is honoured for you: every component is stilled for a person who asked"
+        assert_includes text, "(the system's setting, or `data-motion=\"reduce\"` on `<html>`)"
+        assert_includes text, "never add `motion-reduce:` to a Poetry helper"
+        assert_includes text, "Motion on an element of your own is yours to still"
+      end
+
       def test_app_components_get_their_own_index_and_files
         with_registry do |registry|
           entry = BADGE_ENTRY.merge("class_name" => "Demo::Badge::Component", "helper" => "demo_badge",

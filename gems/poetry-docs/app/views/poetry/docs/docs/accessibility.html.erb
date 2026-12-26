@@ -11,6 +11,21 @@
     bin/rails poetry:check                       # structural lint: wiring, options, headings, raw colors
     POETRY_CHECK_DESIGN=1 bin/rails poetry:check # add the design-slop warnings
   CODE
+  motion_setting_source = <<~CODE
+    <html lang="en" data-motion="reduce">
+  CODE
+  own_motion_source = <<~CODE
+    /* app/assets/tailwind/application.css, below the Poetry imports */
+    [data-slot="badge"].is-new {
+      animation: pulse 1.2s ease-out 3;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      [data-slot="badge"].is-new {
+        animation: none;
+      }
+    }
+  CODE
 %>
 
 <div class="flex flex-col gap-8">
@@ -62,6 +77,14 @@
           than per DOM node.
         </li>
         <li>
+          <strong>Reduced motion, honoured by default.</strong> For a
+          person whose system asks for less motion, nothing Poetry draws
+          travels, grows, turns or fades, and what says work is going on
+          keeps running. One rule does it for every component, so a
+          component cannot forget; <a href="#reduced-motion">Reduced
+          motion</a> below says what it covers and how an app overrides it.
+        </li>
+        <li>
           <strong>AA-gated theme tokens.</strong> The token importer drops
           any swatch that fails WCAG AA and reports the nearest passing
           value, so imported palettes cannot ship failing contrast.
@@ -73,6 +96,79 @@
         component state, per theme, as part of its release gates.
       </p>
     <% end %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <h2 id="reduced-motion">Reduced motion</h2>
+      <p>
+        A person who asks their system for reduced motion sees no part of
+        Poetry travel, grow, turn or fade. A dialog, a sheet, a drawer, a
+        popover, a submenu, a tooltip and a toast are there at once and gone
+        at once. An accordion and a collapsible open without sliding. A
+        switch's thumb, a chevron, a progress bar's fill and a sidebar that
+        narrows change in one step, and a hover or a focus changes colour
+        without a fade. Nothing is left out but the way between two states:
+        every state is still drawn, and the waits a tooltip or a hover card
+        keeps before it opens and closes are the same.
+      </p>
+      <p>
+        What says work is going on keeps running: a spinner turns, a
+        skeleton pulses, an indeterminate progress bar pulses in place
+        where it would travel, and the caret of a one-time code field
+        blinks. The fade at the edge of a scrolling region stays, since it
+        moves only as the person scrolls, and so does everything a hand
+        moves: a drag, a swipe, a slider.
+      </p>
+      <p>
+        One rule does this, in <code>poetry/aliases.css</code>, the
+        stylesheet <code>poetry:install</code> writes into your app. It
+        reaches every element Poetry names with <code>data-slot</code> and
+        that element's <code>::before</code>, <code>::after</code> and
+        <code>::backdrop</code>, takes their transitions away, and takes
+        their animations away unless the element wears one of four
+        utilities: <code>animate-spin</code>, <code>animate-pulse</code>,
+        <code>animate-caret-blink</code> or a <code>scroll-fade-*</code>.
+        An app installed before this version gets the rule the next time
+        <code>bin/rails g poetry:install</code> runs.
+      </p>
+      <h3 id="data-motion">A setting of your own</h3>
+      <p>
+        <code>data-motion</code> on <code>&lt;html&gt;</code> lets an app
+        offer the choice itself. <code>data-motion="reduce"</code> stills
+        Poetry whatever the system says, and
+        <code>data-motion="full"</code> keeps its motion for a person whose
+        system asks for less. It is the same attribute the motion gem's
+        effects read. Where a part has classes of its own written for the
+        system's setting, those follow the system and not the attribute:
+        an indeterminate progress bar travels, or pulses in place, by the
+        system's setting alone. The charts gem reads the system's setting
+        too.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: motion_setting_source, language: "html", label: "Reduced motion for this page, whatever the system says") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-2xl") do %>
+      <h3 id="your-own-motion">Motion of your own</h3>
+      <p>
+        The rule is a default and never a floor. It sits outside every
+        cascade layer, which is how it beats Poetry's themes and utility
+        classes without <code>!important</code>, and it gives a part no
+        specificity, so a rule in your own stylesheet that names the same
+        element wins. Motion you write that way is yours to still, as in
+        the example below. A motion utility you pass to a component
+        (<code>class: "transition-transform"</code>) is a utility like
+        Poetry's own and is stilled with them; marked important
+        (<code>class: "transition-transform!"</code>) it wins, under the
+        preference too.
+      </p>
+      <p>
+        The rule finds a part by its name. An element of your own that
+        moves, inside a Poetry component or beside one, is not Poetry's to
+        still: give it Tailwind's <code>motion-reduce:</code> variants, or
+        a media query as below.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: own_motion_source, language: "css", label: "An animation of your own on a Poetry part, and its stop") %>
   </section>
 
   <section class="flex flex-col gap-4">

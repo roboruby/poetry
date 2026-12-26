@@ -221,6 +221,11 @@ module Poetry
             an effect only when its movement says something (a figure that
             changed, a list that reordered) and never to carry information
             alone.
+          - Reduced motion is honoured for you: every component is stilled
+            for a person who asked for it (the system's setting, or
+            `data-motion="reduce"` on `<html>`), so never add `motion-reduce:`
+            to a Poetry helper. Motion on an element of your own is yours to
+            still (`motion-reduce:transition-none`).
           - State that lives on the client and changes many times a second
             (an editor, a map, a canvas) is an island (the poetry-island
             gem, `poetry_island`); everything else stays a component with a

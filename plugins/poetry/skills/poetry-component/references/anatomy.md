@@ -58,6 +58,12 @@ arguments, structure, then implementation.
    class a class-body DSL call evaluates must stay above that call
    instead.
 5. **`frozen_string_literal: true`** heads every file.
+6. **An element that moves is a part with a name.** The rule that
+   stills Poetry for a person who asked for reduced motion finds an
+   element by its `data-slot`: a raw element with a transition or an
+   animation escapes it. An animation that says work is going on is
+   `animate-spin` or `animate-pulse` on the element itself, which the
+   rule spares.
 
 ## Skeleton
 

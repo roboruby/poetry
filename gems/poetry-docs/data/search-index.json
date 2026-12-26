@@ -1446,6 +1446,24 @@
     "path": "/accessibility#guarantees"
   },
   {
+    "title": "Reduced motion",
+    "page": "Accessibility",
+    "section": "docs",
+    "path": "/accessibility#reduced-motion"
+  },
+  {
+    "title": "A setting of your own",
+    "page": "Accessibility",
+    "section": "docs",
+    "path": "/accessibility#data-motion"
+  },
+  {
+    "title": "Motion of your own",
+    "page": "Accessibility",
+    "section": "docs",
+    "path": "/accessibility#your-own-motion"
+  },
+  {
     "title": "What automation cannot see",
     "page": "Accessibility",
     "section": "docs",

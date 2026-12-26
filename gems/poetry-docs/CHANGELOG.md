@@ -28,6 +28,7 @@
 - An index page for each gallery, at `/components`, `/charts`, `/motion` and `/blocks`: a card for every entry, with a picture of its first example in light and in dark, its description and how many examples its page has. The components are grouped by family, and a filter above the cards matches names, descriptions and the headings on each entry's page. Each index has a markdown twin (`/components.md`), the sitemap and `llms.txt` list the four, each gallery's sidebar section opens with a link to its index, and the landing page's Components link opens `/components`. `bundle exec rake poetry_docs:previews` takes the pictures again (`ONLY=` for some, `MISSING=1` for new entries), and a test fails when an entry has no picture.
 - Examples on the motion pages: a dock whose items push each other aside, confetti in your own colors and shapes, a highlight that moves on a spring, a progress bar that trails the scroll, and turning words with icons.
 - The Calendar's and the Date Picker's pages show each in a field with a hint and an error, tied to the grid and to the trigger with `described_by:`, and say where a screen reader hears them and why a description on the root is read by nothing.
+- The Accessibility guide has a section on reduced motion (`#reduced-motion`): what a person who asked for it sees of Poetry and what keeps running, the one rule behind it and the stylesheet it is in, `data-motion` on `<html>` for an app's own setting, and how an app's own rule wins over it. The guide's list of guarantees names it.
 
 ### Changed
 

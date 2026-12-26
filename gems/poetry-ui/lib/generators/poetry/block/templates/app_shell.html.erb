@@ -77,7 +77,7 @@
     <%= poetry_sidebar_rail %>
   <% end %>
   <% shell.with_inset do %>
-    <header class="flex h-14 shrink-0 items-center gap-2 border-b px-4 transition-[height] group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+    <header data-slot="app-shell-header" class="flex h-14 shrink-0 items-center gap-2 border-b px-4 transition-[height] group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
       <%= poetry_sidebar_trigger %>
       <%# The header centers its items; the separator's own data-vertical:self-stretch would pin a fixed-height one to the top. %>
       <%= poetry_separator(orientation: :vertical, class: "h-4 data-vertical:self-center") %>

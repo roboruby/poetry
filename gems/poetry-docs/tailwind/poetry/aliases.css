@@ -62,6 +62,81 @@
   animation-name: none;
 }
 
+/* Reduced motion: for a person who asked for it, no part of Poetry
+   travels, grows, turns or fades. Every element with a part name
+   (data-slot), and its ::before, ::after and ::backdrop, runs no
+   transition and no animation, so what opens is there at once and what
+   closes is gone at once. Two things say so: the system's preference,
+   and data-motion="reduce" on <html>, an app's own setting, which stills
+   whatever the system says. data-motion="full" on <html> keeps motion
+   under the system's preference.
+
+   What stays is an animation that says work is going on (a spinner, a
+   skeleton's pulse, a caret's blink) or that follows the scroll under the
+   person's own hand. Those are told by the utility an element wears -
+   animate-spin, animate-pulse, animate-caret-blink, scroll-fade-*, behind
+   any variant - and never by a list of part names: a spinner inside a
+   part no list knew would stand still and say the page is stuck.
+
+   A default, not a floor. Unlayered (this file imports without layer()),
+   the rule beats the theme (layer base) and the utilities by cascade-layer
+   order, with no !important. Inside :where() a part has no specificity
+   here, and a pseudo-element only its own, so a rule an app writes for
+   the same element wins, and so does an important utility.
+
+   animation: none and transition: none, never a zero duration: the
+   presence helper waits for an animation that has a name, and gives one
+   whose length it cannot read a full second. The two forms below are the
+   same rules twice; css:verify_reduced_motion (poetry-ui) holds them to
+   each other and to the compiled stylesheet. */
+@media (prefers-reduced-motion: reduce) {
+  :where(:root:not([data-motion="full"])) :where([data-slot]),
+  :where(:root:not([data-motion="full"])) :where([data-slot])::before,
+  :where(:root:not([data-motion="full"])) :where([data-slot])::after,
+  :where(:root:not([data-motion="full"])) :where([data-slot])::backdrop {
+    transition: none;
+    scroll-behavior: auto;
+  }
+
+  :where(:root:not([data-motion="full"]))
+    :where([data-slot]:not([class*="animate-spin"], [class*="animate-pulse"],
+                           [class*="animate-caret-blink"], [class*="scroll-fade"])),
+  :where(:root:not([data-motion="full"]))
+    :where([data-slot]:not([class*="animate-spin"], [class*="animate-pulse"],
+                           [class*="animate-caret-blink"], [class*="scroll-fade"]))::before,
+  :where(:root:not([data-motion="full"]))
+    :where([data-slot]:not([class*="animate-spin"], [class*="animate-pulse"],
+                           [class*="animate-caret-blink"], [class*="scroll-fade"]))::after,
+  :where(:root:not([data-motion="full"]))
+    :where([data-slot]:not([class*="animate-spin"], [class*="animate-pulse"],
+                           [class*="animate-caret-blink"], [class*="scroll-fade"]))::backdrop {
+    animation: none;
+  }
+}
+
+:where(:root[data-motion="reduce"]) :where([data-slot]),
+:where(:root[data-motion="reduce"]) :where([data-slot])::before,
+:where(:root[data-motion="reduce"]) :where([data-slot])::after,
+:where(:root[data-motion="reduce"]) :where([data-slot])::backdrop {
+  transition: none;
+  scroll-behavior: auto;
+}
+
+:where(:root[data-motion="reduce"])
+  :where([data-slot]:not([class*="animate-spin"], [class*="animate-pulse"],
+                         [class*="animate-caret-blink"], [class*="scroll-fade"])),
+:where(:root[data-motion="reduce"])
+  :where([data-slot]:not([class*="animate-spin"], [class*="animate-pulse"],
+                         [class*="animate-caret-blink"], [class*="scroll-fade"]))::before,
+:where(:root[data-motion="reduce"])
+  :where([data-slot]:not([class*="animate-spin"], [class*="animate-pulse"],
+                         [class*="animate-caret-blink"], [class*="scroll-fade"]))::after,
+:where(:root[data-motion="reduce"])
+  :where([data-slot]:not([class*="animate-spin"], [class*="animate-pulse"],
+                         [class*="animate-caret-blink"], [class*="scroll-fade"]))::backdrop {
+  animation: none;
+}
+
 /* NativeSelect chevron geometry: the chevron
    position is STRUCTURAL, not theme-owned. Letting each theme place/size the
    icon (cn-native-select-icon) drifted it on every theme switch (mira

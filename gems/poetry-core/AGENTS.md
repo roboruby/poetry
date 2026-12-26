@@ -236,6 +236,15 @@ Traps that recur across controllers: value callbacks fire async
 (reflect synchronously in mutators); programmatic `.focus()` fires no
 `focusin` in dommy; presence exits need per-value bookkeeping.
 
+Reduced motion is one rule in `tokens/aliases.css` over every element
+with a `data-slot` (poetry-ui's `rake test:motion` holds what pages do
+under it). It says `animation: none` and `transition: none`, never a zero
+duration: `exitPresence` gives an animation that has a name and no
+readable length a full second. It spares an element that wears
+`animate-spin`, `animate-pulse`, `animate-caret-blink` or `scroll-fade-*`,
+and it cannot reach an element with no `data-slot` or motion a controller
+runs by script.
+
 ## Standing rules
 
 Releases: versions move in lockstep across the family, with internal

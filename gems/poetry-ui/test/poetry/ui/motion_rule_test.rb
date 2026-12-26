@@ -1,0 +1,163 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require_relative "../../../rakelib/support/motion_rule"
+
+module Poetry
+  module Ui
+    # The rule that stills every named part under reduced motion is a few
+    # lines of poetry-core's tokens/aliases.css, and everything it does
+    # rests on how they are written: outside every layer, with no
+    # specificity, nothing important, the same in both forms, sparing what
+    # says work is going on. css:verify_reduced_motion asks that of a
+    # compiled build; this asks it of the source, and holds the check
+    # itself to each way the rule could be broken.
+    class MotionRuleTest < Minitest::Test
+      Rule = PoetryMotion::Rule
+
+      def source = @source ||= Poetry::Core.root.join("tokens/aliases.css").read
+
+      # The rule alone, cut from the stylesheet: from its media query to the
+      # comment that follows its last block.
+      def rule
+        @rule ||= begin
+          from = source.index("@media (prefers-reduced-motion: reduce)")
+          source[from...source.index("\n/* NativeSelect", from)]
+        end
+      end
+
+      def test_the_rule_is_whole_in_the_source
+        assert_empty Rule.missing(source)
+        assert_empty Rule.missing(rule)
+      end
+
+      def test_a_stylesheet_without_the_rule_lacks_all_of_it
+        assert_equal ["transitions under the system's preference", "animations under the system's preference",
+                      'transitions under data-motion="reduce"', 'animations under data-motion="reduce"'],
+                     Rule.missing("[data-slot] { color: red; }")
+      end
+
+      def test_a_minified_build_reads_the_same
+        minified = rule.gsub(/\s+/, " ").gsub(/ ?([{};,]) ?/, '\1').delete('"').gsub("::", ":").gsub(";}", "}")
+
+        refute_includes minified, "\n"
+        assert_empty Rule.missing(minified)
+      end
+
+      def test_one_form_gone_is_missed_and_the_other_is_not
+        forced = rule[rule.index(':where(:root[data-motion="reduce"])')..]
+        system = rule[0...rule.index(':where(:root[data-motion="reduce"])')]
+
+        assert_equal ["transitions under the system's preference", "animations under the system's preference"],
+                     Rule.missing(forced)
+        assert_equal ['transitions under data-motion="reduce"', 'animations under data-motion="reduce"'],
+                     Rule.missing(system)
+      end
+
+      def test_inside_a_layer_the_rule_would_lose_to_the_theme_and_is_missed
+        assert_equal 4, Rule.missing("@layer base {\n#{rule}}\n").size
+        assert_equal 4, Rule.missing("@layer components{@layer inner{#{rule}}}").size
+      end
+
+      def test_the_system_form_outside_its_media_query_or_under_another_is_missed
+        bare = rule.sub("@media (prefers-reduced-motion: reduce) {", "@media (min-width: 0) {")
+        doubled = "@media (min-width: 0) {\n#{rule}}\n"
+
+        assert_equal ["transitions under the system's preference", "animations under the system's preference"],
+                     Rule.missing(bare)
+        assert_equal 4, Rule.missing(doubled).size
+      end
+
+      def test_a_declaration_marked_important_would_be_a_floor_and_is_missed
+        assert_equal ["animations under the system's preference", 'animations under data-motion="reduce"'],
+                     Rule.missing(rule.gsub("animation: none;", "animation: none !important;"))
+        assert_equal ["transitions under the system's preference", 'transitions under data-motion="reduce"'],
+                     Rule.missing(rule.gsub("transition: none;", "transition: none !important;"))
+      end
+
+      def test_a_zero_duration_is_not_the_rule
+        assert_equal ["animations under the system's preference", 'animations under data-motion="reduce"'],
+                     Rule.missing(rule.gsub("animation: none;", "animation-duration: 0s;"))
+        assert_equal 2, Rule.missing(rule.gsub("transition: none;", "transition-duration: 0s;")).size
+      end
+
+      def test_a_kept_kind_dropped_from_one_selector_is_missed
+        once = rule.sub('[class*="animate-pulse"],', "")
+
+        assert_equal ["animations under the system's preference"], Rule.missing(once)
+        PoetryMotion::KEPT.each do |kind|
+          assert_equal 2, Rule.missing(rule.gsub(%([class*="#{kind}"]), '[class*="other"]')).size, kind
+        end
+      end
+
+      def test_a_pseudo_element_left_out_is_missed
+        %w[::before ::after ::backdrop].each do |pseudo|
+          forced = rule.sub(%(:where(:root[data-motion="reduce"]) :where([data-slot])#{pseudo}), ".other")
+
+          assert_equal ['transitions under data-motion="reduce"'], Rule.missing(forced), pseudo
+        end
+      end
+
+      def test_the_rule_may_share_a_block_with_other_selectors
+        shared = rule.sub(':where(:root[data-motion="reduce"]) :where([data-slot]),',
+                          '.shimmer, :where(:root[data-motion="reduce"]) :where([data-slot]),')
+
+        assert_empty Rule.missing(shared)
+      end
+
+      def test_the_rule_spares_what_the_gate_spares
+        PoetryMotion::KEPT.each { |kind| assert_includes rule, %([class*="#{kind}"]), kind }
+        assert_equal PoetryMotion::KEPT.size * 8, rule.scan("[class*=").size
+      end
+
+      # -- the reader -----------------------------------------------------
+
+      def test_rules_are_read_with_the_at_rules_around_them
+        css = <<~CSS
+          @import "other.css";
+          @layer theme, base;
+          /* a comment with a brace { in it */
+          .a { color: red; }
+          @layer base {
+            .b, .c { color: blue; }
+            @media (min-width: 1px) { .d { color: green } }
+          }
+          @keyframes spin { to { rotate: 360deg } }
+          @property --x { syntax: "*"; inherits: false }
+          .e { .f { color: black } }
+        CSS
+
+        assert_equal [[[], ".a", " color: red; "],
+                      [["@layer base"], ".b, .c", " color: blue; "],
+                      [["@layer base", "@media (min-width: 1px)"], ".d", " color: green "],
+                      [[], ".e", " .f { color: black } "]], Rule.rules(css)
+      end
+
+      def test_a_brace_in_a_string_and_an_escaped_quote_in_a_class_name_are_text
+        css = %(.a::before { content: "}{"; } .\\[\\&_\\[data-slot\\=\\'icon\\'\\]\\]\\:size-4 { width: 1rem } ) +
+              %(.b { background: url('data:image/svg+xml,{') } .c { content: "a\\"}" })
+
+        assert_equal([".a::before", ".\\[\\&_\\[data-slot\\=\\'icon\\'\\]\\]\\:size-4", ".b", ".c"],
+                     Rule.rules(css).map { |_, selector, _| selector })
+      end
+
+      def test_a_block_that_never_closes_is_an_error
+        error = assert_raises(ArgumentError) { Rule.rules(".a { color: red; .b { color: blue }") }
+
+        assert_equal "a block of the stylesheet never closes", error.message
+      end
+
+      def test_a_selector_list_is_split_between_selectors_only
+        assert_equal [":where(.a:not(.b,.c)):before", ".d", ":is(.e,:not(.f,.g))"],
+                     Rule.selectors(":where(.a:not(.b,.c)):before,.d,:is(.e,:not(.f,.g))")
+        assert_equal [".a"], Rule.selectors(".a")
+      end
+
+      def test_what_a_minifier_may_change_is_dropped
+        assert_equal ":where(:root[data-motion=reduce]):where([data-slot]):before",
+                     Rule.squeeze(%(:where(:root[data-motion="reduce"])\n  :where([data-slot])::before))
+        assert_equal "[class*=animate-spin]", Rule.squeeze("[class*='animate-spin']")
+      end
+    end
+  end
+end

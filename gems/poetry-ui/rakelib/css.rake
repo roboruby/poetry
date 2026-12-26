@@ -377,8 +377,12 @@ namespace :css do
   # @media (prefers-reduced-motion: reduce) shimmer kill must survive a
   # real host compile (import flattening or a minifier rewrite would
   # silently ship motion to users who asked for none - the preview rig's
-  # CDP emulation only proves the TEST pages honor it).
-  desc "Verify the reduced-motion block survives a real Tailwind compile"
+  # CDP emulation only proves the TEST pages honor it). So must the rule
+  # of tokens/aliases.css that stills every named part, in both its forms:
+  # no browser is needed to see that it is still there, still spares what
+  # says work is going on, and still sits where it beats the theme. What
+  # a page then does under it is the motion gate's to hold (test:motion).
+  desc "Verify the reduced-motion rules survive a real Tailwind compile"
   task :verify_reduced_motion do
     poetry_ui_boot!
     require "tailwindcss/ruby"
@@ -388,19 +392,22 @@ namespace :css do
     # into its variants, not only match a bare .shimmer class.
     variant = "group-data-[upload-state=uploading]/attachment:shimmer"
 
-    compiled = Dir.mktmpdir("poetry-motion-probe") do |dir|
-      File.write(File.join(dir, "probe.txt"), "shimmer #{variant}\n")
-      File.write(File.join(dir, "entry.css"), <<~CSS)
-        @import "tailwindcss";
-        @import "#{Poetry::Core.root.join("vendor/shadcn-tailwind/tailwind.css")}";
-        @import "#{Poetry::Core.root.join("tokens/aliases.css")}";
-        @source "#{File.join(dir, "probe.txt")}";
-      CSS
-      out = File.join(dir, "out.css")
-      system(Tailwindcss::Ruby.executable, "-i", File.join(dir, "entry.css"), "-o", out,
-             exception: true, out: File::NULL, err: File::NULL)
-      File.read(out)
+    compile = lambda do |*flags|
+      Dir.mktmpdir("poetry-motion-probe") do |dir|
+        File.write(File.join(dir, "probe.txt"), "shimmer #{variant}\n")
+        File.write(File.join(dir, "entry.css"), <<~CSS)
+          @import "tailwindcss";
+          @import "#{Poetry::Core.root.join("vendor/shadcn-tailwind/tailwind.css")}";
+          @import "#{Poetry::Core.root.join("tokens/aliases.css")}";
+          @source "#{File.join(dir, "probe.txt")}";
+        CSS
+        out = File.join(dir, "out.css")
+        system(Tailwindcss::Ruby.executable, "-i", File.join(dir, "entry.css"), "-o", out, *flags,
+               exception: true, out: File::NULL, err: File::NULL)
+        File.read(out)
+      end
     end
+    compiled = compile.call
 
     blocks = compiled.scan(/@media \(prefers-reduced-motion: reduce\)\s*\{(.*?)\n\}/m).flatten
     shimmer_kill = blocks.any? { |block| block.match?(/\.shimmer\s*\{[^}]*animation:\s*none/m) }
@@ -416,6 +423,27 @@ namespace :css do
             "the vendored shadcn tailwind.css predates the variant fix (shadcn #12061)"
     end
 
-    puts "reduced-motion contract verified in the compiled artifact (shimmer kill present, variants included)"
+    # The rule that stills every named part: whole in a plain build and in
+    # a minified one, as a host's production build is.
+    require_relative "support/motion_rule"
+    { "a plain build" => compiled, "a minified build" => compile.call("--minify") }.each do |build, css|
+      missing = PoetryMotion::Rule.missing(css)
+      next if missing.empty?
+
+      abort "reduced-motion probe FAILED: in #{build} the rule of tokens/aliases.css that stills named parts " \
+            "is not whole (#{missing.join("; ")}) - it has to still a part and its ::before, ::after and " \
+            "::backdrop, spare #{PoetryMotion::KEPT.join(", ")}, sit outside every layer and mark nothing important"
+    end
+
+    # Its reach is the cascade's layer order: the install imports the file
+    # outside every layer, where it beats the theme and the utilities.
+    install = Poetry::Ui.root.join("lib/generators/poetry/install/install_generator.rb").read
+    unless install.include?(%(%(@import "./poetry/aliases.css";)))
+      abort "reduced-motion probe FAILED: poetry:install no longer imports poetry/aliases.css outside every " \
+            "layer - inside one, the rule that stills named parts loses to the theme"
+    end
+
+    puts "reduced-motion contract verified in the compiled artifact (shimmer kill present, variants included; " \
+         "the rule that stills named parts whole in both forms, plain and minified, outside every layer)"
   end
 end
