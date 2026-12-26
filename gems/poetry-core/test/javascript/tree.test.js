@@ -146,6 +146,57 @@ describe("poetry--core--tree", () => {
     expect(document.activeElement).toBe(el("docs"))
   })
 
+  it("leaves an arrow alone with Alt, Ctrl or Meta held: no focus moves, nothing opens or closes, and the browser keeps the key", async () => {
+    await mount({ guidesExpanded: "false" })
+    const chord = (id, key, held) => {
+      const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...held })
+      el(id).dispatchEvent(event)
+      return event
+    }
+    const state = () => [document.activeElement?.id, el("docs").getAttribute("aria-expanded"), el("guides").getAttribute("aria-expanded")]
+    // What each arrow does alone, from the row named: the page before it and after it.
+    const arrows = [
+      ["docs", "ArrowDown", ["guides", "true", "false"]],
+      ["guides", "ArrowUp", ["docs", "true", "false"]],
+      ["guides", "ArrowLeft", ["docs", "true", "false"]],
+      ["guides", "ArrowRight", ["guides", "true", "true"]],
+      ["docs", "ArrowLeft", ["docs", "false", "true"]]
+    ]
+    const chords = [
+      { altKey: true }, { ctrlKey: true }, { metaKey: true }, { altKey: true, shiftKey: true },
+      { ctrlKey: true, shiftKey: true }, { metaKey: true, shiftKey: true }, { altKey: true, ctrlKey: true }
+    ]
+
+    for (const held of chords) {
+      for (const [id, key] of arrows) {
+        el(id).focus()
+        const event = chord(id, key, held)
+        expect(event.defaultPrevented, `${key} with ${Object.keys(held)}`).toBe(false)
+        expect(state(), `${key} with ${Object.keys(held)}`).toEqual([id, "true", "false"])
+      }
+    }
+
+    for (const [id, key, after] of arrows) {
+      el(id).focus()
+      const event = chord(id, key, {})
+      expect(event.defaultPrevented, `${key} alone`).toBe(true)
+      expect(state(), `${key} alone`).toEqual(after)
+    }
+  })
+
+  it("Home and End go to the first and the last row with a modifier held, as they do alone", async () => {
+    await mount()
+
+    el("src").focus()
+    for (const held of [{ ctrlKey: true }, { altKey: true }, { metaKey: true }]) {
+      el("src").dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true, ...held }))
+      expect(document.activeElement, `Home with ${Object.keys(held)}`).toBe(el("docs"))
+      el("docs").dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true, ...held }))
+      expect(document.activeElement, `End with ${Object.keys(held)}`).toBe(el("readme"))
+      el("src").focus()
+    }
+  })
+
   it("Enter toggles an expandable row and fires the toggle event", async () => {
     await mount()
 
@@ -730,6 +781,22 @@ describe("poetry--core--tree selection", () => {
     key("b", "ArrowUp", { shiftKey: true })
 
     expect([document.activeElement, selectedRows()]).toEqual([el("a"), ["a", "b"]])
+  })
+
+  it("Shift with Down or Up and Alt, Ctrl or Meta held too is no run: focus and the selection stay", async () => {
+    await mount("multiple", leaves())
+
+    click("b")
+    for (const held of [{ altKey: true }, { ctrlKey: true }, { metaKey: true }]) {
+      const down = key("b", "ArrowDown", { shiftKey: true, ...held })
+      const up = key("b", "ArrowUp", { shiftKey: true, ...held })
+
+      expect([down.defaultPrevented, up.defaultPrevented], Object.keys(held).join()).toEqual([false, false])
+      expect([document.activeElement, selectedRows()], Object.keys(held).join()).toEqual([el("b"), ["b"]])
+    }
+
+    key("b", "ArrowDown", { shiftKey: true })
+    expect([document.activeElement, selectedRows()], "Shift alone still extends").toEqual([el("c"), ["b", "c"]])
   })
 
   it("Shift with an arrow and no anchor starts the run at the row focus leaves", async () => {
@@ -1750,28 +1817,38 @@ describe("poetry--core--tree moving rows", () => {
   it("leaves the chords alone when Ctrl or Meta is held with them, Up and Down with Shift, and Left and Right without it", async () => {
     await mount()
 
+    // The row two is open, with the row deep under it.
     el("row-two").focus()
+    const left = []
     for (const held of [{ ctrlKey: true }, { metaKey: true }]) {
-      key("two", "ArrowDown", { altKey: true, ...held })
-      key("two", "ArrowRight", { altKey: true, shiftKey: true, ...held })
-      el("row-two").focus()
+      left.push(key("two", "ArrowDown", { altKey: true, ...held }))
+      left.push(key("two", "ArrowRight", { altKey: true, shiftKey: true, ...held }))
+      left.push(key("two", "ArrowDown", held))
     }
-    key("two", "ArrowUp", { altKey: true, shiftKey: true })
-    el("row-two").focus()
-    key("two", "ArrowLeft", { altKey: true })
-    key("two", "Home", { altKey: true })
-    key("two", "ArrowRight", { shiftKey: true })
+    left.push(key("two", "ArrowUp", { altKey: true, shiftKey: true }))
+    left.push(key("two", "ArrowLeft", { altKey: true }))
+    left.push(key("two", "ArrowRight", { altKey: true }))
 
+    expect(left.map((event) => event.defaultPrevented), "the browser keeps every one").toEqual(left.map(() => false))
+    expect(document.activeElement, "no focus moved").toBe(el("row-two"))
+    expect(el("row-two").getAttribute("aria-expanded"), "and nothing closed").toBe("true")
     expect(sent).toEqual([])
+
+    key("two", "Home", { altKey: true })
+    key("alpha", "ArrowRight", { shiftKey: true })
+    expect(sent, "Home with Alt and an arrow with Shift alone send nothing either").toEqual([])
   })
 
-  it("in a tree that is not reorderable Alt with an arrow is the arrow it always was, and a grip takes nothing up", async () => {
+  it("in a tree that is not reorderable Alt with an arrow presses nothing and moves no focus, and a grip takes nothing up", async () => {
     await mount(movingTree(nodes(), { reorderable: false }))
 
     el("row-alpha").focus()
-    key("alpha", "ArrowDown", { altKey: true })
-    expect(document.activeElement).toBe(el("row-bravo"))
+    const down = key("alpha", "ArrowDown", { altKey: true })
+    expect(down.defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(el("row-alpha"))
     expect(sent).toEqual([])
+    key("alpha", "ArrowDown")
+    expect(document.activeElement, "the arrow alone still moves").toBe(el("row-bravo"))
 
     dragTo("alpha", middleOf("charlie"))
     pointer("pointerup", "alpha", middleOf("charlie"))

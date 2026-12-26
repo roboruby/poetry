@@ -98,6 +98,9 @@ class PoetryTesterProofs
     trees_keep_their_parts_at_the_start_and_the_end: "reorderable tree keeps each row's grip at the start edge " \
                                                      "and its moves at the end edge in both directions, and " \
                                                      "starts the line a drag draws at the level's own indent",
+    trees_leave_a_modified_arrow_to_the_browser: "tree leaves an arrow with Alt, Ctrl or Meta held to the browser: " \
+                                                 "no focus moves and nothing opens or closes, in a plain tree and " \
+                                                 "a reorderable one, and the arrow alone still does both",
     accordion_opens_one_and_closes_the_other: "accordion opens an item by keyboard and closes the one that was " \
                                               "open; a single one keeps its open item open",
     accordion_holds_several_open: "accordion on multiple holds several items open and closes one by pointer",
@@ -1560,6 +1563,38 @@ class PoetryTesterProofs
       lines.uniq.size == 1 && lines.first.first > lines.first.last
   end
 
+  # A chord is not the bare key. With Alt, Ctrl or Meta held an arrow is
+  # the browser's (Alt with ArrowLeft is its Back): the tree moves no
+  # focus, opens and closes nothing and does not take the key. Down
+  # would have moved focus and Left would have closed the open parent,
+  # as each alone still does. A reorderable tree keeps its own four
+  # chords, which this proof leaves out: each would send a move.
+  def trees_leave_a_modified_arrow_to_the_browser
+    chords = %i[alt control meta].product(%i[down left])
+    trees = { "default" => ["docs", "guides", chords],
+              "reorderable" => ["documents", "report", chords - [%i[alt down]]] }
+    trees.each do |example, (parent, child, held)|
+      visit("/previews/poetry/ui/tree/#{example}")
+      note_arrows_taken
+      held.each do |chord|
+        tree_focus(parent)
+        @session.driver.browser.keyboard.type(chord)
+        raise "#{example}: #{chord.join(" with ")} left #{tree_focus_and_open.inspect}" unless
+          tree_focus_and_open == [parent, [parent]]
+      end
+      raise "#{example}: the tree took #{arrows_taken} of #{held.size} chords for itself" unless arrows_taken.zero?
+
+      tree_focus(parent)
+      @session.driver.browser.keyboard.type(:left)
+      raise "#{example}: Left alone left #{tree_focus_and_open.inspect}" unless tree_focus_and_open == [parent, []]
+
+      @session.driver.browser.keyboard.type(:right, :down)
+      raise "#{example}: Right and Down alone left #{tree_focus_and_open.inspect}" unless
+        tree_focus_and_open == [child, [parent]]
+      raise "#{example}: the tree took #{arrows_taken} of the 3 arrows pressed alone" unless arrows_taken == 3
+    end
+  end
+
   # A single accordion: opening one closes the other, and the open one
   # stays open when it is pressed again.
   def accordion_opens_one_and_closes_the_other
@@ -1801,6 +1836,34 @@ class PoetryTesterProofs
 
       sleep 0.05
     end
+  end
+
+  # Counts, from here on, the arrow keys something on the page took for
+  # itself: the ones the browser no longer gets.
+  def note_arrows_taken
+    @session.execute_script(<<~JS)
+      window.__arrows = 0
+      document.addEventListener("keydown", (event) => {
+        if (event.key.startsWith("Arrow") && event.defaultPrevented) window.__arrows += 1
+      })
+    JS
+  end
+
+  def arrows_taken = @session.evaluate_script("window.__arrows")
+
+  # Gives focus to the row of the page's first tree that has a value.
+  def tree_focus(value)
+    @session.execute_script(<<~JS, value)
+      document.querySelector("[data-slot='tree'] [data-value='" + arguments[0] + "']").focus()
+    JS
+  end
+
+  # The value of the row with focus, and the values of the rows that are open.
+  def tree_focus_and_open
+    @session.evaluate_script(<<~JS)
+      [document.activeElement && document.activeElement.dataset.value,
+       [...document.querySelectorAll("[data-slot='tree'] [aria-expanded='true']")].map((row) => row.dataset.value)]
+    JS
   end
 
   # Writes the page's direction, as an app's layout does on its html element.

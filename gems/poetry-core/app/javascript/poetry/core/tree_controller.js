@@ -26,6 +26,9 @@ const FIELD = "[data-slot='tree-item-field']"
 // the row under.
 const PARENT = "[data-slot='tree-item-parent']"
 
+// The keys that are left alone with Alt, Ctrl or Meta held.
+const ARROWS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"])
+
 // The share of a row's height, at its top and at its bottom, where a
 // held row lands beside it; between the two it lands under it.
 const EDGE_BAND = 0.25
@@ -44,6 +47,12 @@ const EDGE_BAND = 0.25
  * over it, the walk to a parent goes on to the nearest row above that is
  * not disabled, and the tab stop never rests on one while another row
  * can take it.
+ *
+ * A chord is not the bare key: with Alt, Ctrl or Meta held an arrow
+ * moves no focus and opens or closes nothing, and is left to the
+ * browser, since the chord belongs to the platform and to assistive
+ * technology (Alt with ArrowLeft is a browser's Back). The four chords
+ * of a reorderable tree are the one exception.
  *
  * Expansion state IS the DOM (aria-expanded + hidden); the host persists
  * it by listening for poetry:tree:toggle.
@@ -154,7 +163,8 @@ export default class TreeController extends Controller {
    * every row that is not disabled. In a reorderable tree Alt with Up or
    * Down presses the row's own Up or Down button, Alt and Shift with the
    * expand or the collapse arrow its Indent or its Outdent, and none of
-   * the four moves focus.
+   * the four moves focus. Any other arrow with Alt, Ctrl or Meta held is
+   * left alone, in every tree.
    *
    * @param {KeyboardEvent} event
    */
@@ -165,6 +175,8 @@ export default class TreeController extends Controller {
     if (!row || event.target !== row) return
     if (event.isComposing) return
     if (this.#moveKey(event, row)) return
+    // A chord on an arrow is the platform's, never the arrow.
+    if (ARROWS.has(event.key) && (event.altKey || event.ctrlKey || event.metaKey)) return
 
     const [expandKey, collapseKey] =
       directionOf(row) === "rtl" ? ["ArrowLeft", "ArrowRight"] : ["ArrowRight", "ArrowLeft"]
