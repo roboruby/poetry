@@ -144,6 +144,9 @@ class PoetryTesterProofs
     motion_message_scroller_jumps_at_once: "message scroller's jump, asked to be smooth, is smooth where " \
                                            "motion is allowed and lands at once where it is reduced, by the " \
                                            "system or by data-motion on <html>",
+    motion_list_slides_no_row_that_makes_way: "reorderable list slides the rows that make way for a held row " \
+                                              "where motion is allowed and moves them at once where it is " \
+                                              "reduced, by the system or by data-motion on <html>",
     registration_guard_passes: "registration guard finds every poetry controller registered",
     registration_guard_names_the_stray: "registration guard names an unregistered poetry controller"
   }.freeze
@@ -1404,6 +1407,31 @@ class PoetryTesterProofs
     end
   end
 
+  # A row held past two others: both make way in every state, and each
+  # is slid into its new place only where motion is allowed. Escape puts
+  # the held row back, so the gate's server hears nothing.
+  def motion_list_slides_no_row_that_makes_way
+    in_each_motion_state("/rgate/reset") do |facts|
+      note_asked("animate", "this.getAttribute('data-key')")
+      pointer = @session.driver.browser.page.mouse
+      grip_x, grip_y = middle_of("#slides [data-key='intro'] [data-slot='reorderable-list-grip']")
+      pointer.move(x: grip_x, y: grip_y)
+      pointer.down
+      pointer.move(x: grip_x, y: middle_of("#slides [data-key='demo']").last + 4, steps: 10)
+      slid = asked
+      made_way = @session.evaluate_script(<<~JS)
+        [...document.querySelectorAll("#slides [data-slot='reorderable-list-item']")].map((row) => row.dataset.key)
+      JS
+      @session.send_keys(:escape)
+      pointer.up
+      raise "#{facts[:label]}, the rows stood #{made_way.inspect} under the held row" unless
+        made_way == %w[pricing demo intro thanks pinned]
+
+      wanted = facts[:still] ? [] : %w[pricing demo]
+      raise "#{facts[:label]}, the list slid the rows #{slid.inspect}, not #{wanted.inspect}" unless slid == wanted
+    end
+  end
+
   # From the press to the line every frame of the page is read, and none
   # shows a list that is no longer busy and does not yet say what became
   # of the move. A morphing refresh puts the server's attributes back,
@@ -2253,6 +2281,14 @@ class PoetryTesterProofs
     page = @session.driver.browser.page
     page.mouse.move(x: x, y: y)
     page.command("Input.dispatchMouseEvent", type: "mouseWheel", x: x, y: y, deltaX: 0, deltaY: distance)
+  end
+
+  # The middle of the first element a selector finds, on screen.
+  def middle_of(selector)
+    @session.evaluate_script(<<~JS, selector)
+      (() => { const box = document.querySelector(arguments[0]).getBoundingClientRect()
+               return [box.x + box.width / 2, box.y + box.height / 2] })()
+    JS
   end
 
   # Reads, on every frame from here on, whether a root wears its busy

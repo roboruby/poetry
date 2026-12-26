@@ -2,6 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 import { useEdgeScroll } from "@poetry/controllers/behaviors/edge_scroll"
 import { useListen } from "@poetry/controllers/behaviors/listen"
 import { useMoves } from "@poetry/controllers/behaviors/moves"
+import { prefersReducedMotion } from "@poetry/controllers/helpers/motion"
 import { teardown } from "@poetry/controllers/helpers/scope"
 
 const ROW = '[data-slot="reorderable-list-item"]'
@@ -14,8 +15,6 @@ const SLIDE = 150
 const rows = (list) => [...list.children].filter((child) => child.matches(ROW))
 const labelOf = (row) => row?.getAttribute("data-label") ?? ""
 const keyOf = (row) => row?.getAttribute("data-key") ?? ""
-const still = () => typeof window.matchMedia === "function" &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 /**
  * The reorderable list: rows a person moves with four buttons that work
@@ -230,13 +229,14 @@ export default class ReorderableListController extends Controller {
 
   /**
    * Slides a row from a distance back to its place, unless motion is
-   * reduced.
+   * reduced: by the system's preference, or by data-motion on <html>
+   * (helpers/motion.js). The row is then in its place at once.
    *
    * @param {Element} row
    * @param {number} distance - how far above (negative) or below its place it starts
    */
   #slide(row, distance) {
-    if (!distance || still() || typeof row.animate !== "function") return
+    if (!distance || prefersReducedMotion() || typeof row.animate !== "function") return
 
     row.animate([{ transform: `translateY(${distance}px)` }, { transform: "translateY(0)" }],
       { duration: SLIDE, easing: "ease-out" })

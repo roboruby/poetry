@@ -41,6 +41,7 @@
 
 ### Changed
 
+- A reorderable list's rows follow `data-motion` on `<html>` as well as the system's preference: they change places without sliding where the app says `reduce`, and slide where it says `full`.
 - A message scroller's smooth jump follows `data-motion` on `<html>` as well as the system's preference: it lands at once where the app says `reduce`, and is smooth where it says `full`. The component's own jump button asks for no smooth jump and is as it was.
 - Alt with ArrowDown opens a Date Picker's calendar from its trigger, as it opens a Select, a Combobox and a browser's own date picker; under `variant: :input` the calendar button takes it too, beside the typed field, which already opened on ArrowDown. Every Date Picker's trigger carries one more action for it (`keydown->poetry--core--date-picker#triggerKeydown`, after the Popover's own); a bare arrow on the button is left to the page as before.
 - `poetry_select` and `form.poetry_select` no longer refuse `multiple:`. Both raised "multi-select is Combobox territory" for any `multiple:` key, `multiple: false` included; `multiple: true` is now a select of several values (see Added), and `multiple: false` is the select that passes nothing. The Select's rules for agents say so too: several values from a short list are `multiple: true` on the Select, and a list a person types into to filter is the Combobox, with its own `multiple:`.

@@ -410,6 +410,50 @@ describe("poetry--core--reorderable-list", () => {
     expect(slides).toEqual([])
   })
 
+  it('follows data-motion on <html>: no slide at "reduce" with motion on, a slide at "full" under the preference', async () => {
+    await mount()
+    const slides = []
+    for (const item of document.querySelectorAll("li")) item.animate = (keyframes) => slides.push([item.dataset.key, keyframes[0].transform])
+    // One row held past its neighbour and let go where it was taken from.
+    const makeWay = (reduced, form) => {
+      window.matchMedia = (query) => ({ matches: reduced && query === "(prefers-reduced-motion: reduce)" })
+      if (form) document.documentElement.setAttribute("data-motion", form)
+      else document.documentElement.removeAttribute("data-motion")
+      slides.length = 0
+      pointer("pointerdown", el("grip-a"), middle(0))
+      pointer("pointermove", el("grip-a"), middle(1) + 5)
+      const made = [...slides]
+      pointer("pointercancel", el("grip-a"), middle(1) + 5)
+      return made
+    }
+
+    try {
+      expect(makeWay(false, "reduce"), "the app stills it").toEqual([])
+      expect(makeWay(true, "full"), "the app keeps it").toEqual([["b", "translateY(40px)"]])
+      expect(makeWay(true, null), "nothing said: the system's word").toEqual([])
+      expect(makeWay(false, null)).toEqual([["b", "translateY(40px)"]])
+    } finally {
+      document.documentElement.removeAttribute("data-motion")
+    }
+  })
+
+  it("moves the rows in the document whether or not it slides them", async () => {
+    await mount()
+    const order = () => [...document.querySelectorAll("li")].map((item) => item.dataset.key)
+
+    document.documentElement.setAttribute("data-motion", "reduce")
+    try {
+      pointer("pointerdown", el("grip-a"), middle(0))
+      pointer("pointermove", el("grip-a"), middle(1) + 5)
+
+      expect(order(), "the neighbour made way, at once").toEqual(["b", "a", "c"])
+      pointer("pointercancel", el("grip-a"), middle(1) + 5)
+      expect(order()).toEqual(["a", "b", "c"])
+    } finally {
+      document.documentElement.removeAttribute("data-motion")
+    }
+  })
+
   it("puts focus back on the moved row's button when the new list dropped it to the page", async () => {
     await mount(markup([["a", "Alpha"], ["z", "Zulu"], ["b", "Bravo"]]))
 

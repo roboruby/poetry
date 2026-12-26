@@ -9526,7 +9526,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 61
+          "line": 60
         },
         {
           "name": "disconnect",
@@ -9538,7 +9538,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 75
+          "line": 74
         },
         {
           "name": "grab",
@@ -9558,7 +9558,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 87
+          "line": 86
         },
         {
           "name": "drag",
@@ -9578,7 +9578,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 114
+          "line": 113
         },
         {
           "name": "drop",
@@ -9598,7 +9598,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 130
+          "line": 129
         },
         {
           "name": "cancel",
@@ -9618,7 +9618,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 152
+          "line": 151
         },
         {
           "name": "submit",
@@ -9638,7 +9638,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 168
+          "line": 167
         },
         {
           "name": "submitEnd",
@@ -9658,7 +9658,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 181
+          "line": 180
         }
       ],
       "constants": []
