@@ -4553,7 +4553,7 @@
       "path": "Poetry::Ui::Calendar::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A month grid for picking a date, computed server-side with Ruby\ndate math: the initial month renders correctly with no JS, and\nthe controller adds navigation and selection on top. Selection is\na real form value - name: posts the chosen date as an ISO string\nin a hidden input (range mode posts name[start] and name[end]).\nA bare Calendar is the always-visible grid; DatePicker wraps it\nin a popover behind a text field.\n\n**Anatomy** (`data-slot` parts):\n\n- `calendar` - Root wrapper - the calendar controller (navigation, selection, roving arrow keys) rides here\n- `calendar-months` - Several months only (number_of_months: above 1): the wrapper that lays the months out, stacked below the md breakpoint and in a row from it\n- `calendar-month` - Several months only: one month, its own calendar-nav over its own calendar-grid\n- `calendar-nav` - The header row - previous/next month Buttons around the caption; with several months each month has one, the previous Button in the first only and the next Button in the last only\n- `calendar-caption` - The month label ('July 2026'), a div or the heading heading_level: names - the controller rewrites it on navigation from the localized month names; under caption_layout: :dropdown it holds the month/year NativeSelect pair instead (the controller reflects navigation into them)\n- `calendar-week-number` - The ISO week column (week_numbers:) - a columnheader stub plus one muted rowheader number per week; non-interactive\n- `calendar-dropdown` - One caption dropdown unit (caption_layout: :dropdown) - the visible label with the real <select> stretched invisibly over it (the invisible-overlay pattern)\n- `calendar-caption-label` - The visible text + chevron of a caption dropdown (aria-hidden - the overlaid select carries the value)\n- `calendar-dropdown-value` - The label's text span - the controller rewrites it on navigation (month name or year)\n- `calendar-grid` - The role=grid, named by the month shown (each month's own, with several) and described by the ids described_by: gives - the weekday header row plus six week rows (42 cells, always full weeks); with fixed_weeks: false the rows the month does not need are hidden\n- `calendar-weekdays` - The role=row of weekday column headers\n- `calendar-weekday` - One role=columnheader day label, two letters or one (weekday_format:), named by the full day name\n- `calendar-week` - One role=row of seven day cells (hidden when fixed_weeks: false and the month does not reach it)\n- `calendar-day-cell` - The role=gridcell wrapper - aria-selected lives HERE (the ARIA grid contract; it is not valid on the button)\n- `calendar-day` - One day <button>, named by its full date with the weekday - the selection vocabulary and the roving tab stop ride here\n- `calendar-day-label` - The day-number span inside the button\n- `calendar-selection` - Range mode only: the visually hidden description of the chosen range ('Selected range: Friday, June 5, 2026 to Thursday, June 18, 2026', empty until the range completes) the grid names with aria-describedby; the controller rewrites it as the range changes",
+      "docstring": "A month grid for picking a date, computed server-side with Ruby\ndate math: the initial month renders correctly with no JS, and\nthe controller adds navigation and selection on top. Selection is\na real form value - name: posts the chosen date as an ISO string\nin a hidden input (range mode posts name[start] and name[end]).\nA bare Calendar is the always-visible grid; DatePicker wraps it\nin a popover behind a text field.\n\n**Anatomy** (`data-slot` parts):\n\n- `calendar` - Root wrapper - the calendar controller (navigation, selection, roving arrow keys) rides here\n- `calendar-months` - Several months only (number_of_months: above 1): the wrapper that lays the months out, stacked below the md breakpoint and in a row from it\n- `calendar-month` - Several months only: one month, its own calendar-nav over its own calendar-grid\n- `calendar-nav` - The header row - previous/next month Buttons around the caption; with several months each month has one, the previous Button in the first only and the next Button in the last only\n- `calendar-caption` - The month label ('July 2026'), a div or the heading heading_level: names - the controller rewrites it on navigation from the localized month names; under caption_layout: :dropdown it holds the month/year NativeSelect pair instead (the controller reflects navigation into them)\n- `calendar-week-number` - The ISO week column (week_numbers:) - a columnheader stub plus one muted rowheader number per week; non-interactive\n- `calendar-dropdown` - One caption dropdown unit (caption_layout: :dropdown) - the visible label with the real <select> stretched invisibly over it (the invisible-overlay pattern)\n- `calendar-caption-label` - The visible text + chevron of a caption dropdown (aria-hidden - the overlaid select carries the value)\n- `calendar-dropdown-value` - The label's text span - the controller rewrites it on navigation (month name or year)\n- `calendar-grid` - The role=grid, named by the month shown (each month's own, with several), after the ids labelled_by: gives, and described by the ids described_by: gives - the weekday header row plus six week rows (42 cells, always full weeks); with fixed_weeks: false the rows the month does not need are hidden\n- `calendar-weekdays` - The role=row of weekday column headers\n- `calendar-weekday` - One role=columnheader day label, two letters or one (weekday_format:), named by the full day name\n- `calendar-week` - One role=row of seven day cells (hidden when fixed_weeks: false and the month does not reach it)\n- `calendar-day-cell` - The role=gridcell wrapper - aria-selected lives HERE (the ARIA grid contract; it is not valid on the button)\n- `calendar-day` - One day <button>, named by its full date with the weekday - the selection vocabulary and the roving tab stop ride here\n- `calendar-day-label` - The day-number span inside the button\n- `calendar-selection` - Range mode only: the visually hidden description of the chosen range ('Selected range: Friday, June 5, 2026 to Thursday, June 18, 2026', empty until the range completes) the grid names with aria-describedby; the controller rewrites it as the range changes",
       "examples": [
         {
           "title": "A form-posting date pick",
@@ -4577,7 +4577,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 172
+          "line": 176
         },
         {
           "name": "contiguous",
@@ -4594,7 +4594,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 207
+          "line": 211
         },
         {
           "name": "described_by",
@@ -4611,7 +4611,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 211
+          "line": 215
         },
         {
           "name": "fixed_weeks",
@@ -4628,7 +4628,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 177
+          "line": 181
         },
         {
           "name": "heading_level",
@@ -4645,7 +4645,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 188
+          "line": 192
+        },
+        {
+          "name": "labelled_by",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "Ids for aria-labelledby (a field's label). They name each month's grid together with the month it shows: the label first, then the month.\n\nConstructor option `labelled_by:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/calendar/component.rb",
+          "line": 219
         },
         {
           "name": "mode",
@@ -4662,7 +4679,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 167
+          "line": 171
         },
         {
           "name": "name",
@@ -4679,7 +4696,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 164
+          "line": 168
         },
         {
           "name": "number_of_months",
@@ -4696,7 +4713,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 192
+          "line": 196
         },
         {
           "name": "outside_days",
@@ -4713,7 +4730,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 184
+          "line": 188
         },
         {
           "name": "paged_navigation",
@@ -4730,7 +4747,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 198
+          "line": 202
         },
         {
           "name": "root_attributes",
@@ -4742,7 +4759,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 482
+          "line": 489
         },
         {
           "name": "unavailable",
@@ -4759,7 +4776,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 201
+          "line": 205
         },
         {
           "name": "week_numbers",
@@ -4776,7 +4793,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 175
+          "line": 179
         },
         {
           "name": "week_start",
@@ -4793,7 +4810,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 170
+          "line": 174
         },
         {
           "name": "weekday_format",
@@ -4810,7 +4827,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/calendar/component.rb",
-          "line": 180
+          "line": 184
         }
       ],
       "constants": [
@@ -12814,7 +12831,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 96
+          "line": 100
         },
         {
           "name": "contiguous",
@@ -12831,7 +12848,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 124
+          "line": 128
         },
         {
           "name": "described_by",
@@ -12848,7 +12865,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 127
+          "line": 131
         },
         {
           "name": "fixed_weeks",
@@ -12865,7 +12882,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 103
+          "line": 107
         },
         {
           "name": "heading_level",
@@ -12882,7 +12899,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 100
+          "line": 104
         },
         {
           "name": "label",
@@ -12899,7 +12916,24 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 90
+          "line": 94
+        },
+        {
+          "name": "labelled_by",
+          "scope": "instance",
+          "group": "Options",
+          "signature": "",
+          "docstring": "Ids for aria-labelledby (a field's label). They name the trigger together with the date it shows, the label first, or the typed field under variant: :input.\n\nConstructor option `labelled_by:`.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/components/poetry/ui/date_picker/component.rb",
+          "line": 134
         },
         {
           "name": "mode",
@@ -12916,7 +12950,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 87
+          "line": 91
         },
         {
           "name": "name",
@@ -12933,7 +12967,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 86
+          "line": 90
         },
         {
           "name": "number_of_months",
@@ -12950,7 +12984,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 113
+          "line": 117
         },
         {
           "name": "outside_days",
@@ -12967,7 +13001,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 110
+          "line": 114
         },
         {
           "name": "paged_navigation",
@@ -12984,7 +13018,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 117
+          "line": 121
         },
         {
           "name": "placeholder",
@@ -13001,7 +13035,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 89
+          "line": 93
         },
         {
           "name": "root_attributes",
@@ -13013,7 +13047,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 206
+          "line": 213
         },
         {
           "name": "unavailable",
@@ -13030,7 +13064,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 120
+          "line": 124
         },
         {
           "name": "variant",
@@ -13047,7 +13081,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 92
+          "line": 96
         },
         {
           "name": "weekday_format",
@@ -13064,7 +13098,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_picker/component.rb",
-          "line": 106
+          "line": 110
         }
       ],
       "constants": [
@@ -15524,19 +15558,19 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 757
+          "line": 763
         },
         {
           "name": "calendar",
           "scope": "instance",
           "group": null,
           "signature": "calendar(method, hint: nil, **options)",
-          "docstring": "form.calendar(:starts_on) - the always-visible month grid as a\nform participant. The model's value goes over as it is, as to\nform.date_picker (mode: :range reads both ends, from a Range, an\nArray or {start:, end:}, and posts name[start] and name[end]).\nThe Field's id lands on the calendar's root; its error and hint\ndescribe each month's grid (described_by:), which a screen reader\nlands on, never the root, which has no role.",
+          "docstring": "form.calendar(:starts_on) - the always-visible month grid as a\nform participant. The model's value goes over as it is, as to\nform.date_picker (mode: :range reads both ends, from a Range, an\nArray or {start:, end:}, and posts name[start] and name[end]).\nThe Field's label names each month's grid together with the month\nit shows (labelled_by:), as it names a radio group.\nThe Field's id lands on the calendar's root; its error and hint\ndescribe each month's grid (described_by:), which a screen reader\nlands on, never the root, which has no role.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 693
+          "line": 698
         },
         {
           "name": "check_box",
@@ -15560,7 +15594,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 1135
+          "line": 1141
         },
         {
           "name": "checkbox_group",
@@ -15584,7 +15618,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 736
+          "line": 742
         },
         {
           "name": "collection_checkboxes",
@@ -15596,7 +15630,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 1140
+          "line": 1146
         },
         {
           "name": "collection_radio_buttons",
@@ -15608,7 +15642,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 729
+          "line": 735
         },
         {
           "name": "collection_select",
@@ -15620,7 +15654,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 719
+          "line": 725
         },
         {
           "name": "date_field",
@@ -15639,12 +15673,12 @@
           "scope": "instance",
           "group": null,
           "signature": "date_picker(method, hint: nil, **options)",
-          "docstring": "form.date_picker(:due_on) - the calendar-popup pick; value posts\nISO like date_field. The model's value goes over as it is: the\npicker reads a date, or in mode: :range both ends, itself. The\nField's id lands on the picker's root; its error and hint describe\nwhat a screen reader lands on (described_by:), the trigger or the\ntyped field and the calendar's grid, never the root, which has no\nrole.",
+          "docstring": "form.date_picker(:due_on) - the calendar-popup pick; value posts\nISO like date_field. The model's value goes over as it is: the\npicker reads a date, or in mode: :range both ends, itself. The\nField's label names the trigger together with the date it shows,\nor the typed field (labelled_by:), as it names a radio group. The\nField's id lands on the picker's root; its error and hint describe\nwhat a screen reader lands on (described_by:), the trigger or the\ntyped field and the calendar's grid, never the root, which has no\nrole.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 673
+          "line": 675
         },
         {
           "name": "datetime_field",
@@ -15725,7 +15759,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 767
+          "line": 773
         },
         {
           "name": "file_input",
@@ -15749,7 +15783,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 776
+          "line": 782
         },
         {
           "name": "input",
@@ -15955,7 +15989,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 711
+          "line": 717
         },
         {
           "name": "sensitive_input",
@@ -15991,7 +16025,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 748
+          "line": 754
         },
         {
           "name": "switch",
@@ -16073,7 +16107,7 @@
           "return": null,
           "examples": [],
           "file": "app/helpers/poetry/ui/form_builder.rb",
-          "line": 1132
+          "line": 1138
         },
         {
           "name": "time_field",

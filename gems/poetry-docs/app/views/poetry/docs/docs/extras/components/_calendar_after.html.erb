@@ -14,6 +14,7 @@
   described_source = <<~CODE
     #{o}= poetry_field(id: "visit-on", label_text: "Visit", error: visit.errors[:on].first, group: true) do |field| #{e}
       #{o}= poetry_calendar(name: "visit[on]", id: "visit-on", selected: visit.on,
+                          labelled_by: field.control_attributes["aria-labelledby"],
                           described_by: field.control_attributes["aria-describedby"]) #{e}
     #{o} end #{e}
   CODE
@@ -53,7 +54,14 @@
     a Date, a DateTime, a blank string or a Range attribute selects what it holds.
   </p>
   <%= poetry_code_block(code: form_source, language: "erb", label: "From the model") %>
-  <h2 class="text-lg font-medium" id="hint-and-error">A hint and an error</h2>
+  <h2 class="text-lg font-medium" id="hint-and-error">A label, a hint and an error</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    <code class="text-foreground">form.calendar</code> names each month's grid by the field's
+    label together with the month the grid shows, so a screen reader that enters the calendar
+    hears "Starts on June 2026" and the name follows the month as it turns. A press on the label
+    does nothing, as on a radio group's: it is a label for no single control. Outside a form
+    builder, give the label's id to <code class="text-foreground">labelled_by:</code>.
+  </p>
   <p class="max-w-2xl text-muted-foreground">
     <code class="text-foreground">form.calendar</code> renders the attribute's hint and its error
     under the calendar and ties both to each month's grid, the error first, so a screen reader

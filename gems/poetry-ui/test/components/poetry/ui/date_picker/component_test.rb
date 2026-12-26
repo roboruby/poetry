@@ -254,6 +254,70 @@ module Poetry
                        render_inline(Component.new(**given, unavailable: [], contiguous: true)).to_html
         end
 
+        # -- what names it, in a field ----------------------------------------------------------------
+
+        # A picker given no label's id, nil or a blank is the picker it
+        # always was, in both variants: nothing is labelled by an id and the
+        # date the trigger shows has none.
+        def test_a_picker_given_nothing_to_be_named_by_is_the_picker_it_always_was
+          given = { name: "due_on", key: "due", month: "2026-06-01", today: "2026-06-15", value: "2026-06-12" }
+          typed = { **given, variant: :input }
+          plain = render_inline(Component.new(**given))
+
+          assert_equal plain.to_html, render_inline(Component.new(**given, labelled_by: nil)).to_html
+          assert_equal plain.to_html, render_inline(Component.new(**given, labelled_by: " ")).to_html
+          assert_equal render_inline(Component.new(**typed)).to_html,
+                       render_inline(Component.new(**typed, labelled_by: "")).to_html
+          assert_empty plain.css("[aria-labelledby]")
+          assert_nil plain.at_css('[data-poetry--core--date-picker-target="label"]')["id"]
+          assert_empty render_inline(Component.new(**typed)).css("[aria-labelledby]")
+        end
+
+        # The trigger is named by the label and then by the date it shows,
+        # which gets an id for it: read together, "Due on June 12, 2026".
+        # The panel's grid and the root are left as they were.
+        def test_the_ids_given_name_the_trigger_together_with_the_date_it_shows
+          html = render_inline(Component.new(name: "due_on", id: "due", value: "2026-06-12", labelled_by: "due-label"))
+          shown = html.at_css('[data-poetry--core--date-picker-target="label"]')
+
+          assert_equal(%w[popover-trigger], html.css("[aria-labelledby]").map { |part| part["data-slot"] })
+          assert_equal "due-label due-value", html.at_css('[data-slot="popover-trigger"]')["aria-labelledby"]
+          assert_equal ["due-value", "June 12, 2026"], [shown["id"], shown.text]
+          assert_nil html.at_css('[data-slot="date-picker"]')["labelled_by"], "labelled_by: is no HTML attribute"
+          range = render_inline(Component.new(name: "stay", id: "stay", mode: :range, labelled_by: "a b",
+                                              value: %w[2026-06-09 2026-06-18]))
+
+          assert_equal "a b stay-value", range.at_css('[data-slot="popover-trigger"]')["aria-labelledby"]
+          assert_equal "Jun 9, 2026 – Jun 18, 2026", range.at_css("#stay-value").text
+        end
+
+        # In the typed variant the label names the field a person types in,
+        # which has its value to say; the calendar button keeps its own name.
+        def test_the_typed_variants_ids_name_the_typed_field_and_not_the_calendar_button
+          html = render_inline(Component.new(name: "due_on", id: "due", variant: :input, value: "2026-06-12",
+                                             labelled_by: "due-label"))
+
+          assert_equal(%w[input-group-control], html.css("[aria-labelledby]").map { |part| part["data-slot"] })
+          assert_equal "due-label", html.at_css('input[type="text"]')["aria-labelledby"]
+          assert_equal ["Choose date", nil],
+                       html.at_css('[data-slot="popover-trigger"]').to_h.values_at("aria-label", "aria-labelledby")
+          assert_empty html.css("#due-value")
+        end
+
+        # The id of the date shown comes from the picker's own: the same on
+        # every render of a keyed picker, and the one the trigger names
+        # itself by when the picker has no key.
+        def test_the_date_showns_id_is_stable_with_a_key_and_the_triggers_own_without_one
+          keyed = Array.new(2) { trigger(name: "d", key: "due", labelled_by: "l") }
+          unkeyed = render_inline(Component.new(name: "d", labelled_by: "l"))
+          shown = unkeyed.at_css('[data-poetry--core--date-picker-target="label"]')["id"]
+
+          assert_equal keyed[0]["aria-labelledby"], keyed[1]["aria-labelledby"]
+          assert_match(/\Al poetry-date-picker-.+-value\z/, keyed[0]["aria-labelledby"])
+          assert_equal "l #{shown}", unkeyed.at_css('[data-slot="popover-trigger"]')["aria-labelledby"]
+          assert_match(/\Apoetry-date-picker-.+-value\z/, shown)
+        end
+
         # -- what describes it ---------------------------------------------------------------------
 
         # A picker given no ids, nil or a blank is the picker it always was,

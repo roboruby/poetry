@@ -405,5 +405,33 @@ module DommyTier
       assert_equal "Selected range: Tuesday, July 7, 2026 to Friday, July 10, 2026",
                    harness.evaluate('document.getElementById("stay-selection").textContent')
     end
+
+    # A field's label names each month's grid together with the month the
+    # grid shows: the grid is labelled by the label and by itself, and its
+    # month is its aria-label. A turn writes the new month there, so the
+    # name follows it, and leaves the ids alone.
+    def test_a_named_grids_month_follows_a_turn_and_its_ids_stay
+      harness = render_in_dommy(Poetry::Ui::Calendar::Component.new(
+                                  month: "2026-06-01", today: "2026-06-15", number_of_months: 2,
+                                  id: "stay", labelled_by: "stay-label"
+                                ))
+      named = <<~JS
+        [...document.querySelectorAll('[role="grid"]')].map((grid) => [
+          grid.id, grid.getAttribute("aria-labelledby"), grid.getAttribute("aria-label")
+        ])
+      JS
+
+      assert_equal [["stay-grid-1", "stay-label stay-grid-1", "June 2026"],
+                    ["stay-grid-2", "stay-label stay-grid-2", "July 2026"]], harness.evaluate(named)
+
+      harness.execute(<<~JS)
+        document.querySelector('[aria-label="Next month"]').dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      JS
+      harness.pump(rounds: 5)
+
+      assert_no_js_errors harness
+      assert_equal [["stay-grid-1", "stay-label stay-grid-1", "July 2026"],
+                    ["stay-grid-2", "stay-label stay-grid-2", "August 2026"]], harness.evaluate(named)
+    end
   end
 end

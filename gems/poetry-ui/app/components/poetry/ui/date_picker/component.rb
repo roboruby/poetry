@@ -43,6 +43,10 @@ module Poetry
           "unavailable: (days, Ranges of days, weekday names) and contiguous: forward to the Calendar: a pick " \
           "on an unavailable day is refused and the panel stays open. A typed date is not checked against " \
           "the list (nor against min:/max:), so validate the date in the model.",
+          "labelled_by: takes the id of a field's label: it names the trigger together with the date the " \
+          "trigger shows (\"Due on June 12, 2026\"), or the typed field under variant: :input. " \
+          "form.date_picker passes it; by hand, labelled_by: field.control_attributes[\"aria-labelledby\"] " \
+          "in a poetry_field(group: true).",
           "described_by: takes the ids of a field's error and hint: they describe the trigger (the typed " \
           "field under variant: :input) and each month's grid of the calendar, the elements a screen reader " \
           "lands on. form.date_picker passes them; never write aria-describedby on the picker itself, whose " \
@@ -127,6 +131,9 @@ module Poetry
         option :described_by, :string,
                doc: "Ids for aria-describedby (hint or error text). They describe the trigger, or the typed " \
                     "field under variant: :input, and each month's grid of the wrapped Calendar."
+        option :labelled_by, :string,
+               doc: "Ids for aria-labelledby (a field's label). They name the trigger together with the " \
+                    "date it shows, the label first, or the typed field under variant: :input."
 
         validates :heading_level, inclusion: { in: Poetry::Ui::Calendar::Component::HEADINGS }, allow_nil: true
         validates :weekday_format, inclusion: { in: Poetry::Ui::Calendar::Component::WEEKDAY_FORMATS }
@@ -213,6 +220,7 @@ module Poetry
         def trigger_options
           {
             variant: :outline,
+            "aria-labelledby": trigger_name,
             label: label.presence,
             class: css(range? ? :trigger_range : :trigger_single,
                        class: [css(:trigger_chrome), (css(:trigger_placeholder) unless value || range_start)]),
@@ -221,10 +229,11 @@ module Poetry
           }.compact
         end
 
-        # Wiring for the trigger-label span the controller rewrites.
+        # Wiring for the trigger-label span the controller rewrites, and its
+        # id when a field's label names the trigger together with it.
         # @api private
         def label_target_attributes
-          stimulus_attributes_for(:label)
+          stimulus_attributes_for(:label).merge("id" => (value_id if labelled_by.present?))
         end
 
         # The input variant's text field: the picker's input target plus the
@@ -237,7 +246,8 @@ module Poetry
           stimulus_attributes_for(:input).merge(
             "value" => (formatted if value), "placeholder" => placeholder,
             "aria-label" => label.presence || "Date",
-            "aria-describedby" => described_by.presence
+            "aria-describedby" => described_by.presence,
+            "aria-labelledby" => labelled_by.presence
           ).compact
         end
 
@@ -281,6 +291,22 @@ module Poetry
         def trigger_keys
           stimulus_attributes_for(:trigger)
         end
+
+        private
+
+        # What names the trigger when a field's label does: the ids
+        # labelled_by: gives, then the id of the date the trigger shows, so
+        # a reader hears the label and the chosen date. Nil for no label.
+        def trigger_name
+          "#{labelled_by} #{value_id}" if labelled_by.present?
+        end
+
+        # The id of the span that holds the date the trigger shows.
+        def value_id = "#{instance_id}-value"
+
+        # The server-stable id the picker's own ids derive from (an explicit
+        # id: or key: wins, as everywhere).
+        def instance_id = @instance_id ||= poetry_instance_id("poetry-date-picker")
 
         private :range?, :input_variant?, :formatted, :calendar_options, :trigger_options
         private :label_target_attributes, :input_attributes, :input_trigger_options

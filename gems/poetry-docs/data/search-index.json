@@ -2760,7 +2760,7 @@
     "path": "/components/calendar#dates-in"
   },
   {
-    "title": "A hint and an error",
+    "title": "A label, a hint and an error",
     "page": "Calendar",
     "section": "components",
     "path": "/components/calendar#hint-and-error"
@@ -3822,7 +3822,7 @@
     "path": "/components/date-picker#dates-in"
   },
   {
-    "title": "A hint and an error",
+    "title": "A label, a hint and an error",
     "page": "Date Picker",
     "section": "components",
     "path": "/components/date-picker#hint-and-error"

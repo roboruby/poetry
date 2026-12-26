@@ -1,12 +1,15 @@
-<%# In a field: the calendar's root has no role, so a hint and an error
-    are tied to the grid, which a screen reader lands on. described_by:
-    takes their ids and describes the month's grid by them, the error
-    first. form.calendar does this from the attribute's errors. %>
+<%# In a field: the calendar's root has no role, so the label, the hint
+    and the error are tied to the grid, which a screen reader lands on.
+    labelled_by: takes the label's id and names the month's grid by it
+    together with the month shown ("Visit June 2026"); described_by:
+    takes the ids of the hint and the error and describes the grid by
+    them, the error first. form.calendar does both from the attribute. %>
 <div class="w-fit">
   <%= poetry_field(id: "visit-on", label_text: "Visit", hint: "Weekdays only.",
                    error: "June 13 is a Saturday", group: true) do |field| %>
     <%= poetry_calendar(name: "visit[on]", id: "visit-on", month: "2026-06-01", selected: "2026-06-13",
                         today: "2026-06-15", unavailable: %i[saturday sunday],
+                        labelled_by: field.control_attributes["aria-labelledby"],
                         described_by: field.control_attributes["aria-describedby"],
                         class: "rounded-md border") %>
   <% end %>

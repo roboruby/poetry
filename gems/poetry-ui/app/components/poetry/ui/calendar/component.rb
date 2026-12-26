@@ -62,6 +62,10 @@ module Poetry
           "the month shown; the arrows turn aria-disabled when min:/max: leaves nothing to reach that way.",
           "Range mode describes the chosen range to assistive technology (poetry.calendar.selected_range, on " \
           "the grid's aria-describedby); give a calendar in a loop a key: so its description's id stays stable.",
+          "labelled_by: takes the id of a field's label and names each month's grid by it, together with the " \
+          "month the grid shows (\"Starts on June 2026\"): the grid gets an id of its own and is labelled by the " \
+          "label, then by itself. form.calendar passes it; by hand, labelled_by: " \
+          "field.control_attributes[\"aria-labelledby\"] in a poetry_field(group: true).",
           "described_by: takes the ids of a field's error and hint and describes each month's grid by them, " \
           "after the range's own description: the grid is what a screen reader lands on. form.calendar passes " \
           "them; by hand, described_by: field.control_attributes[\"aria-describedby\"]. Never write " \
@@ -212,6 +216,9 @@ module Poetry
                doc: "Ids for aria-describedby (hint or error text). They describe each month's grid, the " \
                     "element a screen reader lands on, after the grid's own description of the chosen range " \
                     "in mode: :range."
+        option :labelled_by, :string,
+               doc: "Ids for aria-labelledby (a field's label). They name each month's grid together with " \
+                    "the month it shows: the label first, then the month."
 
         validates :weekday_format, inclusion: { in: WEEKDAY_FORMATS }
         validates :outside_days, inclusion: { in: OUTSIDE_DAYS }
@@ -243,8 +250,8 @@ module Poetry
                                        "(aria-hidden - the overlaid select carries the value)"
         part "calendar-dropdown-value", "The label's text span - the controller rewrites it on " \
                                         "navigation (month name or year)"
-        part "calendar-grid", "The role=grid, named by the month shown (each month's own, with several) and " \
-                              "described by the ids described_by: gives - " \
+        part "calendar-grid", "The role=grid, named by the month shown (each month's own, with several), after " \
+                              "the ids labelled_by: gives, and described by the ids described_by: gives - " \
                               "the weekday header row plus six week rows (42 cells, always full weeks); " \
                               "with fixed_weeks: false the rows the month does not need are hidden"
         part "calendar-weekdays", "The role=row of weekday column headers"
@@ -557,7 +564,7 @@ module Poetry
           attrs = { "role" => "grid", "data-slot" => "calendar-grid", "class" => css(:grid),
                     "aria-label" => caption(month) }
           attrs["aria-describedby"] = grid_description
-          attrs.merge(stimulus_attributes_for(:grid))
+          attrs.merge(grid_naming(month), stimulus_attributes_for(:grid))
         end
 
         # The range description element's id.
@@ -600,6 +607,18 @@ module Poetry
 
           raise ArgumentError, "caption_layout: :dropdown steers one month and cannot be combined with " \
                                "number_of_months: #{number_of_months}; use caption_layout: :label, or show one month"
+        end
+
+        # What names a grid beside its own month, or nothing: an id of its
+        # own, and the ids labelled_by: gives (a field's label) followed by
+        # that id, so the grid is read as the label and then the month it
+        # shows. The month stays in aria-label, which the controller writes
+        # again on every turn, so the name follows the month with it.
+        def grid_naming(month)
+          return {} if labelled_by.blank?
+
+          id = "#{instance_id}-grid-#{@months.index(month) + 1}"
+          { "id" => id, "aria-labelledby" => "#{labelled_by} #{id}" }
         end
 
         # The ids a grid is described by, or nil for none: in range mode the

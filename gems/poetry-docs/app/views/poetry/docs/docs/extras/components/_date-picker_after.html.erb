@@ -12,7 +12,15 @@
     Without <code class="text-foreground">today:</code> the calendar marks the reader's local date
     (<%= link_to "The dates it takes", component_path("calendar", anchor: "dates-in"), class: "text-foreground underline underline-offset-4" %>).
   </p>
-  <h2 class="text-lg font-medium" id="hint-and-error">A hint and an error</h2>
+  <h2 class="text-lg font-medium" id="hint-and-error">A label, a hint and an error</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    <code class="text-foreground">form.date_picker</code> names the trigger by the field's label
+    together with the date the trigger shows ("Due on June 12, 2026"), and under
+    <code class="text-foreground">variant: :input</code> it names the typed field by the label.
+    Outside a form builder, give the label's id to
+    <code class="text-foreground">labelled_by:</code>. A press on the label does nothing, as on a
+    radio group's.
+  </p>
   <p class="max-w-2xl text-muted-foreground">
     <code class="text-foreground">form.date_picker</code> ties the attribute's hint and its error
     to the trigger, or to the typed field under <code class="text-foreground">variant: :input</code>,

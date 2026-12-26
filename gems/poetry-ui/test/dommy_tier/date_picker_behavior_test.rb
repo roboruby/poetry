@@ -69,5 +69,35 @@ module DommyTier
       assert_no_js_errors harness
       assert_equal ["true", true, false], panel(harness)
     end
+
+    # A field's label names the trigger together with the date it shows.
+    # A pick writes the new date into the element the trigger is named by,
+    # so the name follows the pick, and its id stays.
+    def test_a_named_triggers_date_follows_a_pick_and_its_ids_stay
+      harness = render_picker(id: "due", labelled_by: "due-label")
+      named = <<~JS
+        (() => {
+          const trigger = document.querySelector('[data-slot="popover-trigger"]');
+          const ids = trigger.getAttribute("aria-labelledby").split(" ");
+          return [ids, document.getElementById(ids[1]).textContent];
+        })()
+      JS
+
+      assert_equal [%w[due-label due-value], "June 12, 2026"], harness.evaluate(named)
+
+      harness.execute(<<~JS)
+        document.querySelector('[data-slot="calendar-day"][data-date="2026-06-20"]')
+          .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      JS
+      harness.pump(rounds: 10)
+
+      assert_no_js_errors harness
+      ids, shown = harness.evaluate(named)
+
+      # This engine has no Intl, so the date is written in digits here.
+      assert_equal %w[due-label due-value], ids
+      assert_match(/\b20\b.*2026/, shown)
+      refute_includes shown, "12"
+    end
   end
 end

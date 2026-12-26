@@ -666,6 +666,8 @@ module Poetry
       # form.date_picker(:due_on) - the calendar-popup pick; value posts
       # ISO like date_field. The model's value goes over as it is: the
       # picker reads a date, or in mode: :range both ends, itself. The
+      # Field's label names the trigger together with the date it shows,
+      # or the typed field (labelled_by:), as it names a radio group. The
       # Field's id lands on the picker's root; its error and hint describe
       # what a screen reader lands on (described_by:), the trigger or the
       # typed field and the calendar's grid, never the root, which has no
@@ -677,6 +679,7 @@ module Poetry
             name: field_name(method),
             value: object_value(method),
             id: field_component.control_attributes["id"],
+            labelled_by: field_component.control_attributes["aria-labelledby"],
             described_by: field_component.control_attributes["aria-describedby"],
             **options.transform_keys(&:to_sym)
           )
@@ -687,6 +690,8 @@ module Poetry
       # form participant. The model's value goes over as it is, as to
       # form.date_picker (mode: :range reads both ends, from a Range, an
       # Array or {start:, end:}, and posts name[start] and name[end]).
+      # The Field's label names each month's grid together with the month
+      # it shows (labelled_by:), as it names a radio group.
       # The Field's id lands on the calendar's root; its error and hint
       # describe each month's grid (described_by:), which a screen reader
       # lands on, never the root, which has no role.
@@ -699,6 +704,7 @@ module Poetry
             # into html_attributes and the model's date silently never lands.
             selected: object_value(method),
             id: field_component.control_attributes["id"],
+            labelled_by: field_component.control_attributes["aria-labelledby"],
             described_by: field_component.control_attributes["aria-describedby"],
             **options.transform_keys(&:to_sym)
           )

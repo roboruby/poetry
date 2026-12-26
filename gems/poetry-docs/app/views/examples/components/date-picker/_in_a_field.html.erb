@@ -1,13 +1,15 @@
-<%# In a field: described_by: takes the ids of the field's hint and error.
-    They describe the trigger (the typed field under variant: :input) and
-    the calendar's grid, so a screen reader hears them on the field and
-    again in the open panel. form.date_picker does this from the
-    attribute's errors. %>
+<%# In a field: labelled_by: takes the id of the field's label, which
+    names the trigger together with the date it shows ("Due date June 12,
+    2026"), or the typed field under variant: :input. described_by: takes
+    the ids of the hint and the error: they describe the trigger and the
+    calendar's grid, so a screen reader hears them on the field and again
+    in the open panel. form.date_picker does both from the attribute. %>
 <div class="w-72">
   <%= poetry_field(id: "due-on", label_text: "Due date", hint: "A day this month.",
                    error: "June 12 has passed", group: true) do |field| %>
     <%= poetry_date_picker(name: "due_on", id: "due-on", label: "Due date", value: "2026-06-12",
                            month: "2026-06-01", today: "2026-06-15",
+                           labelled_by: field.control_attributes["aria-labelledby"],
                            described_by: field.control_attributes["aria-describedby"]) %>
   <% end %>
 </div>

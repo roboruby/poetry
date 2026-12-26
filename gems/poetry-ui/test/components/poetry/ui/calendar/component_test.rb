@@ -839,6 +839,69 @@ module Poetry
                        described.call(mode: :range, id: "trip", selected: %w[2026-06-24 2026-07-08])
         end
 
+        # -- what names the grid ----------------------------------------------------------------------
+
+        # A calendar given no label's id, nil or a blank is the calendar it
+        # always was: a grid named by its month alone, with no id.
+        def test_a_calendar_given_nothing_to_be_named_by_renders_what_it_always_did
+          single = { **JUNE, selected: "2026-06-12", name: "due_on", id: "due" }
+          range = { **JUNE, mode: :range, selected: %w[2026-06-09 2026-06-12], name: "stay", key: "stay" }
+          plain = render_inline(Component.new(**single)).to_html
+
+          assert_equal plain, render_inline(Component.new(**single, labelled_by: nil)).to_html
+          assert_equal plain, render_inline(Component.new(**single, labelled_by: " ")).to_html
+          assert_equal render_inline(Component.new(**range)).to_html,
+                       render_inline(Component.new(**range, labelled_by: "")).to_html
+          assert_empty calendar(**single).css('[aria-labelledby], [role="grid"][id]')
+          assert_empty calendar(**range).css('[aria-labelledby], [role="grid"][id]')
+        end
+
+        # The grid is named by the label and then by itself, and it keeps
+        # its month in aria-label: read together, "Visit June 2026". The
+        # root, which has no role, is named by nothing.
+        def test_the_ids_given_name_the_grid_together_with_its_own_month
+          root = calendar(**JUNE, selected: "2026-06-12", id: "visit", labelled_by: "visit-label")
+          grid = root.at_css('[role="grid"]')
+
+          assert_equal ["visit-grid-1", "visit-label visit-grid-1", "June 2026"],
+                       grid.to_h.values_at("id", "aria-labelledby", "aria-label")
+          assert_equal(%w[calendar-grid], root.css("[aria-labelledby]").map { |part| part["data-slot"] })
+          assert_nil root["aria-labelledby"]
+          assert_nil root["labelled_by"], "labelled_by: is no HTML attribute"
+          assert_equal "a b visit-grid-1", calendar(**JUNE, id: "visit", labelled_by: "a b")
+            .at_css('[role="grid"]')["aria-labelledby"], "several ids, then the grid's own"
+        end
+
+        # With several months each grid has an id of its own, counted from
+        # one, and is named by the label and its own month. What describes
+        # a grid is left as it was.
+        def test_each_of_several_months_grids_is_named_by_the_label_and_its_own_month
+          root = calendar(**JUNE, mode: :range, number_of_months: 3, id: "trip", selected: %w[2026-06-24 2026-07-08],
+                                  labelled_by: "trip-label", described_by: "trip-error")
+          grids = root.css('[role="grid"]')
+
+          assert_equal(%w[trip-grid-1 trip-grid-2 trip-grid-3], grids.map { |grid| grid["id"] })
+          assert_equal(["trip-label trip-grid-1", "trip-label trip-grid-2", "trip-label trip-grid-3"],
+                       grids.map { |grid| grid["aria-labelledby"] })
+          assert_equal(["June 2026", "July 2026", "August 2026"], grids.map { |grid| grid["aria-label"] })
+          assert_equal(["trip-selection trip-error"] * 3, grids.map { |grid| grid["aria-describedby"] })
+        end
+
+        # The grid's id comes from the calendar's own: the same on every
+        # render of a keyed calendar, and never shared by two with no key.
+        def test_a_named_grids_id_is_stable_with_a_key_and_its_own_without_one
+          keyed = Array.new(2) do
+            calendar(**JUNE, key: "visit", labelled_by: "visit-label").at_css('[role="grid"]')
+          end
+          unkeyed = Array.new(2) { calendar(**JUNE, labelled_by: "visit-label").at_css('[role="grid"]') }
+
+          assert_equal keyed[0]["id"], keyed[1]["id"]
+          assert_match(/\Apoetry-calendar-.+-grid-1\z/, keyed[0]["id"])
+          refute_equal unkeyed[0]["id"], unkeyed[1]["id"]
+          assert_equal(Array.new(2) { |index| "visit-label #{unkeyed[index]["id"]}" },
+                       unkeyed.map { |grid| grid["aria-labelledby"] })
+        end
+
         # -- the previews of unavailable days ---------------------------------------------------------
 
         # June 2026 with its weekends, the 18th and the 23rd to the 25th

@@ -1315,6 +1315,10 @@ components:
       description: 'Renders the month caption as this heading element (:h2 to :h6)
         so it joins the page''s outline; unset, the caption is a plain div. Under
         caption_layout: :dropdown the caption holds the selects and stays a div.'
+    - name: labelled_by
+      type: string
+      description: 'Ids for aria-labelledby (a field''s label). They name each month''s
+        grid together with the month it shows: the label first, then the month.'
     - name: mode
       type: symbol
       default: single
@@ -1462,6 +1466,11 @@ components:
     - 'Range mode describes the chosen range to assistive technology (poetry.calendar.selected_range,
       on the grid''s aria-describedby); give a calendar in a loop a key: so its description''s
       id stays stable.'
+    - 'labelled_by: takes the id of a field''s label and names each month''s grid
+      by it, together with the month the grid shows ("Starts on June 2026"): the grid
+      gets an id of its own and is labelled by the label, then by itself. form.calendar
+      passes it; by hand, labelled_by: field.control_attributes["aria-labelledby"]
+      in a poetry_field(group: true).'
     - 'described_by: takes the ids of a field''s error and hint and describes each
       month''s grid by them, after the range''s own description: the grid is what
       a screen reader lands on. form.calendar passes them; by hand, described_by:
@@ -1525,9 +1534,9 @@ components:
         (month name or year)
     - name: calendar-grid
       description: 'The role=grid, named by the month shown (each month''s own, with
-        several) and described by the ids described_by: gives - the weekday header
-        row plus six week rows (42 cells, always full weeks); with fixed_weeks: false
-        the rows the month does not need are hidden'
+        several), after the ids labelled_by: gives, and described by the ids described_by:
+        gives - the weekday header row plus six week rows (42 cells, always full weeks);
+        with fixed_weeks: false the rows the month does not need are hidden'
     - name: calendar-weekdays
       description: The role=row of weekday column headers
     - name: calendar-weekday
@@ -5332,6 +5341,11 @@ components:
     - name: label
       type: string
       description: The trigger's accessible name (aria-label).
+    - name: labelled_by
+      type: string
+      description: 'Ids for aria-labelledby (a field''s label). They name the trigger
+        together with the date it shows, the label first, or the typed field under
+        variant: :input.'
     - name: mode
       type: symbol
       default: single
@@ -5428,6 +5442,10 @@ components:
       to the Calendar: a pick on an unavailable day is refused and the panel stays
       open. A typed date is not checked against the list (nor against min:/max:),
       so validate the date in the model.'
+    - 'labelled_by: takes the id of a field''s label: it names the trigger together
+      with the date the trigger shows ("Due on June 12, 2026"), or the typed field
+      under variant: :input. form.date_picker passes it; by hand, labelled_by: field.control_attributes["aria-labelledby"]
+      in a poetry_field(group: true).'
     - 'described_by: takes the ids of a field''s error and hint: they describe the
       trigger (the typed field under variant: :input) and each month''s grid of the
       calendar, the elements a screen reader lands on. form.date_picker passes them;

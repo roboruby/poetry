@@ -578,21 +578,57 @@ module Poetry
         assert_equal ["Due on is in the past"], texts(button, "#record_due_on-error")
       end
 
+      # The field's label names what a screen reader lands on, as it names
+      # a radio group: each month's grid together with the month it shows,
+      # and the picker's trigger together with the date it shows, or the
+      # field a person types in. A press on the label does nothing, as on
+      # a radio group's: it is a label for no control.
+      def test_a_calendars_and_a_date_pickers_label_names_the_grid_and_the_trigger
+        record = Record.new(starts_on: Date.new(2026, 6, 12), due_on: Date.new(2026, 6, 12))
+        doc = form('<%= form.calendar(:starts_on, month: "2026-06-01", number_of_months: 2) %>' \
+                   "<%= form.date_picker(:due_on) %>", model: record)
+        typed = form("<%= form.date_picker(:due_on, variant: :input) %>", model: record)
+
+        assert_equal [["calendar-grid", ["Starts on", "June 2026"]], ["calendar-grid", ["Starts on", "July 2026"]],
+                      ["popover-trigger", ["Due on", "June 12, 2026"]]], named(doc)
+        assert_equal [["input-group-control", ["Due on"]]], named(typed)
+        assert_equal([nil, nil], doc.css('label[data-slot="field-label"]').map { |label| label["for"] })
+        assert_equal(%w[record_starts_on-grid-1 record_starts_on-grid-2 record_due_on-value],
+                     doc.css('[role="grid"][id], [data-poetry--core--date-picker-target="label"]').map do |part|
+                       part["id"]
+                     end)
+      end
+
+      # A label of the call's own names them as the attribute's does.
+      def test_a_label_given_to_a_calendar_or_a_date_picker_names_it_too
+        doc = form('<%= form.calendar(:starts_on, label: "First night", month: "2026-06-01") %>' \
+                   '<%= form.date_picker(:due_on, label: "Pay by") %>')
+
+        assert_equal [["calendar-grid", ["First night", "June 2026"]], ["popover-trigger", ["Pay by", "Pick a date"]]],
+                     named(doc)
+      end
+
       # With no hint and no error nothing is described: the markup is what
-      # the control renders given the field's id alone.
+      # the control renders given the field's id and its label's. With the
+      # label dropped it is the control given the id alone, named by no id.
       def test_a_calendar_and_a_date_picker_with_no_hint_and_no_error_describe_nothing
         record = Record.new(starts_on: Date.new(2026, 6, 12), due_on: Date.new(2026, 6, 12))
         doc = form("<%= form.calendar(:starts_on) %><%= form.date_picker(:due_on) %>", model: record)
+        bare = form("<%= form.calendar(:starts_on, label: false) %><%= form.date_picker(:due_on, label: false) %>",
+                    model: record)
         alone = lambda do |component, **given|
           html = ApplicationController.renderer.render(component.new(**given), layout: false)
           Nokogiri::HTML5.fragment(html).to_html.strip
         end
+        calendar = { name: "record[starts_on]", selected: record.starts_on, id: "record_starts_on" }
+        picker = { name: "record[due_on]", value: record.due_on, id: "record_due_on" }
 
         assert_empty doc.css("[aria-describedby]")
-        assert_includes doc.to_html, alone.call(Calendar::Component, name: "record[starts_on]",
-                                                                     selected: record.starts_on, id: "record_starts_on")
-        assert_includes doc.to_html, alone.call(DatePicker::Component, name: "record[due_on]", value: record.due_on,
-                                                                       id: "record_due_on")
+        assert_includes doc.to_html, alone.call(Calendar::Component, **calendar, labelled_by: "record_starts_on-label")
+        assert_includes doc.to_html, alone.call(DatePicker::Component, **picker, labelled_by: "record_due_on-label")
+        assert_empty bare.css("[aria-describedby], [aria-labelledby], label")
+        assert_includes bare.to_html, alone.call(Calendar::Component, **calendar)
+        assert_includes bare.to_html, alone.call(DatePicker::Component, **picker)
       end
 
       # Both date fields hand the model's value over as it is, so a range
@@ -742,6 +778,19 @@ module Poetry
       # that describe it, in order.
       def described(doc)
         doc.css("[aria-describedby]").map { |part| part.to_h.values_at("data-slot", "aria-describedby") }
+      end
+
+      # Each element that is named by ids, as its slot and what those ids
+      # say, in order: an element's aria-label when it has one (a grid
+      # names itself by its month), else its text.
+      def named(doc)
+        doc.css("[aria-labelledby]").map do |part|
+          said = part["aria-labelledby"].split.map do |id|
+            named_by = doc.at_css("[id='#{id}']")
+            named_by["aria-label"] || named_by.text.strip
+          end
+          [part["data-slot"], said]
+        end
       end
 
       # The text of every element the selector finds, in order.
