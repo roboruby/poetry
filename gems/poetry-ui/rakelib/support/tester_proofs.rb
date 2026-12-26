@@ -38,6 +38,9 @@ class PoetryTesterProofs
                                             "beside a menu that is not modal",
     menus_rows_in_focus_hold_contrast: "menu rows in focus hold 4.5:1 for every word on them, in light and in " \
                                        "dark: an item, a checkbox item, a destructive item and a submenu's rows",
+    popover_opens_against_a_trigger_given_an_id: "popover opens against its trigger whatever id the trigger was " \
+                                                 "given: a word, an id a selector has to quote, a composed " \
+                                                 "control's",
     dialog_keyboard_and_escape: "dialog opens by keyboard, Escape returns focus to the trigger",
     combobox_filter_and_commit: "combobox filters, commits by pointer and by keyboard, and closes",
     combobox_holds_several: "combobox on multiple opens from its chips, filters, picks and removes a chip",
@@ -673,6 +676,36 @@ class PoetryTesterProofs
     low.concat(faint_rows("menubar"))
 
     raise "too faint on a row in focus: #{low.join("; ")}" unless low.empty?
+  end
+
+  # A Popover whose trigger was given an id of the caller's. The popper
+  # finds the trigger by a selector written from its id, so the panel opens
+  # where it opens for a trigger left the id the Popover gives it: under
+  # the trigger, centred on it. With a selector that found nothing the
+  # panel opened at the window's edge. No preview gives a trigger an id,
+  # so each Popover is rendered here and put on a preview's page.
+  def popover_opens_against_a_trigger_given_an_id
+    plain = popover_against_trigger("popover.with_trigger(variant: :outline) { \"Open\" }")
+    raise "a popover with no id of the caller's opened #{plain.inspect} from its trigger" unless
+      plain[0].between?(1, 12) && plain[1].zero?
+
+    {
+      "a word" => "popover.with_trigger(id: \"account\", variant: :outline) { \"Open\" }",
+      "an id with a dot and a colon" => "popover.with_trigger(id: \"account.menu:1\", variant: :outline) { \"Open\" }",
+      "an id that begins with a digit" => "popover.with_trigger(\"id\" => \"1st\", variant: :outline) { \"Open\" }"
+    }.each do |id, trigger|
+      placed = popover_against_trigger(trigger)
+      raise "given #{id}, the panel opened #{placed.inspect} from its trigger, not #{plain.inspect}" unless
+        placed == plain
+    end
+
+    button = "popover.with_trigger(compose: true%s) { |wiring| tag.button(\"Open\", type: \"button\", **wiring) }"
+    composed = popover_against_trigger(format(button, ""))
+    placed = popover_against_trigger(format(button, ", id: \"workspace\""))
+    raise "composed and given an id, the panel opened #{placed.inspect} from its trigger, not #{composed.inspect}" if
+      placed != composed
+    raise "a composed trigger's panel opened #{composed.inspect} from it" unless
+      composed[0].between?(1, 12) && composed[1].zero?
   end
 
   # The dialog opens from the keyboard and Escape hands focus back to the trigger.
@@ -1894,6 +1927,43 @@ class PoetryTesterProofs
   # Waits for focus to rest where it is expected, and says where it is when it never does.
   def focus_rests_on(expected, after)
     raise "after #{after} focus is on #{focus_now}, not on #{expected}" unless wait_for { focus_now == expected }
+  end
+
+  # Renders a Popover around the trigger written, puts it alone on a
+  # preview's page, away from the window's edges, opens it with a press and
+  # answers where its panel came to rest: how far under the trigger, and
+  # how far its middle is from the trigger's, in whole pixels.
+  def popover_against_trigger(trigger)
+    visit("/previews/poetry/ui/separator/horizontal")
+    html = ApplicationController.render(inline: <<~ERB)
+      <div style="padding: 120px 0 0 320px">
+        <%= poetry_popover(label: "Panel") do |popover| %>
+          <% #{trigger} %>
+          <p>Body</p>
+        <% end %>
+      </div>
+    ERB
+    @session.execute_script("document.body.innerHTML = arguments[0]", html)
+    connected = wait_for do
+      @session.evaluate_script(<<~JS)
+        Boolean(window.Stimulus.getControllerForElementAndIdentifier(
+          document.querySelector("[data-slot='popover']"), "poetry--core--popper"))
+      JS
+    end
+    raise "the popover put on the page never connected" unless connected
+
+    press_at(*centre_of("[data-slot='popover-trigger']"))
+    @session.assert_selector("[data-slot='popover-content'][data-open][data-side]")
+    measure = <<~JS
+      (() => {
+        const trigger = document.querySelector("[data-slot='popover-trigger']").getBoundingClientRect();
+        const panel = document.querySelector("[data-slot='popover-content']").getBoundingClientRect();
+        return [Math.round(panel.top - trigger.bottom),
+                Math.round((panel.left + panel.width / 2) - (trigger.left + trigger.width / 2))];
+      })()
+    JS
+    wait_for { @session.evaluate_script(measure)[1].zero? }
+    @session.evaluate_script(measure)
   end
 
   # Whether the block comes true within two seconds.

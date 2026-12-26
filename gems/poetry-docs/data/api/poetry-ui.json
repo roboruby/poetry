@@ -20841,7 +20841,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/popover/component.rb",
-          "line": 80
+          "line": 83
         },
         {
           "name": "content_class",
@@ -20858,7 +20858,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/popover/component.rb",
-          "line": 133
+          "line": 136
         },
         {
           "name": "description",
@@ -20875,7 +20875,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/popover/component.rb",
-          "line": 92
+          "line": 95
         },
         {
           "name": "label",
@@ -20892,7 +20892,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/popover/component.rb",
-          "line": 126
+          "line": 129
         },
         {
           "name": "modal",
@@ -20909,7 +20909,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/popover/component.rb",
-          "line": 121
+          "line": 124
         },
         {
           "name": "open",
@@ -20926,7 +20926,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/popover/component.rb",
-          "line": 120
+          "line": 123
         },
         {
           "name": "title",
@@ -20943,7 +20943,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/popover/component.rb",
-          "line": 89
+          "line": 92
         },
         {
           "name": "title_tag",
@@ -20960,7 +20960,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/popover/component.rb",
-          "line": 127
+          "line": 130
         },
         {
           "name": "trigger",
@@ -20994,7 +20994,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/popover/component.rb",
-          "line": 80
+          "line": 83
         },
         {
           "name": "with_description",
@@ -21011,7 +21011,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/popover/component.rb",
-          "line": 92
+          "line": 95
         },
         {
           "name": "with_title",
@@ -21028,7 +21028,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/popover/component.rb",
-          "line": 89
+          "line": 92
         },
         {
           "name": "with_trigger",

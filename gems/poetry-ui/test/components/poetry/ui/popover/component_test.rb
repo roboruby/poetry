@@ -192,6 +192,85 @@ module Poetry
           refute_predicate fragment.css('[data-slot="popover-trigger"][data-poetry--core--popper-target]'), :any?
         end
 
+        # The trigger and what points at it, as the page pairs them: every
+        # element the popper's anchor finds (a selector, read as a browser
+        # reads one), by its slot; the anchor as written; and whether the
+        # trigger still names the panel it opens.
+        def pairing(html)
+          fragment = doc(html)
+          root = fragment.at_css('[data-slot="popover"]')
+          trigger = fragment.at_css('[data-slot="popover-trigger"]')
+          selector = root["data-poetry--core--popper-anchor-value"]
+          [fragment.css(selector).map { |node| node["data-slot"] }, selector, trigger["id"],
+           trigger["aria-controls"] == fragment.at_css('[data-slot="popover-content"]')["id"]]
+        end
+
+        def with_trigger_id(**given)
+          render_popover(label: "Panel") { |popover| popover.with_trigger(**given) { "Open" } }
+        end
+
+        def test_an_id_given_to_the_trigger_is_the_id_the_popper_anchors_to
+          symbol, string = [{ id: "account" }, { "id" => "account" }].map { |given| pairing(with_trigger_id(**given)) }
+
+          assert_equal [%w[popover-trigger], "#account", "account", true], symbol
+          assert_equal symbol, string
+          assert_equal [%w[popover-trigger], "#a", "a", true], pairing(with_trigger_id(id: "a"))
+        end
+
+        def test_a_blank_id_leaves_the_trigger_the_id_the_popover_gives_it
+          found, selector, id, controls = pairing(with_trigger_id(id: ""))
+
+          assert_match(/\Apoetry-popover-\h+-trigger\z/, id)
+          assert_equal [%w[popover-trigger], "##{id}", true], [found, selector, controls]
+        end
+
+        # A hash before any of these would be no selector, or one for
+        # another element: "#account.menu" asks for a class, "#1st" is not
+        # a selector at all.
+        def test_an_id_that_is_not_one_word_is_anchored_to_as_the_attribute_it_is
+          {
+            "account.menu:1" => '[id="account.menu:1"]',
+            "1st" => '[id="1st"]',
+            "_draft" => '[id="_draft"]',
+            "account menu" => '[id="account menu"]',
+            "konto-für" => '[id="konto-für"]',
+            'the "big" \\one' => '[id="the \\"big\\" \\\\one"]'
+          }.each do |id, selector|
+            assert_equal [%w[popover-trigger], selector, id, true], pairing(with_trigger_id(id: id))
+          end
+        end
+
+        def test_the_popovers_own_id_names_its_trigger_whatever_it_holds
+          plain, dotted = %w[filters filters.panel].map do |id|
+            pairing(render_popover(id: id, label: "Panel") { |popover| popover.with_trigger { "Open" } })
+          end
+
+          assert_equal [%w[popover-trigger], "#filters-trigger", "filters-trigger", true], plain
+          assert_equal [%w[popover-trigger], '[id="filters.panel-trigger"]', "filters.panel-trigger", true], dotted
+        end
+
+        def test_a_composed_trigger_is_handed_the_id_it_was_given
+          html = render_popover(label: "Panel") do |popover|
+            popover.with_trigger(compose: true, id: "workspace") do |wiring|
+              ActionController::Base.helpers.tag.button("Workspace", **wiring)
+            end
+          end
+
+          assert_equal [%w[popover-trigger], "#workspace", "workspace", true], pairing(html)
+        end
+
+        def test_an_anchor_part_is_anchored_to_whatever_id_the_trigger_is_given
+          html = render_popover do |popover|
+            popover.with_anchor { "Anchored here" }
+            popover.with_trigger(id: "account") { "Open" }
+            popover.with_title { "Dimensions" }
+          end
+          fragment = doc(html)
+
+          assert_nil fragment.at_css('[data-slot="popover"]')["data-poetry--core--popper-anchor-value"]
+          assert_equal(%w[account], fragment.css('[data-slot="popover-trigger"]').map { |trigger| trigger["id"] })
+        end
+
         def test_modal_true_forwards_to_the_controller_value
           root = doc(render_popover(modal: true)).css('[data-slot="popover"]').first
 

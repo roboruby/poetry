@@ -66,6 +66,9 @@ module Poetry
                          "cannot drop the aria; aria-controls renders even while closed (the stable id is the " \
                          "wiring's resolution seam).",
                     renders: lambda { |**options, &block|
+                      # The popper anchors to the trigger by its id, so an id
+                      # the caller gives is taken here and both say it.
+                      @trigger_id = (options.delete(:id) || options.delete("id")).presence
                       wiring = {
                         "id" => trigger_id, "data-slot" => "popover-trigger",
                         "aria-haspopup" => "dialog", "aria-expanded" => open.to_s, "aria-controls" => content_id
@@ -204,8 +207,25 @@ module Poetry
 
         private
 
-        # The selector the popper anchors to: the trigger's id.
-        def trigger_anchor_selector = "##{trigger_id}"
+        # The trigger's id, which the popper anchors to: the caller's id:
+        # on with_trigger, else a server-stable one.
+        def trigger_id
+          @trigger_id ||= super
+        end
+
+        # The selector the popper anchors to: the trigger, by its id. An id
+        # that is one word (a letter, then letters, digits, hyphens and
+        # underscores, as an id Poetry derives is) is named with a hash.
+        # Any other id a caller gives (a dot or a colon in it, a digit
+        # first) would be no selector written so, or another one, and is
+        # matched as the attribute it is.
+        def trigger_anchor_selector
+          id = trigger_id
+          return "##{id}" if id.match?(/\A[A-Za-z][\w-]*\z/)
+
+          quoted = id.gsub(/["\\]/) { |character| "\\#{character}" }
+          %([id="#{quoted}"])
+        end
 
         private :title_id, :description_id, :content_attributes
       end
