@@ -19,6 +19,15 @@ module Poetry
 
         element :icon, ""
 
+        # The indicator holds both glyphs, the check and the minus, and
+        # its own state shows one of them: the minus while the box is
+        # mixed, the check otherwise. The state changes in the browser,
+        # where nothing renders again (a press resolves a mixed box to
+        # checked, a select-all parent turns mixed when some of its rows
+        # are chosen), so the glyph is not chosen at render.
+        element :icon_check, "[[data-indeterminate]>&]:hidden"
+        element :icon_minus, "[:not([data-indeterminate])>&]:hidden"
+
         # The form participant + the store: visually hidden, out of the
         # accessibility tree (the button is the accessible control).
         element :input, "sr-only"

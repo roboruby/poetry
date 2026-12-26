@@ -1947,8 +1947,10 @@ components:
     elements:
     - indicator
     - icon
+    - icon_check
+    - icon_minus
     - input
-    capsule: 82a50988cc2b
+    capsule: 3155d74ec1de
     controllers:
     - identifier: poetry--core--checked
       targets: []
@@ -2002,8 +2004,9 @@ components:
         condition: 'checked: :indeterminate (server/programmatic only; the first toggle
           resolves it to checked)'
     - name: checkbox-indicator
-      description: Centering span around the check glyph (minus when indeterminate)
-        - CSS-hidden while unchecked, never unmounted
+      description: Centering span around the two glyphs, the check and the minus,
+        of which it shows one (the minus while indeterminate) - CSS-hidden while unchecked,
+        never unmounted
       states:
       - attr: data-checked
         condition: mirrors the control (the controller reflects state on every part
@@ -2011,7 +2014,8 @@ components:
       - attr: data-unchecked
         condition: mirrors the control - the indicator is invisible
       - attr: data-indeterminate
-        condition: mirrors the control - the glyph swaps to minus
+        condition: mirrors the control - the minus shows and the check hides, whether
+          the state was rendered or set in the browser
     stimulus:
     - element: root
       controllers:

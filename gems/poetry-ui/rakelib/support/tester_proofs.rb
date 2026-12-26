@@ -123,6 +123,10 @@ class PoetryTesterProofs
     tables_handles_say_the_width_drawn: "table handles say the width their column is drawn at: all of them when " \
                                         "the window narrows, the ones not used once one is, and the last " \
                                         "column's when the window widens again",
+    tables_select_all_draws_what_it_says: "data table's select-all box draws what it says: nothing with no " \
+                                          "row chosen, a dash with some, a tick with all, and a press on the " \
+                                          "dash chooses every row; a checkbox rendered mixed draws a tick " \
+                                          "once it is pressed",
     reorderable_list_moves_by_button_and_keyboard: "reorderable list moves a row by button and by keyboard, " \
                                                    "keeps focus, and the order on the page is the server's",
     reorderable_list_drags_and_refuses: "reorderable list drags a row by its grip, and puts back a move the " \
@@ -1997,6 +2001,44 @@ class PoetryTesterProofs
     @session.current_window.resize_to(*POETRY_BROWSER_VIEWPORT)
   end
 
+  # What a selectable Data Table's header box draws. With some rows chosen
+  # and not all it says mixed, which the Data Table tester's proof reads;
+  # what it drew was a tick. A Checkbox held the one glyph it was rendered
+  # with, and its state changes in the browser: the header box is rendered
+  # empty and turns mixed there, and a box rendered mixed is checked by a
+  # press, after which it drew a dash. No picture saw either, since a
+  # preview is drawn at rest. Here rows are chosen and let go with a real
+  # pointer, and after each press the box draws what it says: nothing, a
+  # dash or a tick, and never two glyphs. A press on the dash chooses
+  # every row, as the Data Table guide says. Then the Checkbox by itself,
+  # rendered mixed and pressed once.
+  def tables_select_all_draws_what_it_says
+    visit("/previews/poetry/ui/data_table/selectable")
+    all = "[data-slot='data-table-select-all']"
+    row = "[data-slot='data-table-select-row']"
+
+    box_draws(all, "false", [], "with no row chosen")
+    press_at(*centre_of(row))
+    box_draws(all, "mixed", %w[dash], "with one row of three chosen")
+
+    press_at(*centre_of(all))
+    box_draws(all, "true", %w[tick], "once the dash was pressed")
+    raise "a press on the dash did not choose every row" unless
+      @session.has_css?("#{row}[aria-checked='true']", count: 3)
+
+    press_at(*centre_of(row))
+    box_draws(all, "mixed", %w[dash], "with one row of three let go again")
+    press_at(*centre_of(row))
+    box_draws(all, "true", %w[tick], "with that row chosen again")
+    press_at(*centre_of(all))
+    box_draws(all, "false", [], "once the tick was pressed")
+
+    visit("/previews/poetry/ui/checkbox/indeterminate")
+    box_draws("[data-slot='checkbox']", "mixed", %w[dash], "a checkbox rendered mixed")
+    press_at(*centre_of("[data-slot='checkbox']"))
+    box_draws("[data-slot='checkbox']", "true", %w[tick], "a checkbox rendered mixed, once pressed")
+  end
+
   # The registration guard finds nothing missing on a healthy page.
   def registration_guard_passes
     visit("/previews/poetry/ui/dialog/default")
@@ -2313,6 +2355,34 @@ class PoetryTesterProofs
     end
 
     head_widths
+  end
+
+  # What a checkbox says and what its indicator draws: aria-checked, and
+  # each glyph of the indicator a person can see, a dash when it is far
+  # wider than it is tall and a tick otherwise.
+  def box_now(selector)
+    @session.evaluate_script(<<~JS, selector)
+      (() => {
+        const box = document.querySelector(arguments[0]);
+        const seen = [...box.querySelectorAll("[data-slot='checkbox-indicator'] > svg")]
+          .filter((glyph) => glyph.checkVisibility({ checkVisibilityCSS: true }));
+        return [box.getAttribute("aria-checked"), seen.map((glyph) => {
+          const drawn = glyph.getBBox();
+          return drawn.height * 4 < drawn.width ? "dash" : "tick";
+        })];
+      })()
+    JS
+  end
+
+  # Waits for a checkbox to say a state and draw the glyphs named, and
+  # says what it says and draws when it never does.
+  def box_draws(selector, says, glyphs, at)
+    now = nil
+    return if wait_for { (now = box_now(selector)) == [says, glyphs] }
+
+    words = ->(drawn) { drawn.empty? ? "nothing" : "a #{drawn.join(" and a ")}" }
+    raise "#{at}, the box says #{now.first} and draws #{words.call(now.last)}: " \
+          "it should say #{says} and draw #{words.call(glyphs)}"
   end
 
   # Counts, from here on, the visits Turbo makes on this page: a refresh is one.

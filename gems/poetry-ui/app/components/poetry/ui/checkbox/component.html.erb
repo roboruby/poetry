@@ -3,9 +3,12 @@
     The controller lives on the button; the input resolves by stable id. %>
 <%= element_tag(:button, **root_attributes) do %>
   <span data-slot="checkbox-indicator" <% if indeterminate? %>data-indeterminate=""<% elsif checked? %>data-checked=""<% else %>data-unchecked=""<% end %> aria-hidden="true" class="<%= css(:indicator) %>">
-    <%# MinusIcon on indeterminate is a POETRY ADDITION (shadcn renders a
-        check for mixed state - a real gap). %>
-    <%= render Poetry::Ui::Icon::Component.new(name: indeterminate? ? :minus : :check, class: css(:icon)) %>
+    <%# Both glyphs, the check and then the minus: a mixed box draws the
+        minus (a POETRY ADDITION), any other the check. The indicator's
+        state shows the one and hides the other (see the Style), since
+        the state changes in the browser, where nothing renders again. %>
+    <%= render Poetry::Ui::Icon::Component.new(name: :check, class: css(:icon, class: css(:icon_check))) %>
+    <%= render Poetry::Ui::Icon::Component.new(name: :minus, class: css(:icon, class: css(:icon_minus))) %>
   </span>
 <% end %>
 <% if form_participant? %>

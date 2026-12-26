@@ -100,13 +100,15 @@ module Poetry
                "data-indeterminate" => "checked: :indeterminate (server/programmatic only; " \
                                        "the first toggle resolves it to checked)"
              }
-        part "checkbox-indicator", "Centering span around the check glyph (minus when " \
-                                   "indeterminate) - CSS-hidden while unchecked, never unmounted",
+        part "checkbox-indicator", "Centering span around the two glyphs, the check and the minus, of which " \
+                                   "it shows one (the minus while indeterminate) - CSS-hidden while " \
+                                   "unchecked, never unmounted",
              states: {
                "data-checked" => "mirrors the control (the controller reflects state on " \
                                  "every part wearing the triple)",
                "data-unchecked" => "mirrors the control - the indicator is invisible",
-               "data-indeterminate" => "mirrors the control - the glyph swaps to minus"
+               "data-indeterminate" => "mirrors the control - the minus shows and the check hides, " \
+                                       "whether the state was rendered or set in the browser"
              }
 
         # Whether checked: is :indeterminate.

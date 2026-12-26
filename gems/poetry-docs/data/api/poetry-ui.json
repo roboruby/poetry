@@ -6232,7 +6232,7 @@
       "path": "Poetry::Ui::Checkbox::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A checkbox. A hidden native <input type=checkbox> is the form\nparticipant and the source of truth (server-rendered\nname/value/checked, Rails \"1\"/\"0\" plus the unchecked-hidden\npair), while the visual button[role=checkbox] only reflects it\nvia aria-checked and the data-checked / data-unchecked /\ndata-indeterminate triple. Toggling flips the input and lets the\nreal change event bubble; a native form reset re-syncs the\nvisual state from the input. checked: is tri-valued - true,\nfalse, or :indeterminate (for select-all parents).\n\nThe button and inputs render as siblings with no wrapper\nelement, so peer-* label styling keyed on the `peer` class works.\n\n**Anatomy** (`data-slot` parts):\n\n- `checkbox` - The visual button[role=checkbox] - reflects the hidden input via aria-checked plus the checked triple\n- `checkbox-indicator` - Centering span around the check glyph (minus when indeterminate) - CSS-hidden while unchecked, never unmounted",
+      "docstring": "A checkbox. A hidden native <input type=checkbox> is the form\nparticipant and the source of truth (server-rendered\nname/value/checked, Rails \"1\"/\"0\" plus the unchecked-hidden\npair), while the visual button[role=checkbox] only reflects it\nvia aria-checked and the data-checked / data-unchecked /\ndata-indeterminate triple. Toggling flips the input and lets the\nreal change event bubble; a native form reset re-syncs the\nvisual state from the input. checked: is tri-valued - true,\nfalse, or :indeterminate (for select-all parents).\n\nThe button and inputs render as siblings with no wrapper\nelement, so peer-* label styling keyed on the `peer` class works.\n\n**Anatomy** (`data-slot` parts):\n\n- `checkbox` - The visual button[role=checkbox] - reflects the hidden input via aria-checked plus the checked triple\n- `checkbox-indicator` - Centering span around the two glyphs, the check and the minus, of which it shows one (the minus while indeterminate) - CSS-hidden while unchecked, never unmounted",
       "examples": [
         {
           "title": "A form checkbox",
@@ -6336,7 +6336,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/checkbox/component.rb",
-          "line": 158
+          "line": 160
         },
         {
           "name": "unchecked_value",

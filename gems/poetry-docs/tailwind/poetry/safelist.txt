@@ -131,6 +131,7 @@
 [--translate-y:calc(-1*var(--drawer-swipe-movement-y,0px))]
 [--translate-y:calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px))]
 [:focus>&]:text-inherit
+[:not([data-indeterminate])>&]:hidden
 [:not([data-selected])>&]:hidden
 [@media(scripting:none)]:hidden
 [[data-copied]_&]:opacity-0
@@ -138,6 +139,7 @@
 [[data-copied]_&]:scale-0
 [[data-copied]_&]:scale-100
 [[data-disabled]_&]:pointer-events-none
+[[data-indeterminate]>&]:hidden
 [[data-island-mounted]>&]:hidden
 [[data-island-mounted]>&]:invisible
 [[data-slot$=-item-text]:has(>svg:first-child)+&]:col-start-2

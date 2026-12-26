@@ -78,20 +78,39 @@ module Poetry
           assert fragment.css('input[type="checkbox"]').first.key?("checked")
         end
 
-        def test_indeterminate_renders_mixed_with_the_minus_glyph_and_an_unchecked_input
+        def test_indeterminate_renders_mixed_on_the_control_and_the_indicator_with_an_unchecked_input
           fragment = doc(render_checkbox(name: "all", checked: :indeterminate))
           control = fragment.css('[data-slot="checkbox"]').first
+          indicator = fragment.css('[data-slot="checkbox-indicator"]').first
 
           assert_equal "mixed", control["aria-checked"]
           assert control.key?("data-indeterminate")
           refute control.key?("data-checked")
           refute control.key?("data-unchecked")
-          # POETRY ADDITION: the MinusIcon (shadcn shows a check for mixed);
+          assert indicator.key?("data-indeterminate")
+          refute indicator.key?("data-checked")
+          refute indicator.key?("data-unchecked")
           # input.checked stays false (unchecked_value submits).
-          assert_includes fragment.css('[data-slot="checkbox-indicator"] svg').first.inner_html, "M5 12h14"
-          refute_includes doc(render_checkbox(name: "all", checked: true))
-            .css('[data-slot="checkbox-indicator"] svg').first.inner_html, "M5 12h14"
           refute fragment.css('input[type="checkbox"]').first.key?("checked")
+        end
+
+        # The glyph a box draws is chosen in the browser, by the
+        # indicator's state, because the state changes there: a press
+        # resolves a mixed box to checked, and a select-all parent turns
+        # mixed when some of its rows are chosen. So a box holds both
+        # glyphs whatever state it was rendered in, the check and then the
+        # minus (a POETRY ADDITION), and each carries the class that hides
+        # it in the state it does not draw. That the classes hide and show
+        # as they read is proven in Chrome (rake test:testers).
+        def test_the_indicator_holds_the_check_and_the_minus_in_every_state_each_hidden_by_the_state_it_does_not_draw
+          [false, true, :indeterminate].each do |state|
+            glyphs = doc(render_checkbox(name: "all", checked: state)).css('[data-slot="checkbox-indicator"] > svg')
+
+            assert_equal ["M20 6 9 17l-5-5", "M5 12h14"], glyphs.map { |glyph| glyph.at_css("path")["d"] },
+                         state.inspect
+            assert_equal ["[[data-indeterminate]>&]:hidden", "[:not([data-indeterminate])>&]:hidden"],
+                         glyphs.map { |glyph| glyph["class"] }, state.inspect
+          end
         end
 
         def test_disabled_lands_on_the_button_and_both_inputs
