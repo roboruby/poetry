@@ -5971,7 +5971,7 @@ components:
     - title
     - description
     - body
-    capsule: a2837a07b999
+    capsule: 3a9f9c448990
     controllers:
     - identifier: poetry--core--drawer
       targets:

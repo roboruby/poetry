@@ -45,11 +45,15 @@ visual fragments under `themes/`.
 - `bundle exec rake test:drawer` — the drawer gate (Chrome): with motion
   on, a drawer comes in from outside the window on the edge it opens from,
   to its first snap point when it has them, and under reduced motion it
-  is at rest at once. Every other browser task emulates reduced motion,
+  does not travel. Every other browser task emulates reduced motion,
   where an entry that never runs looks the same as one that does: a proof
   about motion turns motion on for itself (`with_motion` in
   `rakelib/support/drawer_proofs.rb`) and reads the page's frames and
-  transition events, never a clock. A drawer opened from inside a sheet
+  transition events, never a clock. The preview layout switches every
+  transition and animation off under reduced motion, for the pictures; an
+  app has no such rule, so a proof that a component honours the
+  preference deletes that rule from the page first (`UNRIG_JS`), or it
+  proves nothing. A drawer opened from inside a sheet
   that rests at a snap point stands where it stands alone. What needs a
   sheet with controls of its own, or one drawer inside another, is proven
   on `/dgate`, the dummy host's page for it. CI runs it in the `browser`

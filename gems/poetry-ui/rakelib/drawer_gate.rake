@@ -4,7 +4,10 @@
 # proven in a real browser (rakelib/support/drawer_proofs.rb holds the
 # proofs). The rig the browser tasks share emulates reduced motion, and
 # under it a drawer that never slid in looked the same as one that did:
-# the proofs about the entry run with motion on. What needs a sheet with
+# the proofs about the entry run with motion on. The preview layout goes
+# further and switches every transition off under reduced motion, which
+# an app does not: the proof that a drawer honours the preference deletes
+# that rule from the page first. What needs a sheet with
 # controls of its own, or one drawer inside another, is proven on the
 # drawer gate (/dgate), the dummy host's page for it: the previews' sheet
 # holds no control and they nest no drawer. Browser-gated like visual/axe

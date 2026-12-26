@@ -13810,7 +13810,7 @@
       "path": "Poetry::Ui::Drawer::Component",
       "type": "class",
       "superclass": "Poetry::Ui::Dialog::Component",
-      "docstring": "A drawer: an edge-anchored dialog you can SWIPE away, most at\nhome as the mobile bottom sheet. Everything hard is inherited\nfrom Dialog (the native <dialog> focus trap, required title,\ndismissible:); the drawer adds the swipe gesture, the\nedge-rounded popup with transition-driven enter/exit, the\noptional grab handle, and snap_points: preset resting heights\nfor bottom sheets. A sheet with snap points always has its\nhandle, and there it is a button: a press, Enter or Space moves\nthe sheet to its next height, so a drag is never the only way\nto what the sheet holds below the window. open: is inherited\ntoo: the drawer the server decides is open slides in when the\npage arrives, at its first snap point when it has them.\n\noverscroll: true lets a drag against the open edge give a little\nand spring back, with the drawer's surface continuing past that\nedge so no gap shows. Nested drawer stacking visuals are not\nsupported.\n\n**Anatomy** (`data-slot` parts):\n\n- `drawer` - Root wrapper around the trigger and the <dialog> element\n- `drawer-content` - The <dialog> popup - the edge chrome, presence animation, and the swipe contract all ride here (::backdrop inherits the swipe vars, so the overlay fade rides along)\n- `drawer-swipe-handle` - The grab pill - a drag may always start on it. With show_swipe_handle: true it is decoration (aria-hidden); on a sheet with snap_points: it is a named button that steps the sheet to its next height on a press, Enter or Space, and by the arrows, Home and End\n- `drawer-header` - Title block at the top of the popup\n- `drawer-title` - The heading - the drawer's accessible name (required slot)\n- `drawer-description` - Muted copy under the title, wired to aria-describedby\n- `drawer-body` - The scrollable content region between header and footer\n- `drawer-footer` - Action row pinned to the bottom of the popup",
+      "docstring": "A drawer: an edge-anchored dialog you can SWIPE away, most at\nhome as the mobile bottom sheet. Everything hard is inherited\nfrom Dialog (the native <dialog> focus trap, required title,\ndismissible:); the drawer adds the swipe gesture, the\nedge-rounded popup with transition-driven enter/exit, the\noptional grab handle, and snap_points: preset resting heights\nfor bottom sheets. A sheet with snap points always has its\nhandle, and there it is a button: a press, Enter or Space moves\nthe sheet to its next height, so a drag is never the only way\nto what the sheet holds below the window. open: is inherited\ntoo: the drawer the server decides is open slides in when the\npage arrives, at its first snap point when it has them.\n\noverscroll: true lets a drag against the open edge give a little\nand spring back, with the drawer's surface continuing past that\nedge so no gap shows. Nested drawer stacking visuals are not\nsupported.\n\nFor a person who asked for reduced motion the drawer does not\ntravel: it is there at once, leaves at once, and steps between\nits snap points at once.\n\n**Anatomy** (`data-slot` parts):\n\n- `drawer` - Root wrapper around the trigger and the <dialog> element\n- `drawer-content` - The <dialog> popup - the edge chrome, presence animation, and the swipe contract all ride here (::backdrop inherits the swipe vars, so the overlay fade rides along)\n- `drawer-swipe-handle` - The grab pill - a drag may always start on it. With show_swipe_handle: true it is decoration (aria-hidden); on a sheet with snap_points: it is a named button that steps the sheet to its next height on a press, Enter or Space, and by the arrows, Home and End\n- `drawer-header` - Title block at the top of the popup\n- `drawer-title` - The heading - the drawer's accessible name (required slot)\n- `drawer-description` - Muted copy under the title, wired to aria-describedby\n- `drawer-body` - The scrollable content region between header and footer\n- `drawer-footer` - Action row pinned to the bottom of the popup",
       "examples": [
         {
           "title": "",
@@ -13834,7 +13834,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/drawer/component.rb",
-          "line": 113
+          "line": 117
         },
         {
           "name": "modal",
@@ -13851,7 +13851,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/drawer/component.rb",
-          "line": 122
+          "line": 126
         },
         {
           "name": "overscroll",
@@ -13868,7 +13868,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/drawer/component.rb",
-          "line": 134
+          "line": 138
         },
         {
           "name": "show_swipe_handle",
@@ -13885,7 +13885,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/drawer/component.rb",
-          "line": 117
+          "line": 121
         },
         {
           "name": "snap_points",
@@ -13902,7 +13902,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/drawer/component.rb",
-          "line": 128
+          "line": 132
         }
       ],
       "constants": [
@@ -13941,7 +13941,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/drawer/style.rb",
-          "line": 131
+          "line": 141
         }
       ],
       "constants": []

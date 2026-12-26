@@ -22,6 +22,10 @@ module Poetry
       # edge so no gap shows. Nested drawer stacking visuals are not
       # supported.
       #
+      # For a person who asked for reduced motion the drawer does not
+      # travel: it is there at once, leaves at once, and steps between
+      # its snap points at once.
+      #
       # @example
       #   render Poetry::Ui::Drawer::Component.new(show_swipe_handle: true) do |drawer|
       #     drawer.with_trigger { "Open drawer" }
