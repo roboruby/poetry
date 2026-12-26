@@ -101,7 +101,10 @@ module Poetry
         "swipe-direction" => "toast swipe (reserved)",
         "type" => "questionnaire choice input kind (server-rendered: radio | checkbox)",
         "shortcut" => "questionnaire choice key label (server-rendered; the controller matches " \
-                      "keystrokes against it)"
+                      "keystrokes against it)",
+        "motion" => "an app's own motion setting on <html> (consumer-stamped: reduce stills Poetry with " \
+                    "the system's motion on, full keeps it under the system's preference; the rule in " \
+                    "poetry-core's tokens/aliases.css reads it, and the indeterminate progress bar)"
       }.freeze
 
       EXTRACTORS = [

@@ -149,11 +149,11 @@
         Poetry whatever the system says, and
         <code>data-motion="full"</code> keeps its motion for a person whose
         system asks for less. It is the same attribute the motion gem's
-        effects read. Where a part has classes of its own written for the
-        system's setting, those follow the system and not the attribute:
-        an indeterminate progress bar travels, or pulses in place, by the
-        system's setting alone. The charts gem reads the system's setting
-        too.
+        effects read. Two things stay as the system asks where the
+        attribute says <code>"full"</code>, each by a class written for
+        the system's setting itself: an indeterminate progress bar goes on
+        pulsing in place, and the shimmer on text that is loading stays
+        stopped. The charts gem reads the system's setting alone.
       </p>
     <% end %>
     <%= poetry_code_block(code: motion_setting_source, language: "html", label: "Reduced motion for this page, whatever the system says") %>

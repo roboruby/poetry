@@ -189,6 +189,22 @@ module Poetry
         end
       end
 
+      # The segment stands and pulses for a person who asked for reduced
+      # motion, however they asked: by the system's setting, or in an app
+      # that says data-motion="reduce" on its page. A bar with a known
+      # amount has neither class.
+      def test_an_indeterminate_bar_pulses_in_place_under_either_way_of_asking_for_less_motion
+        indicator = lambda do |**options|
+          render_inline(Progress::Component.new(label: "Sync", **options))
+            .css('[data-slot="progress-indicator"]').first["class"].split
+        end
+        still = %w[motion-reduce:start-[30%] motion-reduce:animate-pulse in-data-[motion=reduce]:start-[30%]
+                   in-data-[motion=reduce]:animate-pulse]
+
+        assert_empty still - indicator.call(indeterminate: true)
+        assert_equal still, still - indicator.call(value: 40)
+      end
+
       # A value past either end is held to it, in aria and on the bar.
       def test_progress_holds_a_value_past_its_ends
         over = render_inline(Progress::Component.new(value: 150, label: "Sync")).css('[data-slot="progress"]').first

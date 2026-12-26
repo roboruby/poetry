@@ -10524,7 +10524,7 @@ components:
     - indicator_indeterminate
     - label
     - value
-    capsule: 19e9ff329323
+    capsule: 3e51a01fc3c1
     agent_rules:
     - 'label: is REQUIRED - it is the progressbar''s accessible name and, by default,
       the visible caption.'

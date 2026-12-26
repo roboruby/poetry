@@ -10,12 +10,13 @@ PoetryMotion.family "kept" do
                                                   runs: "spin"
   keeps "loading Toast's icon", page: "toast/loading", part: '[data-slot="toast-icon"]', runs: "spin"
   # An indeterminate Progress travels with motion on and pulses in place
-  # under the system's preference: its own classes say which, and they
-  # read the system's preference alone, so the states an app forces are
-  # not held here.
+  # where a person asked for less: its own classes say which, for the
+  # system's preference and for an app's data-motion="reduce". Under the
+  # preference it pulses whatever the app says, so with data-motion="full"
+  # too.
   keeps "indeterminate Progress, pulsing in place", page: "progress/indeterminate",
                                                     part: '[data-slot="progress-indicator"]', runs: "pulse",
-                                                    states: %i[preference kept]
+                                                    states: %i[preference forced kept]
   keeps "Skeleton", page: "skeleton/line", part: '[data-slot="skeleton"]', runs: "pulse"
   keeps "Deferred's placeholder", page: "deferred/default", part: '[data-slot="skeleton"]', runs: "pulse"
   keeps "Input OTP's caret", page: "input_otp/default", part: '[data-slot="input-otp-caret"]:not([hidden])',

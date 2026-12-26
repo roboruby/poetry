@@ -1242,6 +1242,8 @@ hover:text-foreground
 hover:underline
 in-[a,button]:cursor-pointer
 in-[a:hover,button:hover]:text-foreground
+in-data-[motion=reduce]:animate-pulse
+in-data-[motion=reduce]:start-[30%]
 in-data-[slot=card-content]:bg-transparent
 in-data-[slot=popover-content]:bg-transparent
 in-data-numbered:[counter-increment:line]
