@@ -3229,7 +3229,7 @@
           "scope": "class",
           "group": null,
           "signature": "exitPresence(element, { onRemove, measure = false, property } = {})",
-          "docstring": "Runs the exit: flips the pair to data-closed and HOLDS the node in the\nDOM until its CSS exit animation/transition finishes, then hands\nremoval back to the caller (this module never removes DOM). onRemove\nruns at most once, on the first of animationend / transitionend (on the\nelement itself, not a child) or the safety timeout - or synchronously\nwhen no exit animation exists. data-ending-style rides the whole exit.",
+          "docstring": "Runs the exit: flips the pair to data-closed and HOLDS the node in the\nDOM until its CSS exit animation/transition finishes, then hands\nremoval back to the caller (this module never removes DOM). onRemove\nruns at most once, on the first of animationend / transitionend (on the\nelement itself, not a child and not one of its pseudo-elements) or the\nsafety timeout - or synchronously when no exit animation exists.\ndata-ending-style rides the whole exit.",
           "params": [
             {
               "name": "element",
@@ -3275,7 +3275,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/presence.js",
-          "line": 132
+          "line": 133
         },
         {
           "name": "presenceMotionMs",
@@ -3300,7 +3300,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/presence.js",
-          "line": 200
+          "line": 206
         }
       ],
       "constants": []

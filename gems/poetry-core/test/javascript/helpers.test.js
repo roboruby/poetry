@@ -269,6 +269,33 @@ describe("presence", () => {
     spy.mockRestore()
   })
 
+  // A dialog's backdrop is drawn by a pseudo-element, and so is anything a
+  // class puts in ::before or ::after. What one of them runs ends with an
+  // event whose target is the element itself, and only its pseudoElement
+  // says whose it was: it is not the element's own exit ending.
+  it.each([
+    ["transitionend", "::backdrop"],
+    ["animationend", "::backdrop"],
+    ["animationend", "::after"]
+  ])("the %s of the element's %s does not end its exit", (type, pseudoElement) => {
+    const panel = mount()
+    const spy = stubStyle({ animationName: "poetry-exit", animationDuration: "0.3s" })
+    const onRemove = vi.fn()
+    const ended = (pseudo) => Object.assign(new Event(type, { bubbles: true }), { pseudoElement: pseudo })
+
+    exitPresence(panel, { onRemove })
+    panel.dispatchEvent(ended(pseudoElement))
+
+    expect(onRemove, "the pseudo-element's own motion ended, the element's exit did not").not.toHaveBeenCalled()
+    expect(panel.hasAttribute("data-ending-style")).toBe(true)
+
+    panel.dispatchEvent(ended(""))
+    expect(onRemove).toHaveBeenCalledTimes(1)
+    expect(panel.hasAttribute("data-ending-style")).toBe(false)
+
+    spy.mockRestore()
+  })
+
   it("the safety timeout removes even when the end event never fires", () => {
     vi.useFakeTimers()
     const panel = mount()

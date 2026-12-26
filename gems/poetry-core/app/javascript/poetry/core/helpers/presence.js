@@ -116,8 +116,9 @@ export function enterPresence(element, { measure = false, property } = {}) {
  * DOM until its CSS exit animation/transition finishes, then hands
  * removal back to the caller (this module never removes DOM). onRemove
  * runs at most once, on the first of animationend / transitionend (on the
- * element itself, not a child) or the safety timeout - or synchronously
- * when no exit animation exists. data-ending-style rides the whole exit.
+ * element itself, not a child and not one of its pseudo-elements) or the
+ * safety timeout - or synchronously when no exit animation exists.
+ * data-ending-style rides the whole exit.
  *
  * @param {HTMLElement} element
  * @param {Object} [options]
@@ -155,6 +156,11 @@ export function exitPresence(element, { onRemove, measure = false, property } = 
 
   const settle = (event) => {
     if (event && event.target !== element) return // a child's animation is not ours
+    // Nor is a pseudo-element's: what a ::backdrop, a ::before or an
+    // ::after runs ends with an event whose target is the element, and a
+    // backdrop that fades faster than its dialog leaves would end the exit
+    // with the dialog still on its way out.
+    if (event?.pseudoElement) return
     if (settled) return
 
     settled = true
