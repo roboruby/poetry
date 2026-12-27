@@ -87,6 +87,8 @@ class PoetryTesterProofs
                                                              "refused file's alone too; a pointer's press moves " \
                                                              "it to no control",
     composer_chooses_from_menus: "composer chooses a mention by keyboard and a reference by pointer",
+    composer_chooses_an_option_whatever_its_name: "composer chooses an option whatever its name holds: an " \
+                                                  "apostrophe, double quotes, both, a bracket or a backslash",
     composer_chooses_from_a_server_fed_menu: "composer chooses from a menu the server feeds: its answer as it " \
                                              "came, the newest word's, and options the page rendered",
     composer_keeps_the_page_when_a_menus_server_fails: "composer keeps the page and the draft when a menu's " \
@@ -1424,6 +1426,22 @@ class PoetryTesterProofs
 
     chained(composer, composer.remove_reference("Roadmap.md"))
     raise "still referenced: #{composer.references.inspect}" unless composer.references.empty?
+  end
+
+  # An option's name is a person's or a file's, so it holds whatever they
+  # do. The preview's second person is given each name in turn.
+  def composer_chooses_an_option_whatever_its_name
+    names = ["Siobhán O'Brien", 'Ana "Bee" Diaz', %q(O'Brien "Bee"), "plan [v2].md", 'C:\plans']
+    names.product(%i[keyboard mouse]).each do |name, via|
+      visit("/previews/poetry/ui/composer/with_menus")
+      @session.execute_script(<<~JS, name)
+        document.querySelector("[data-slot='composer-menu-option'][data-label='Jordan Lee']")
+          .setAttribute("data-label", arguments[0])
+      JS
+      composer = Poetry::Ui::Testing::Composer.new(root_for("composer"), session: @session)
+      composer.choose("@", name, via: via)
+      raise "#{name.inspect} by #{via}: #{composer.text.inspect}" unless composer.text == "@jordan "
+    end
   end
 
   # A menu the server feeds, under real Turbo. A match by an address the

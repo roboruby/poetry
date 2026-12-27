@@ -159,7 +159,7 @@ module Poetry
           field.send_keys(typed)
           settle_menus
           menu = open_menu
-          target = menu.find("[data-slot='composer-menu-option'][data-label='#{option}']")
+          target = menu.find(:element, "data-slot": "composer-menu-option", "data-label": option)
           case via
           when :mouse then press(target)
           else arrow_to(menu, target)

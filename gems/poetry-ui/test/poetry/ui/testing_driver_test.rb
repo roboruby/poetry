@@ -432,6 +432,36 @@ module Poetry
         assert_equal [%i[down down enter], [false, true, false]], [keyboard.typed, group.items.map(&:checked)]
       end
 
+      # --- a composer's menu ---
+
+      # The stand-in composer, its field and its open menu in one: it keeps
+      # what is typed, and an option is found by its whole name.
+      class Suggestions < Group
+        attr_reader :typed
+
+        def find(selector, **asked)
+          return self unless selector == :element
+
+          items.find { |item| item.value == asked[:"data-label"] } ||
+            raise(Capybara::ElementNotFound, "no option #{asked.inspect}")
+        end
+
+        def send_keys(*keys) = (@typed ||= []).concat(keys)
+
+        def assert_no_selector(*, **) = nil
+      end
+
+      test "a composer's choice is the option with that name, whatever the name holds" do
+        ["Siobhán O'Brien", 'Ana "Bee" Diaz', "plan [v2].md"].each do |name|
+          @group = Suggestions.new("Ana", name, "Ben")
+          mouse = Mouse.new(group)
+          composer = poetry_composer(group, session: armed(mouse: mouse))
+
+          assert_same composer, composer.choose("@", name, via: :mouse)
+          assert_equal [["@"], [name]], [group.typed, group.items.select(&:checked).map(&:value)]
+        end
+      end
+
       # --- a tree whose rows a person moves ---
 
       # A move button of the stand-in tree: on or off, somewhere on screen,
