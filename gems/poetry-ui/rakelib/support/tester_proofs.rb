@@ -198,6 +198,9 @@ class PoetryTesterProofs
                                    "their padding, borders, corners, margins and places, in button groups, " \
                                    "toggle groups, inputs, tabs, an alert's action, a calendar's range, " \
                                    "pagination and a dialog",
+    text_sides_carousel_turns_round: "carousel's buttons and arrow keys go to the slide on their side, left to " \
+                                     "right and right to left, and the slide comes to rest flush with the " \
+                                     "edge text starts from",
     reorderable_list_moves_by_button_and_keyboard: "reorderable list moves a row by button and by keyboard, " \
                                                    "keeps focus, and the order on the page is the server's",
     reorderable_list_drags_and_refuses: "reorderable list drags a row by its grip, and puts back a move the " \
@@ -269,7 +272,8 @@ class PoetryTesterProofs
     "input_group/default" => "[data-slot]", "tabs/vertical_with_disabled" => "[data-slot]",
     "alert/with_action" => "[data-slot]", "calendar/range" => "[data-slot], button",
     "pagination/default" => "[data-slot]", "dialog/default" => "[data-slot]",
-    "bubble/with_reactions" => "[data-slot]"
+    "bubble/with_reactions" => "[data-slot]",
+    "carousel/spacing" => "[data-slot]"
   }.freeze
 
   # A point of the previews' window that no preview draws on.
@@ -2838,6 +2842,30 @@ class PoetryTesterProofs
     end
   end
 
+  # A carousel's slides run the way text does. Right to left its buttons
+  # and its arrow keys stayed as they were, so each sent the strip away
+  # from the side it stood on. A slide's picture is measured from the edge
+  # of the view text starts from, where it comes to rest. The strip is
+  # scrolled by script at once (reduced motion), so no scroll is waited on.
+  def text_sides_carousel_turns_round
+    %w[ltr rtl].each do |direction|
+      visit("/previews/poetry/ui/carousel/spacing")
+      write_direction(direction)
+      @session.execute_script("document.documentElement.setAttribute('data-motion', 'reduce')")
+      on, back = direction == "ltr" ? %i[right left] : %i[left right]
+      view = @session.find("[data-slot='carousel-content']")
+      { on => 1, back => 0 }.each do |key, slide|
+        view.send_keys(key)
+        raise "#{direction}: the #{key} arrow left slide #{slide + 1} at #{carousel_rest(slide)}px from its edge" unless
+          wait_for { carousel_rest(slide).abs <= 1 }
+      end
+      previous = edges_of("[data-slot='carousel-previous']").first
+      following = edges_of("[data-slot='carousel-next']").first
+      raise "#{direction}: Previous stands at #{previous} and Next at #{following}" unless
+        direction == "ltr" ? previous < following : following < previous
+    end
+  end
+
   # The registration guard finds nothing missing on a healthy page.
   def registration_guard_passes
     visit("/previews/poetry/ui/dialog/default")
@@ -3167,6 +3195,16 @@ class PoetryTesterProofs
     @session.evaluate_script(<<~JS, selector)
       (() => { const box = document.querySelector(arguments[0]).getBoundingClientRect()
                return [Math.round(box.left), Math.round(box.right)] })()
+    JS
+  end
+
+  # How far a slide's picture lies from the edge of the view text starts from, in px.
+  def carousel_rest(slide)
+    @session.evaluate_script(<<~JS, slide)
+      (() => { const view = document.querySelector("[data-slot='carousel-content']").getBoundingClientRect()
+               const picture = document.querySelectorAll("[data-slot='carousel-item']")[arguments[0]].firstElementChild
+               const box = picture.getBoundingClientRect()
+               return document.documentElement.dir === "rtl" ? view.right - box.right : box.left - view.left })()
     JS
   end
 

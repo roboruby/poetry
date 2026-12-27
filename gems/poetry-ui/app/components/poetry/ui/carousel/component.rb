@@ -29,8 +29,8 @@ module Poetry
           "Slides are REAL scroll content: they stay reachable by swipe, wheel, and keyboard even " \
           "before JS - never gate content behind the buttons alone.",
           "Size slides with item classes (basis-full default; basis-1/2 lg:basis-1/3 for a gallery).",
-          "Change slide spacing as a TRIO: track_classes: \"-ml-1\" plus item classes " \
-          "\"pl-1 -scroll-ml-1\" - the gutter padding and its snap scroll-margin move together."
+          "Change slide spacing as a TRIO: track_classes: \"-ms-1\" plus item classes " \
+          "\"ps-1 -scroll-ms-1\" - the gutter padding and its snap scroll-margin move together."
         ].freeze
 
         # States statically that with_item requires a content block, so
@@ -89,8 +89,8 @@ module Poetry
                                          doc: "Renders the prev/next buttons; slides stay reachable by swipe, wheel, " \
                                               "and keyboard without them."
         option :track_classes, :string,
-               doc: "Utility classes for the slide track - change spacing as a trio: track_classes: \"-ml-1\" pairs " \
-                    "with item classes \"pl-1 -scroll-ml-1\"."
+               doc: "Utility classes for the slide track - change spacing as a trio: track_classes: \"-ms-1\" pairs " \
+                    "with item classes \"ps-1 -scroll-ms-1\"."
 
         validates :orientation, inclusion: { in: ORIENTATIONS }
 

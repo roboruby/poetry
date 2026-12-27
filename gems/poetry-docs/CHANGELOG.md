@@ -68,6 +68,7 @@
 - The examples follow the direction a page is read in. Tables, sidebars, input groups and a dozen more named the left and the right for an amount's column, a rule or a gap, and a sample copied into a page read right to left kept them on the wrong side. They name the start and the end now (`text-end`, `ms-auto`, `border-s`); left to right nothing moves. The Carousel's spacing example keeps its physical classes, which replace the Carousel's own side for side.
 - The Data Table guide says that a sized table's last column takes the room the others leave, past its own `max_size:` too, and what its handle does then.
 - The docs site's own copies of the nine themes name the start and the end of a line where they named the left and the right (see poetry-ui), so a page read right to left is the mirror of the same page read left to right.
+- The Carousel's spacing example names the start of the line: `-ms-1` on the track, `ps-1 -scroll-ms-1` on the items.
 
 ## [0.2.0] - 2026-12-15
 

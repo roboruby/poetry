@@ -6,8 +6,8 @@ import { registerPoetryControllers } from "@poetry/controllers"
 // file proves: prev/next page the VIEWPORT by a rect delta (start-aligned,
 // scroll-margin-adjusted - never scrollIntoView, whose alignment bubbles
 // to ancestors and whose "nearest" no-ops on multi-visible stacks),
-// button state follows the nearest-slide index (rect-based - RTL-safe by
-// construction) plus the end-of-scroller (contain-scroll parity),
+// button state follows the nearest-slide index (rect-based, from the edge
+// the text starts at) plus the end-of-scroller (contain-scroll parity),
 // arrows page per orientation, and the select event carries the index.
 // The real snap physics are the platform's (browser rig).
 
@@ -211,6 +211,63 @@ describe("poetry--core--carousel", () => {
     expect(detail).toEqual({ index: 1 })
   })
 
+  // Right to left the slides run leftward from the viewport's right edge.
+  describe("under dir=rtl", () => {
+    const rtl = (current, { widths = [300, 300, 300] } = {}) => {
+      el("root").setAttribute("dir", "rtl")
+      el("viewport").getBoundingClientRect = () => ({ left: 0, right: 300, top: 0, width: 300, height: 100 })
+      ;[0, 1, 2].forEach((index) => {
+        const right = 300 + (current - index) * 300
+        el(`slide-${index}`).getBoundingClientRect = () => ({
+          left: right - widths[index], right, top: 0, width: widths[index], height: 100
+        })
+      })
+      el("viewport").scrollBy.mockClear()
+    }
+    const press = (key) => {
+      const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })
+      el("root").dispatchEvent(event)
+      return event
+    }
+
+    it("next scrolls to the left, to where the slide's right edge meets the viewport's", () => {
+      rtl(0, { widths: [300, 200, 300] })
+      el("next").click()
+
+      expect(el("viewport").scrollBy.mock.calls).toEqual([[{ behavior: "smooth", left: -300, top: 0 }]])
+    })
+
+    it("the delta takes in the scroll margin on the right", () => {
+      rtl(0)
+      const real = window.getComputedStyle.bind(window)
+      vi.spyOn(window, "getComputedStyle").mockImplementation((target, ...rest) =>
+        target === el("slide-1") ? { scrollMarginLeft: "5px", scrollMarginRight: "-16px" } : real(target, ...rest)
+      )
+      el("next").click()
+      vi.restoreAllMocks()
+
+      expect(el("viewport").scrollBy.mock.calls).toEqual([[{ behavior: "smooth", left: -316, top: 0 }]])
+    })
+
+    it("ArrowLeft goes on and ArrowRight goes back, as the slides lie", () => {
+      rtl(1)
+
+      expect(press("ArrowLeft").defaultPrevented).toBe(true)
+      expect(press("ArrowRight").defaultPrevented).toBe(true)
+      expect(el("viewport").scrollBy.mock.calls.map(([options]) => options.left)).toEqual([-300, 300])
+    })
+
+    it("the current slide is the one nearest the right edge, however wide each is", async () => {
+      let detail = null
+      rtl(1, { widths: [300, 100, 300] })
+      el("root").addEventListener("poetry:carousel:select", (event) => { detail = event.detail })
+      el("viewport").dispatchEvent(new Event("scroll"))
+      await new Promise((resolve) => requestAnimationFrame(() => resolve()))
+
+      expect(detail).toEqual({ index: 1 })
+    })
+  })
+
   describe("vertical", () => {
     beforeEach(async () => {
       application.stop()
@@ -234,6 +291,17 @@ describe("poetry--core--carousel", () => {
       } finally {
         document.documentElement.removeAttribute("data-motion")
       }
+    })
+
+    it("runs downward right to left as well", () => {
+      el("root").setAttribute("dir", "rtl")
+      el("next").click()
+      el("root").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true }))
+      el("root").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }))
+
+      expect(el("viewport").scrollBy.mock.calls.map(([options]) => options)).toEqual([
+        { behavior: "smooth", left: 0, top: 100 }, { behavior: "smooth", left: 0, top: 100 }
+      ])
     })
 
     it("ArrowDown pages, ArrowRight does not", () => {

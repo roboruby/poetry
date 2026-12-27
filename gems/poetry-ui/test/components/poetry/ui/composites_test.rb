@@ -84,22 +84,44 @@ module Poetry
       end
 
       def test_carousel_spacing_trio_replaces_the_gutter_on_both_sides
-        html = render_inline(Carousel::Component.new(label: "Tight", track_classes: "-ml-1")) do |carousel|
-          carousel.with_item(classes: "basis-1/2 pl-1 -scroll-ml-1 lg:basis-1/3") { "slide" }
+        track, item = carousel_gutter(track: "-ms-1", item: "basis-1/2 ps-1 -scroll-ms-1 lg:basis-1/3")
+
+        assert_includes track, "-ms-1"
+        refute_includes track, "-ms-4", "track_classes wins the margin conflict"
+
+        assert_includes item, "ps-1"
+        refute_includes item, "ps-4"
+        assert_includes item, "-scroll-ms-1", "padding and snap scroll-margin move together"
+        refute_includes item, "-scroll-ms-4"
+        assert_includes item, "lg:basis-1/3", "responsive variants pass through untouched"
+      end
+
+      # A trio written for the left stands beside the default gutter, and
+      # wins left to right: the sheet writes a named side after a start.
+      def test_carousel_keeps_a_spacing_trio_written_for_the_left
+        track, item = carousel_gutter(track: "-ml-1", item: "pl-1 -scroll-ml-1")
+
+        assert_equal %w[-ms-4 -ml-1], track & %w[-ms-4 -ml-1]
+        assert_equal %w[ps-4 -scroll-ms-4 pl-1 -scroll-ml-1], item & %w[ps-4 -scroll-ms-4 pl-1 -scroll-ml-1]
+      end
+
+      # The buttons stand where the slides they go to lie.
+      def test_carousel_controls_stand_at_the_start_and_the_end
+        html = render_inline(Carousel::Component.new(label: "Art")) { |carousel| carousel.with_item { "slide" } }
+        previous, following = %w[previous next].map { |n| html.at_css("[data-slot=\"carousel-#{n}\"]")["class"].split }
+
+        assert_includes previous, "-start-12"
+        assert_includes following, "-end-12"
+        [previous, following].each { |classes| assert_includes classes, "rtl:[&_svg]:-scale-x-100" }
+      end
+
+      def carousel_gutter(track:, item:)
+        html = render_inline(Carousel::Component.new(label: "Tight", track_classes: track)) do |carousel|
+          carousel.with_item(classes: item) { "slide" }
         end
-
-        track = html.css('[data-slot="carousel-content"] > div').first
-
-        assert_includes track["class"], "-ml-1"
-        refute_includes track["class"], "-ml-4", "track_classes wins the margin conflict"
-
-        item = html.css('[data-slot="carousel-item"]').first
-
-        assert_includes item["class"], "pl-1"
-        refute_includes item["class"], "pl-4"
-        assert_includes item["class"], "-scroll-ml-1", "padding and snap scroll-margin move together"
-        refute_includes item["class"], "-scroll-ml-4"
-        assert_includes item["class"], "lg:basis-1/3", "responsive variants pass through untouched"
+        ['[data-slot="carousel-content"] > div', '[data-slot="carousel-item"]'].map do |part|
+          html.at_css(part)["class"].split
+        end
       end
 
       # -- Resizable ------------------------------------------------------------

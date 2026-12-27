@@ -13,12 +13,8 @@ module Poetry
       PHYSICAL = /(?<![\w.-])-?(?:text-(?:left|right)|float-(?:left|right)|(?:scroll-)?[mp][lr]-[\w.\[]+|
                   border-[lr](?![a-z])|rounded-(?:l|r|tl|tr|bl|br)(?![a-z]))/x
 
-      # The Carousel's own gutter is physical, and the utilities a caller
-      # gives replace it side for side.
-      CAROUSEL = %r{/carousel/}
-
       def physical(files)
-        files.grep_v(CAROUSEL).flat_map do |file|
+        files.flat_map do |file|
           File.readlines(file, encoding: "UTF-8").each_with_index.filter_map do |line, index|
             next if line.strip.start_with?("#")
 

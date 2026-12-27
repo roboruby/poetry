@@ -374,13 +374,16 @@ carousel:
       - snap-y
     carousel-item:
       reason: 'Poetry''s carousel is scroll-snap driven (no embla): overflow-auto
-        + snap mechanics replace overflow-hidden and the source''s orientation class.'
+        + snap mechanics replace overflow-hidden and the source''s orientation class.
+        The gutter''s snap margin is at the start, so it follows the direction.'
       dropped:
       - horizontal
+      - pl-4
       added:
-      - "-scroll-ml-4"
       - "-scroll-mt-4"
       - snap-start
+      - "-scroll-ms-4"
+      - ps-4
 checkbox:
   slots:
     checkbox-indicator:

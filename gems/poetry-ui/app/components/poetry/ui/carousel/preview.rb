@@ -4,7 +4,7 @@ module Poetry
   module Ui
     module Carousel
       # The Carousel preview: full-width slides, a responsive gallery, the
-      # spacing trio, and the vertical stack. The -left-12/-right-12
+      # spacing trio, and the vertical stack. The -start-12/-end-12
       # controls need gutter room (px-14).
       class Preview < Poetry::Core::Preview::Base
         def default
@@ -32,13 +32,13 @@ module Poetry
           end
         end
 
-        # The spacing trio (track_classes + per-item pl/-scroll-ml): the
+        # The spacing trio (track_classes + per-item ps/-scroll-ms): the
         # track margin, the gutter padding, and the snap scroll-margin
         # move together - this preview pins the tightened geometry.
         def spacing
-          render_component(label: "Tight gallery", track_classes: "-ml-1", class: "mx-14 w-80") do |carousel|
+          render_component(label: "Tight gallery", track_classes: "-ms-1", class: "mx-14 w-80") do |carousel|
             5.times do |n|
-              carousel.with_item(classes: "basis-1/3 pl-1 -scroll-ml-1") do
+              carousel.with_item(classes: "basis-1/3 ps-1 -scroll-ms-1") do
                 tag.div((n + 1).to_s,
                         class: "flex aspect-square items-center justify-center rounded-md border bg-muted text-xl")
               end

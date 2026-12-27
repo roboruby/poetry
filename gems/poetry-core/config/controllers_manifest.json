@@ -252,7 +252,7 @@
     }
   },
   "poetry--core--carousel": {
-    "doc": "The Carousel engine, decided NATIVE: no carousel library - the platform's scroll-snap owns the physics (touch, momentum, snapping, overscroll), and this controller adds only what CSS can't: prev/next paging, button state, and arrow keys. Navigation scrolls the VIEWPORT by a bounding- rect delta (RTL- and transform-safe: never scrollLeft sign conventions) - not scrollIntoView, whose alignment bubbles to scrollable ancestors and whose \"nearest\" no-ops when several slides fit the viewport at once (the vertical stack). Deferred with the library-grade machinery: loop (it clones slides), autoplay, and a plugin API.\n\nPaging asks the browser for a smooth scroll, and for none where motion is reduced (helpers/motion.js: the system's preference, or data-motion on <html>): the slide is then there at once, by whatever scroll behaviour the viewport's own style has.",
+    "doc": "The Carousel engine, decided NATIVE: no carousel library - the platform's scroll-snap owns the physics (touch, momentum, snapping, overscroll), and this controller adds only what CSS can't: prev/next paging, button state, and arrow keys. Navigation scrolls the VIEWPORT by a bounding- rect delta (transform-safe, and never scrollLeft sign conventions), measured from the edge the text starts at: the left, or the right under dir=\"rtl\" - not scrollIntoView, whose alignment bubbles to scrollable ancestors and whose \"nearest\" no-ops when several slides fit the viewport at once (the vertical stack). Deferred with the library-grade machinery: loop (it clones slides), autoplay, and a plugin API.\n\nPaging asks the browser for a smooth scroll, and for none where motion is reduced (helpers/motion.js: the system's preference, or data-motion on <html>): the slide is then there at once, by whatever scroll behaviour the viewport's own style has.",
     "targets": [
       "next",
       "previous",
@@ -262,7 +262,7 @@
       "orientation": {
         "type": "String",
         "default": "horizontal",
-        "doc": "horizontal scrolls and arrows left and right; vertical scrolls and arrows up and down."
+        "doc": "horizontal scrolls and arrows left and right, the arrows as the slides lie (under dir=\"rtl\" the next slide is to the left); vertical scrolls and arrows up and down."
       }
     },
     "classes": [],
@@ -281,7 +281,7 @@
     "method_docs": {
       "connect": "Syncs button state to the initial scroll position.",
       "disconnect": "Cancels any pending sync frame.",
-      "keydown": "The region root's keydown action: arrows page the carousel, orientation-aware.",
+      "keydown": "The region root's keydown action: arrows page the carousel, orientation- and direction-aware: a key goes to the slide that lies on its side.",
       "next": "The next button's click action: pages one slide forward.",
       "previous": "The previous button's click action: pages one slide back.",
       "scrollTo": "The programmatic surface: scrolls to a slide by index (clamped).",

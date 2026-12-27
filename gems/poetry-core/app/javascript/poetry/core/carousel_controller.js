@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { directionOf } from "@poetry/controllers/helpers/direction"
 import { prefersReducedMotion } from "@poetry/controllers/helpers/motion"
 
 const SLIDE_SELECTOR = '[data-slot="carousel-item"]'
@@ -11,8 +12,9 @@ const EVENT_PREFIX = "poetry:carousel"
  * scroll-snap owns the physics (touch, momentum, snapping, overscroll),
  * and this controller adds only what CSS can't: prev/next paging, button
  * state, and arrow keys. Navigation scrolls the VIEWPORT by a bounding-
- * rect delta (RTL- and transform-safe: never scrollLeft sign
- * conventions) - not scrollIntoView, whose alignment bubbles to
+ * rect delta (transform-safe, and never scrollLeft sign conventions),
+ * measured from the edge the text starts at: the left, or the right
+ * under dir="rtl" - not scrollIntoView, whose alignment bubbles to
  * scrollable ancestors and whose "nearest" no-ops when several slides
  * fit the viewport at once (the vertical stack). Deferred with the
  * library-grade machinery: loop (it clones slides), autoplay, and a plugin API.
@@ -29,8 +31,9 @@ export default class CarouselController extends Controller {
 
   static targets = ["viewport", "previous", "next"]
   static values = {
-    // horizontal scrolls and arrows left and right; vertical scrolls and arrows up
-    // and down.
+    // horizontal scrolls and arrows left and right, the arrows as the slides lie
+    // (under dir="rtl" the next slide is to the left); vertical scrolls and
+    // arrows up and down.
     orientation: { type: String, default: "horizontal" }
   }
 
@@ -72,13 +75,13 @@ export default class CarouselController extends Controller {
 
   /**
    * The region root's keydown action:
-   * arrows page the carousel, orientation-aware.
+   * arrows page the carousel, orientation- and direction-aware: a key
+   * goes to the slide that lies on its side.
    *
    * @param {KeyboardEvent} event
    */
   keydown(event) {
-    const [prevKey, nextKey] =
-      this.orientationValue === "vertical" ? ["ArrowUp", "ArrowDown"] : ["ArrowLeft", "ArrowRight"]
+    const [prevKey, nextKey] = this.#arrows()
 
     if (event.key === prevKey) {
       event.preventDefault()
@@ -107,13 +110,11 @@ export default class CarouselController extends Controller {
     // Subtracting scroll-margin lands on the slide's SNAP position (the
     // items carry negative scroll-margin to cancel their gutter from the
     // snap area), so the scroll and the CSS snap agree.
-    const vertical = this.orientationValue === "vertical"
+    const vertical = this.#vertical
     const rect = target.getBoundingClientRect()
     const viewport = this.viewportTarget.getBoundingClientRect()
     const style = getComputedStyle(target)
-    const delta = vertical
-      ? rect.top - (parseFloat(style.scrollMarginTop) || 0) - viewport.top
-      : rect.left - (parseFloat(style.scrollMarginLeft) || 0) - viewport.left
+    const delta = this.#lead(rect, viewport) + this.#snapInset(style)
 
     // Smooth unless motion is reduced: then the script asks for no
     // motion of its own, and the viewport's style has the last word.
@@ -127,18 +128,59 @@ export default class CarouselController extends Controller {
     this.#sync(index)
   }
 
-  // The slide nearest the viewport's start edge - bounding rects, so RTL
-  // and transforms cost nothing.
+  /** @returns {boolean} whether the strip runs downward */
+  get #vertical() {
+    return this.orientationValue === "vertical"
+  }
+
+  /** @returns {boolean} whether the strip runs from the right: a horizontal one under dir="rtl" */
+  get #fromRight() {
+    return !this.#vertical && directionOf(this.viewportTarget) === "rtl"
+  }
+
+  /** @returns {[string, string]} the keys that go back and on */
+  #arrows() {
+    if (this.#vertical) return ["ArrowUp", "ArrowDown"]
+
+    return this.#fromRight ? ["ArrowRight", "ArrowLeft"] : ["ArrowLeft", "ArrowRight"]
+  }
+
+  /**
+   * How far a slide's start edge lies from the viewport's, as a scroll
+   * distance: from the top, the left, or the right.
+   *
+   * @param {DOMRect} rect - the slide's
+   * @param {DOMRect} viewport
+   * @returns {number}
+   */
+  #lead(rect, viewport) {
+    if (this.#vertical) return rect.top - viewport.top
+
+    return this.#fromRight ? rect.right - viewport.right : rect.left - viewport.left
+  }
+
+  /**
+   * What the scroll margin at that edge adds to the distance. It is
+   * measured outward from the slide, so it runs the other way on the right.
+   *
+   * @param {CSSStyleDeclaration} style - the slide's computed style
+   * @returns {number}
+   */
+  #snapInset(style) {
+    if (this.#vertical) return -(parseFloat(style.scrollMarginTop) || 0)
+
+    return this.#fromRight ? parseFloat(style.scrollMarginRight) || 0 : -(parseFloat(style.scrollMarginLeft) || 0)
+  }
+
+  // The slide nearest the viewport's start edge - bounding rects, so
+  // transforms cost nothing.
   #index() {
     const viewport = this.viewportTarget.getBoundingClientRect()
     let nearest = 0
     let nearestDistance = Infinity
 
     this.#slides().forEach((slide, index) => {
-      const rect = slide.getBoundingClientRect()
-      const distance = this.orientationValue === "vertical"
-        ? Math.abs(rect.top - viewport.top)
-        : Math.abs(rect.left - viewport.left)
+      const distance = Math.abs(this.#lead(slide.getBoundingClientRect(), viewport))
 
       if (distance < nearestDistance) {
         nearest = index
@@ -165,7 +207,7 @@ export default class CarouselController extends Controller {
   // check RTL-safe (scrollLeft runs negative there).
   #atEnd() {
     const viewport = this.viewportTarget
-    const vertical = this.orientationValue === "vertical"
+    const vertical = this.#vertical
     const max = vertical
       ? viewport.scrollHeight - viewport.clientHeight
       : viewport.scrollWidth - viewport.clientWidth
