@@ -2753,7 +2753,7 @@
       "path": "@poetry/controllers/helpers/morph_guard",
       "type": "module",
       "superclass": null,
-      "docstring": "The morph guard: under turbo-refresh-method=morph a Turbo refresh keeps\nthe nodes the new page also has and syncs their attributes and form\nvalues to what the server rendered, which would strip the state a\ncontroller wrote onto the element (the DOM is the store, state.js): the\nselected tab, the open dialog, the expanded collapsible, the half-typed\nvalue. Ownership is per element AND attribute, by observation: a\nguarded attribute the client changed since the page was rendered is\nclient-owned until the next full render, and the morph leaves exactly\nthat attribute alone (its turbo:before-morph-attribute is cancelled).\nEverything the client never touched follows the server, so a change the\nserver made on purpose still lands. A form control follows the\nbrowser's own rule: kept while its value differs from what the server\nrendered (value against defaultValue, checked against defaultChecked,\nselected against defaultSelected). The morph's own writes never count:\na morph is synchronous within its task, so from its first\nturbo:before-morph-element to a zero timer (which runs after the\nmicrotasks that deliver the records) the observer ignores what it is\nhanded. Installed once per document by registerPoetryControllers; a\npage without Turbo never fires the events, and the observer costs one\nfiltered callback per client write. A node the morph replaces (no\nstable id to pair it) loses its state with the node - the guard works\non what the morph keeps.",
+      "docstring": "The morph guard: under turbo-refresh-method=morph a Turbo refresh keeps\nthe nodes the new page also has and syncs their attributes and form\nvalues to what the server rendered, which would strip the state a\ncontroller wrote onto the element (the DOM is the store, state.js): the\nselected tab, the open dialog, the expanded collapsible, the half-typed\nvalue. Ownership is per element AND attribute, by observation: a\nguarded attribute the client changed since the page was rendered is\nclient-owned until the next full render, and the morph leaves exactly\nthat attribute alone (its turbo:before-morph-attribute is cancelled).\nEverything the client never touched follows the server, so a change the\nserver made on purpose still lands. A form control follows the\nbrowser's own rule: kept while its value differs from what the server\nrendered (value against defaultValue, checked against defaultChecked,\nselected against defaultSelected), so one changed and changed back, or\none the server has come to agree with, follows the server again. That\nis asked once, as the morph reaches the control: the morph writes the\nattribute, which is the default, before it asks about the live value,\nand by then an untouched control differs from it too. Radio buttons of\none name, and the options of a select that takes one, are one choice\nand are kept or not together. What is kept is the live value; the\ndefault is always the server's last, which a form reset gives back.\nThe morph's own writes never count:\na morph is synchronous within its task, so from its first\nturbo:before-morph-element to a zero timer (which runs after the\nmicrotasks that deliver the records) the observer ignores what it is\nhanded. Installed once per document by registerPoetryControllers; a\npage without Turbo never fires the events, and the observer costs one\nfiltered callback per client write. A node the morph replaces (no\nstable id to pair it) loses its state with the node - the guard works\non what the morph keeps.",
       "examples": [],
       "file": "app/javascript/poetry/core/helpers/morph_guard.js",
       "methods": [
@@ -2787,7 +2787,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/morph_guard.js",
-          "line": 53
+          "line": 61
         },
         {
           "name": "claimAttributes",
@@ -2814,7 +2814,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/morph_guard.js",
-          "line": 72
+          "line": 80
         },
         {
           "name": "releaseAttributes",
@@ -2841,7 +2841,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/morph_guard.js",
-          "line": 94
+          "line": 102
         },
         {
           "name": "isDirtyControl",
@@ -2873,14 +2873,14 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/morph_guard.js",
-          "line": 111
+          "line": 119
         },
         {
           "name": "keepsAttribute",
           "scope": "class",
           "group": null,
           "signature": "keepsAttribute(element, name)",
-          "docstring": "Whether a morph must leave `name` on `element` as it is: a dirty form\ncontrol's value, checked or selected, or a guarded attribute the client\nowns.",
+          "docstring": "Whether a morph must leave `name` on `element` as it is: the value,\nchecked or selected of a form control the person changed, or a guarded\nattribute the client owns. The value of a checkbox, a radio button or\nan option is the server's: it says what is chosen, not whether.",
           "params": [
             {
               "name": "element",
@@ -2905,14 +2905,14 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/morph_guard.js",
-          "line": 133
+          "line": 251
         },
         {
           "name": "installMorphGuard",
           "scope": "class",
           "group": null,
           "signature": "installMorphGuard(doc = document)",
-          "docstring": "Installs the guard on `doc` once: the attribute observer that records\nthe client's writes, the window that ignores a morph's own writes, and\nthe `turbo:before-morph-attribute` listener that keeps what the client\nowns. Returns false when it is already installed, or when the\nenvironment has no MutationObserver.",
+          "docstring": "Installs the guard on `doc` once: the attribute observer that records\nthe client's writes, the window that ignores a morph's own writes and\ndecides each form control as the morph reaches it, and the\n`turbo:before-morph-attribute` listener that keeps what the client\nowns. Returns false when it is already installed, or when the\nenvironment has no MutationObserver.",
           "params": [
             {
               "name": "[doc=document]",
@@ -2930,7 +2930,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/morph_guard.js",
-          "line": 171
+          "line": 293
         }
       ],
       "constants": [
@@ -5409,10 +5409,34 @@
       "path": "poetry--core--checkbox-group",
       "type": "controller",
       "superclass": null,
-      "docstring": "The select-all recipe (a parent checkbox running the APG\nmixed-state pattern) over the checked family. Wrap the parent and its\nrows, route the bubbling per-checkbox observe event at #changed, and\nmark the parent (target: all) plus each row (target: item):\n\n  <div data-controller=\"poetry--core--checkbox-group\"\n       data-action=\"poetry:checkbox:change->poetry--core--checkbox-group#changed\">\n\nA parent toggle fans its new state out to every enabled row; a row\ntoggle re-derives the parent (all -> checked, none -> unchecked, some ->\nindeterminate, re-entered via the checked controller's set() - the only\npath back to mixed). Every state write goes THROUGH each box's checked\ncontroller (input first, real change event, aria-checked + the checked\ntriple together) - this controller never touches attributes itself.\nDisabled rows are skipped by fan-out and excluded from the derivation\n(the DataTable disabledBehavior 'selection' doctrine;\ntable_selection_controller runs this same recipe over the DataTable's\nrow boxes, adding Shift ranges, the row click and the announcements).\n\n**Targets**: `all`, `item`\n\n**Events**: `poetry:checkbox-group:change`",
+      "docstring": "The select-all recipe (a parent checkbox running the APG\nmixed-state pattern) over the checked family. Wrap the parent and its\nrows, route the bubbling per-checkbox observe event at #changed, and\nmark the parent (target: all) plus each row (target: item):\n\n  <div data-controller=\"poetry--core--checkbox-group\"\n       data-action=\"poetry:checkbox:change->poetry--core--checkbox-group#changed\">\n\nA parent toggle fans its new state out to every enabled row; a row\ntoggle re-derives the parent (all -> checked, none -> unchecked, some ->\nindeterminate, re-entered via the checked controller's set() - the only\npath back to mixed). Every state write goes THROUGH each box's checked\ncontroller (input first, real change event, aria-checked + the checked\ntriple together) - this controller never touches attributes itself.\nDisabled rows are skipped by fan-out and excluded from the derivation\n(the DataTable disabledBehavior 'selection' doctrine;\ntable_selection_controller runs this same recipe over the DataTable's\nrow boxes, adding Shift ranges, the row click and the announcements).\n\nAfter a Turbo morph that left any box to the person, the parent is\nderived again, with no event: its rows are then part the person's and\npart the server's, which the server's parent knows nothing of. A morph\nthat found every box untouched leaves the parent as rendered.\n\n**Targets**: `all`, `item`\n\n**Events**: `poetry:checkbox-group:change`",
       "examples": [],
       "file": "app/javascript/poetry/core/checkbox_group_controller.js",
       "methods": [
+        {
+          "name": "connect",
+          "scope": "instance",
+          "group": null,
+          "signature": "connect()",
+          "docstring": "Hears a morph reach anything in the group.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/checkbox_group_controller.js",
+          "line": 45
+        },
+        {
+          "name": "disconnect",
+          "scope": "instance",
+          "group": null,
+          "signature": "disconnect()",
+          "docstring": "Unwires the morph listener.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/checkbox_group_controller.js",
+          "line": 61
+        },
         {
           "name": "changed",
           "scope": "instance",
@@ -5431,7 +5455,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/checkbox_group_controller.js",
-          "line": 45
+          "line": 75
         }
       ],
       "constants": []
@@ -5440,7 +5464,7 @@
       "path": "poetry--core--checked",
       "type": "controller",
       "superclass": null,
-      "docstring": "The toggle family's checked-state owner (Checkbox introduces it; Switch\nreuses it VERBATIM - zero fork, CI-asserted). The architecture is the\nSTORE INVERSION: the hidden native <input type=checkbox> is the form\nparticipant AND the store - the visual button[role=checkbox|switch] only\nREFLECTS it (aria-checked incl. \"mixed\" + the data-checked/data-unchecked/\ndata-indeterminate attributes on the control and every part that carries\nthem: the checkbox indicator, the switch thumb). Every transition writes the input FIRST, dispatches a REAL\nbubbling change event (no synthetic prototype-setter dance - the\ninput LEADS and the visual follows), then reflects attributes.\n\nThe three states: checked / unchecked / indeterminate. Indeterminate is\nserver/programmatic only (aria-checked=mixed, input.indeterminate - a\nJS-only property re-derived from the checked attributes on connect); the first user\ntoggle resolves it to CHECKED - contractual, do not loosen. A Switch\nnever renders it (the Ruby component raises), so that branch is\nsimply dormant there.\n\nEnter is suppressed on role=checkbox ONLY (WAI-ARIA: checkboxes activate\non Space alone); role=switch has no keydown\nhandler, so Enter toggles via the native button click (a deliberate\nasymmetry, keyed off the role - no controller fork).\n\nNo inputId value -> pure visual mode: state lives on the button's\nchecked attributes alone (controlled-UI cases like DataTable row selection).\nThe component-flavored prefixes the dynamic dispatch below emits under\n(data-component on the host: checkbox / switch, with the bare fallback) -\nthe events declaration, the portal bridge, and the manifest enumerate\nthese REAL names; the identifier-default name never fires here.\n\n**Values**:\n- `inputId` (String, default: \"\"): The id of the hidden input that carries the checked state to the form, when the control has one.\n\n**Events**: `poetry:checkbox:change`, `poetry:checked:change`, `poetry:switch:change`",
+      "docstring": "The toggle family's checked-state owner (Checkbox introduces it; Switch\nreuses it VERBATIM - zero fork, CI-asserted). The architecture is the\nSTORE INVERSION: the hidden native <input type=checkbox> is the form\nparticipant AND the store - the visual button[role=checkbox|switch] only\nREFLECTS it (aria-checked incl. \"mixed\" + the data-checked/data-unchecked/\ndata-indeterminate attributes on the control and every part that carries\nthem: the checkbox indicator, the switch thumb). Every transition writes the input FIRST, dispatches a REAL\nbubbling change event (no synthetic prototype-setter dance - the\ninput LEADS and the visual follows), then reflects attributes.\n\nThe three states: checked / unchecked / indeterminate. Indeterminate is\nserver/programmatic only (aria-checked=mixed, input.indeterminate - a\nJS-only property re-derived from the checked attributes on connect); the first user\ntoggle resolves it to CHECKED - contractual, do not loosen. A Switch\nnever renders it (the Ruby component raises), so that branch is\nsimply dormant there.\n\nEnter is suppressed on role=checkbox ONLY (WAI-ARIA: checkboxes activate\non Space alone); role=switch has no keydown\nhandler, so Enter toggles via the native button click (a deliberate\nasymmetry, keyed off the role - no controller fork).\n\nUnder a Turbo morph the control, its parts and the input are one: all\nkeep the person's state while it differs from the one the server\nrendered last, and all follow the server when it does not (the morph\nguard's rule for a form control). A state changed and changed back, or\none the server has come to agree with, is the server's again.\n\nNo inputId value -> pure visual mode: state lives on the button's\nchecked attributes alone (controlled-UI cases like DataTable row selection).\nThe component-flavored prefixes the dynamic dispatch below emits under\n(data-component on the host: checkbox / switch, with the bare fallback) -\nthe events declaration, the portal bridge, and the manifest enumerate\nthese REAL names; the identifier-default name never fires here.\n\n**Values**:\n- `inputId` (String, default: \"\"): The id of the hidden input that carries the checked state to the form, when the control has one.\n\n**Events**: `poetry:checkbox:change`, `poetry:checked:change`, `poetry:switch:change`",
       "examples": [],
       "file": "app/javascript/poetry/core/checked_controller.js",
       "methods": [
@@ -5454,19 +5478,19 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/checked_controller.js",
-          "line": 57
+          "line": 68
         },
         {
           "name": "disconnect",
           "scope": "instance",
           "group": null,
           "signature": "disconnect()",
-          "docstring": "Unwires the keydown and form-reset listeners.",
+          "docstring": "Unwires the keydown, morph and form-reset listeners.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/checked_controller.js",
-          "line": 96
+          "line": 111
         },
         {
           "name": "toggle",
@@ -5478,7 +5502,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/checked_controller.js",
-          "line": 109
+          "line": 125
         },
         {
           "name": "check",
@@ -5490,7 +5514,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/checked_controller.js",
-          "line": 121
+          "line": 137
         },
         {
           "name": "uncheck",
@@ -5502,13 +5526,13 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/checked_controller.js",
-          "line": 126
+          "line": 142
         },
         {
           "name": "set",
           "scope": "instance",
           "group": null,
-          "signature": "set(state)",
+          "signature": "set(state, { silent = false } = {})",
           "docstring": "The programmatic controllable-state surface: set(true | false |\n\"indeterminate\") reaches all three states (the select-all recipe -\ncheckbox_group_controller - re-enters indeterminate this way).",
           "params": [
             {
@@ -5517,12 +5541,26 @@
                 "boolean | \"indeterminate\""
               ],
               "text": ""
+            },
+            {
+              "name": "[options]",
+              "types": [
+                "Object"
+              ],
+              "text": ""
+            },
+            {
+              "name": "[options.silent=false]",
+              "types": [
+                "boolean"
+              ],
+              "text": "no events: a state that follows from a render, which no one pressed for"
             }
           ],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/checked_controller.js",
-          "line": 137
+          "line": 156
         }
       ],
       "constants": []
@@ -11174,7 +11212,7 @@
       "path": "poetry--core--tag-group",
       "type": "controller",
       "superclass": null,
-      "docstring": "The TagGroup removal and selection engine (the tag-group contract):\nnavigation itself rides the roving-focus controller (the toolbar\nprecedent) - this controller owns what tags add on top:\n\n- Delete/Backspace on a focused tag removes it (row-origin keys only;\n  keys from a tag's inner remove button must not drive the grid). A\n  tag rendered with no remove button is not a person's to remove: it\n  leaves both keys alone, to the page.\n- Enter on a focused link tag follows its link.\n- The remove button removes exactly its own tag.\n- Focus recovery after removal is the reference walk: FORWARD through\n  the pre-removal order to the first surviving enabled tag, then\n  backward; when the last tag goes, the CONTAINER takes focus, flips\n  role grid->group, and becomes the tab stop.\n- The container is a live region ONLY while focus is within (polite,\n  additions) - SRs hear tags added while working in the group without\n  spam from elsewhere.\n\nRemoval is CANCELABLE (poetry:tag-group:remove): a Turbo-driven host\npreventDefault()s and re-renders; otherwise this controller removes the\nrow (and the hidden input riding it - form mode serializes name[] per\ntag).\n\nSelection (the selectionMode value: single or multiple) is a toggle: a\nclick on a tag, or Space or Enter on the focused tag, selects it or\nclears it. single keeps at most one tag selected, and pressing the\nselected tag again leaves none; multiple toggles each tag on its own.\nThe arrow keys move focus and select nothing. The state lives on the\nrows: the bare data-selected attribute is the truth, and aria-selected\nand the tag's native checkbox (the form value, when the group posts its\nselection) mirror it, re-derived on connect and read back from the\ncheckboxes after a form reset. A link tag is never selected (its click\nand its Enter follow the link), a press on a disabled tag changes\nnothing (in single, choosing another tag still takes the selection\nfrom it), and a click on the remove button or another control inside\na tag keeps its own job. Each gesture fires one native change\nfrom the pressed tag's checkbox, says the count through the shared live\nregion, and dispatches poetry:tag-group:selection-change with every\nselected value in tag order and the values the gesture added and\ndropped; removing a selected tag dispatches it too.\n\n**Values**:\n- `selectionMode` (String, default: \"none\"): Whether a person can select tags: none (they cannot), single (at most one, and pressing it again clears it) or multiple (each tag toggles on its own).\n- `selectedLabel` (String, default: \"%{count} selected\"): The selection announcement, with %{count} replaced by the number of selected tags.\n\n**Events**: `poetry:tag-group:remove`, `poetry:tag-group:selection-change`",
+      "docstring": "The TagGroup removal and selection engine (the tag-group contract):\nnavigation itself rides the roving-focus controller (the toolbar\nprecedent) - this controller owns what tags add on top:\n\n- Delete/Backspace on a focused tag removes it (row-origin keys only;\n  keys from a tag's inner remove button must not drive the grid). A\n  tag rendered with no remove button is not a person's to remove: it\n  leaves both keys alone, to the page.\n- Enter on a focused link tag follows its link.\n- The remove button removes exactly its own tag.\n- Focus recovery after removal is the reference walk: FORWARD through\n  the pre-removal order to the first surviving enabled tag, then\n  backward; when the last tag goes, the CONTAINER takes focus, flips\n  role grid->group, and becomes the tab stop.\n- The container is a live region ONLY while focus is within (polite,\n  additions) - SRs hear tags added while working in the group without\n  spam from elsewhere.\n\nRemoval is CANCELABLE (poetry:tag-group:remove): a Turbo-driven host\npreventDefault()s and re-renders; otherwise this controller removes the\nrow (and the hidden input riding it - form mode serializes name[] per\ntag).\n\nSelection (the selectionMode value: single or multiple) is a toggle: a\nclick on a tag, or Space or Enter on the focused tag, selects it or\nclears it. single keeps at most one tag selected, and pressing the\nselected tag again leaves none; multiple toggles each tag on its own.\nThe arrow keys move focus and select nothing. The state lives on the\nrows: the bare data-selected attribute is the truth, and aria-selected\nand the tag's native checkbox (the form value, when the group posts its\nselection) mirror it, re-derived on connect and read back from the\ncheckboxes after a form reset. A link tag is never selected (its click\nand its Enter follow the link), a press on a disabled tag changes\nnothing (in single, choosing another tag still takes the selection\nfrom it), and a click on the remove button or another control inside\na tag keeps its own job. Each gesture fires one native change\nfrom the pressed tag's checkbox, says the count through the shared live\nregion, and dispatches poetry:tag-group:selection-change with every\nselected value in tag order and the values the gesture added and\ndropped; removing a selected tag dispatches it too. Under a Turbo\nmorph a tag that posts and its checkbox are one: both keep what the\nperson chose while the checkbox differs from the one the server\nrendered last, and both follow the server when it does not. In single\nthe group is one choice, kept or not as a whole.\n\n**Values**:\n- `selectionMode` (String, default: \"none\"): Whether a person can select tags: none (they cannot), single (at most one, and pressing it again clears it) or multiple (each tag toggles on its own).\n- `selectedLabel` (String, default: \"%{count} selected\"): The selection announcement, with %{count} replaced by the number of selected tags.\n\n**Events**: `poetry:tag-group:remove`, `poetry:tag-group:selection-change`",
       "examples": [],
       "file": "app/javascript/poetry/core/tag_group_controller.js",
       "methods": [
@@ -11188,7 +11226,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tag_group_controller.js",
-          "line": 95
+          "line": 104
         },
         {
           "name": "disconnect",
@@ -11200,7 +11238,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tag_group_controller.js",
-          "line": 108
+          "line": 118
         },
         {
           "name": "keydown",
@@ -11220,7 +11258,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tag_group_controller.js",
-          "line": 123
+          "line": 133
         },
         {
           "name": "remove",
@@ -11240,7 +11278,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tag_group_controller.js",
-          "line": 152
+          "line": 162
         },
         {
           "name": "select",
@@ -11260,7 +11298,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tag_group_controller.js",
-          "line": 170
+          "line": 180
         }
       ],
       "constants": []
