@@ -27,9 +27,9 @@ module Poetry
         # has-data-[slot=alert-dialog-media]:gap-x-*) - inline it and no
         # theme could ever tighten it.
         element :header_with_media, "grid-rows-[auto_auto_1fr]"
-        # default size: centered on mobile, left from sm (sm size stays
+        # default size: centered on mobile, at the start from sm (sm size stays
         # centered at every breakpoint - source).
-        element :header_size_default, "sm:place-items-start sm:text-left"
+        element :header_size_default, "sm:place-items-start sm:text-start"
         element :header_size_default_with_media, "sm:grid-rows-[auto_1fr]"
 
         element :media, "cn-alert-dialog-media inline-flex items-center justify-center"

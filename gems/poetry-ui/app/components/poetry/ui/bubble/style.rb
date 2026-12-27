@@ -26,7 +26,7 @@ module Poetry
 
         element :content, "cn-bubble-content w-fit max-w-full min-w-0 overflow-hidden wrap-break-word " \
                           "group-data-[align=end]/bubble:self-end " \
-                          "[button]:text-left [button,a]:transition-colors [button,a]:outline-none"
+                          "[button]:text-start [button,a]:transition-colors [button,a]:outline-none"
 
         # The side x align positioning stays inline (mechanism); the pill
         # treatment rides .cn-bubble-reactions. Fixed offsets, NOT translate:
@@ -40,7 +40,7 @@ module Poetry
         element :reactions, "cn-bubble-reactions absolute z-10 flex w-fit shrink-0 items-center " \
                             "justify-center data-[side=top]:-top-4.5 " \
                             "data-[side=bottom]:-bottom-4.5 " \
-                            "data-[align=start]:left-3 data-[align=end]:right-3"
+                            "data-[align=start]:start-3 data-[align=end]:end-3"
       end
     end
   end

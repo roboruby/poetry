@@ -203,8 +203,8 @@ module Poetry
           assert_includes sm_footer["class"], "grid-cols-2"
 
           # default size goes left from sm; sm size stays centered (source).
-          assert_includes doc(default_html).css('[data-slot="alert-dialog-header"]').first["class"], "sm:text-left"
-          refute_includes doc(sm_html).css('[data-slot="alert-dialog-header"]').first["class"], "sm:text-left"
+          assert_includes doc(default_html).css('[data-slot="alert-dialog-header"]').first["class"], "sm:text-start"
+          refute_includes doc(sm_html).css('[data-slot="alert-dialog-header"]').first["class"], "sm:text-start"
         end
 
         def test_media_well_emits_its_conditional_classes_server_side

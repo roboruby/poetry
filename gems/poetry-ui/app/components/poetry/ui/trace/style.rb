@@ -15,7 +15,7 @@ module Poetry
       class Style < Poetry::Core::Style
         base "cn-trace flex w-full min-w-0 flex-col *:has-[>[data-slot=trace-line]]:flex " \
              "*:has-[>[data-slot=trace-line]]:w-fit *:has-[>[data-slot=trace-line]]:max-w-full " \
-             "*:has-[>[data-slot=trace-line]]:min-w-0 *:has-[>[data-slot=trace-line]]:text-left " \
+             "*:has-[>[data-slot=trace-line]]:min-w-0 *:has-[>[data-slot=trace-line]]:text-start " \
              "*:has-[>[data-slot=trace-line]]:outline-none"
 
         element :line, "cn-trace-line flex w-fit max-w-full min-w-0 items-center text-muted-foreground " \
@@ -29,11 +29,13 @@ module Poetry
         element :description, "shrink-0 text-muted-foreground tabular-nums"
         element :collapsible, "flex w-full min-w-0 flex-col"
         element :collapsible_trigger, "cn-trace-collapsible-trigger group/trace-collapsible-trigger flex w-fit " \
-                                      "max-w-full min-w-0 cursor-pointer items-center text-left " \
+                                      "max-w-full min-w-0 cursor-pointer items-center text-start " \
                                       "text-muted-foreground transition-colors outline-none hover:text-foreground " \
                                       "has-[[data-status=error]]:text-destructive"
         # The trigger's chevron is a trace icon that turns with aria-expanded.
-        element :chevron, "transition-transform group-aria-expanded/trace-collapsible-trigger:rotate-90"
+        # Closed, it points the way the text runs; open, down in both, and
+        # that rule outweighs the other.
+        element :chevron, "transition-transform rtl:rotate-180 group-aria-expanded/trace-collapsible-trigger:rotate-90"
         element :collapsible_content, "cn-trace-collapsible-content h-(--collapsible-panel-height) min-w-0 " \
                                       "overflow-hidden transition-[height] data-ending-style:h-0 " \
                                       "data-starting-style:h-0"

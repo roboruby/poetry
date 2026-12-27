@@ -1250,6 +1250,12 @@ vega:
       - right-3
       added:
       - end-3
+    ".cn-sidebar-inset":
+      reason: Right to left a column on the right has the page's margin on its own side
+        given up, where the source gives up the left.
+      added:
+      - rtl:md:peer-data-[variant=inset]:peer-data-[side=right]:ml-2
+      - rtl:md:peer-data-[variant=inset]:peer-data-[state=expanded]:peer-data-[side=right]:mr-0
     ".cn-sidebar-menu-action":
       reason: 'Poetry''s sidebar anatomy: rail/collapse geometry and group labels
         carry poetry''s cluster; sub-part markers are named uniformly.'
@@ -2725,6 +2731,12 @@ nova:
       - right-3
       added:
       - end-3
+    ".cn-sidebar-inset":
+      reason: Right to left a column on the right has the page's margin on its own side
+        given up, where the source gives up the left.
+      added:
+      - rtl:md:peer-data-[variant=inset]:peer-data-[side=right]:ml-2
+      - rtl:md:peer-data-[variant=inset]:peer-data-[state=expanded]:peer-data-[side=right]:mr-0
     ".cn-sidebar-menu-action":
       reason: 'Poetry''s sidebar anatomy: rail/collapse geometry and group labels
         carry poetry''s cluster; sub-part markers are named uniformly.'
@@ -4184,6 +4196,12 @@ mira:
       - right-3
       added:
       - end-3
+    ".cn-sidebar-inset":
+      reason: Right to left a column on the right has the page's margin on its own side
+        given up, where the source gives up the left.
+      added:
+      - rtl:md:peer-data-[variant=inset]:peer-data-[side=right]:ml-2
+      - rtl:md:peer-data-[variant=inset]:peer-data-[state=expanded]:peer-data-[side=right]:mr-0
     ".cn-sidebar-menu-action":
       reason: 'Poetry''s sidebar anatomy: rail/collapse geometry and group labels
         carry poetry''s cluster; sub-part markers are named uniformly.'
@@ -5697,6 +5715,12 @@ rhea:
       - right-3
       added:
       - end-3
+    ".cn-sidebar-inset":
+      reason: Right to left a column on the right has the page's margin on its own side
+        given up, where the source gives up the left.
+      added:
+      - rtl:md:peer-data-[variant=inset]:peer-data-[side=right]:ml-2
+      - rtl:md:peer-data-[variant=inset]:peer-data-[state=expanded]:peer-data-[side=right]:mr-0
     ".cn-sidebar-menu-action":
       reason: 'Poetry''s sidebar anatomy: rail/collapse geometry and group labels
         carry poetry''s cluster; sub-part markers are named uniformly.'
@@ -7188,6 +7212,12 @@ maia:
       - right-3
       added:
       - end-3
+    ".cn-sidebar-inset":
+      reason: Right to left a column on the right has the page's margin on its own side
+        given up, where the source gives up the left.
+      added:
+      - rtl:md:peer-data-[variant=inset]:peer-data-[side=right]:ml-2
+      - rtl:md:peer-data-[variant=inset]:peer-data-[state=expanded]:peer-data-[side=right]:mr-0
     ".cn-sidebar-menu-action":
       reason: 'Poetry''s sidebar anatomy: rail/collapse geometry and group labels
         carry poetry''s cluster; sub-part markers are named uniformly.'
@@ -8692,6 +8722,12 @@ luma:
       - right-3
       added:
       - end-3
+    ".cn-sidebar-inset":
+      reason: Right to left a column on the right has the page's margin on its own side
+        given up, where the source gives up the left.
+      added:
+      - rtl:md:peer-data-[variant=inset]:peer-data-[side=right]:ml-2
+      - rtl:md:peer-data-[variant=inset]:peer-data-[state=expanded]:peer-data-[side=right]:mr-0
     ".cn-sidebar-menu-action":
       reason: 'Poetry''s sidebar anatomy: rail/collapse geometry and group labels
         carry poetry''s cluster; sub-part markers are named uniformly.'
@@ -10107,6 +10143,12 @@ lyra:
       - right-3
       added:
       - end-3
+    ".cn-sidebar-inset":
+      reason: Right to left a column on the right has the page's margin on its own side
+        given up, where the source gives up the left.
+      added:
+      - rtl:md:peer-data-[variant=inset]:peer-data-[side=right]:ml-2
+      - rtl:md:peer-data-[variant=inset]:peer-data-[state=expanded]:peer-data-[side=right]:mr-0
     ".cn-sidebar-menu-action":
       reason: 'Poetry''s sidebar anatomy: rail/collapse geometry and group labels
         carry poetry''s cluster; sub-part markers are named uniformly.'
@@ -11509,6 +11551,12 @@ sera:
       - right-3
       added:
       - end-3
+    ".cn-sidebar-inset":
+      reason: Right to left a column on the right has the page's margin on its own side
+        given up, where the source gives up the left.
+      added:
+      - rtl:md:peer-data-[variant=inset]:peer-data-[side=right]:ml-2
+      - rtl:md:peer-data-[variant=inset]:peer-data-[state=expanded]:peer-data-[side=right]:mr-0
     ".cn-sidebar-menu-action":
       reason: 'Poetry''s sidebar anatomy: rail/collapse geometry and group labels
         carry poetry''s cluster; sub-part markers are named uniformly.'

@@ -189,8 +189,11 @@ class PoetryTesterProofs
                                          "and right to left",
     text_sides_follow_the_direction: "words start on the side text starts from, left to right and right to " \
                                      "left: an accordion's trigger, the headers of a dialog and of a drawer, " \
-                                     "an item's description, a marker, a select's value, an alert and a " \
-                                     "field's description",
+                                     "an item's description, a marker, a select's value, an alert, a " \
+                                     "field's description, a sidebar's button, a trace's line, a bubble's " \
+                                     "button and an alert dialog's header",
+    text_sides_sidebar_keeps_its_room: "sidebar's column stands over the room kept for it and beside the " \
+                                       "page, and a row's badge at its end, left to right and right to left",
     text_sides_parts_are_mirrored: "parts drawn right to left are the mirror of themselves left to right: " \
                                    "their padding, borders, corners, margins and places, in button groups, " \
                                    "toggle groups, inputs, tabs, an alert's action, a calendar's range, " \
@@ -252,7 +255,10 @@ class PoetryTesterProofs
     "accordion/default" => ".cn-accordion-trigger", "dialog/default" => ".cn-dialog-header",
     "drawer/default" => ".cn-drawer-header", "item/default" => ".cn-item-description",
     "marker/default" => ".cn-marker", "select/default" => ".cn-select-value",
-    "alert/default" => ".cn-alert", "fieldset/default" => ".cn-field-description"
+    "alert/default" => ".cn-alert", "fieldset/default" => ".cn-field-description",
+    "sidebar/default" => ".cn-sidebar-menu-button", "trace/with_detail" => "[data-slot='trace-collapsible-trigger']",
+    "bubble/quick_reply_button" => "[data-slot='bubble-content']",
+    "alert_dialog/destructive_confirm" => ".cn-alert-dialog-header"
   }.freeze
 
   # The previews whose parts are the mirror of themselves right to left,
@@ -262,7 +268,8 @@ class PoetryTesterProofs
     "toggle_group/segmented" => "[data-slot]", "native_select/default" => "[data-slot], svg",
     "input_group/default" => "[data-slot]", "tabs/vertical_with_disabled" => "[data-slot]",
     "alert/with_action" => "[data-slot]", "calendar/range" => "[data-slot], button",
-    "pagination/default" => "[data-slot]", "dialog/default" => "[data-slot]"
+    "pagination/default" => "[data-slot]", "dialog/default" => "[data-slot]",
+    "bubble/with_reactions" => "[data-slot]"
   }.freeze
 
   # A point of the previews' window that no preview draws on.
@@ -2807,6 +2814,30 @@ class PoetryTesterProofs
     end
   end
 
+  # A sidebar's column is fixed over the room its shell keeps in the row.
+  # The room leads the row, so right to left it lay on the right, and a
+  # column on the left stood over the page. A row's badge was pinned to
+  # the right, where its icon is there. The preview's frame is a pixel
+  # wide, so the row starts a pixel inside the column.
+  def text_sides_sidebar_keeps_its_room
+    visit("/previews/poetry/ui/sidebar/default")
+    %w[ltr rtl].each do |direction|
+      write_direction(direction)
+      gap = edges_of("[data-slot='sidebar-gap']")
+      column = edges_of("[data-slot='sidebar-container']")
+      page = edges_of("[data-slot='sidebar-inset']")
+      raise "#{direction}: the room is at #{gap} and the column at #{column}" unless
+        gap.zip(column).all? { |one, other| (one - other).abs <= 1 }
+      raise "#{direction}: the column ends at #{column.last} and the page starts at #{page.first}" unless
+        (column.last - page.first).abs <= 1
+
+      icon = edges_of("[data-slot='sidebar-menu-item']:has([data-slot='sidebar-menu-badge']) svg").first
+      badge = edges_of("[data-slot='sidebar-menu-badge']").first
+      raise "#{direction}: the badge stands at #{badge} and the icon at #{icon}" unless
+        direction == "ltr" ? icon < badge : badge < icon
+    end
+  end
+
   # The registration guard finds nothing missing on a healthy page.
   def registration_guard_passes
     visit("/previews/poetry/ui/dialog/default")
@@ -3128,6 +3159,14 @@ class PoetryTesterProofs
                  const after = getComputedStyle(part, "::after")
                  return `${part.dataset.slot || part.tagName}: ${sides(getComputedStyle(part))}` +
                    (after.content === "none" ? "" : ` after ${sides(after)}`) }) })()
+    JS
+  end
+
+  # The left and the right edge of the first part a selector finds, in px.
+  def edges_of(selector)
+    @session.evaluate_script(<<~JS, selector)
+      (() => { const box = document.querySelector(arguments[0]).getBoundingClientRect()
+               return [Math.round(box.left), Math.round(box.right)] })()
     JS
   end
 

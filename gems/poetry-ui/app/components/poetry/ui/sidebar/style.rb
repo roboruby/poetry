@@ -24,8 +24,11 @@ module Poetry
         element :wrapper, "group/sidebar-wrapper flex min-h-svh w-full has-data-[variant=inset]:bg-sidebar"
 
         # The peer group (the desktop shell; below md the mobile <dialog>
-        # takes over).
-        element :peer, "group peer hidden text-sidebar-foreground md:block"
+        # takes over). It holds the gap, the room the fixed column stands
+        # over, and is written before the inset: where text runs right to
+        # left it would lie on the right, so a column on the left puts it
+        # last.
+        element :peer, "group peer hidden text-sidebar-foreground rtl:data-[side=left]:order-last md:block"
 
         # The mobile sheet: open:flex not flex (the Dialog lesson). Its
         # backdrop fades in and out with it, as the Sheet's does and for
@@ -68,11 +71,13 @@ module Poetry
         # the window and clips its right edge instead of scrolling.
         element :inset, "cn-sidebar-inset relative flex w-full min-w-0 flex-1 flex-col"
 
-        # The rail (desktop-only click strip).
+        # The rail (desktop-only click strip). Its sides are the column's,
+        # which the caller names, so its hairline is placed from the left
+        # as the rest of it is.
         element :rail,
                 "cn-sidebar-rail absolute inset-y-0 z-20 hidden w-4 transition-all ease-linear " \
                 "group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 " \
-                "after:start-1/2 after:w-[2px] sm:flex " \
+                "after:left-1/2 after:w-[2px] sm:flex " \
                 "group-data-[collapsible=offcanvas]:translate-x-0 " \
                 "group-data-[collapsible=offcanvas]:after:left-full hover:group-data-[collapsible=offcanvas]:bg-sidebar"
 
@@ -93,7 +98,7 @@ module Poetry
         element :menu_item, "group/menu-item relative"
         element :menu_button,
                 "cn-sidebar-menu-button peer/menu-button flex w-full items-center overflow-hidden " \
-                "text-left outline-hidden transition-[width,height,padding] " \
+                "text-start outline-hidden transition-[width,height,padding] " \
                 "group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! " \
                 "disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none " \
                 "aria-disabled:opacity-50 [&_svg]:shrink-0 [&>span:last-child]:truncate " \
@@ -103,7 +108,7 @@ module Poetry
         # The item-corner action + badge - positions and
         # reveal machinery inline, tints/type themed.
         element :menu_action,
-                "cn-sidebar-menu-action absolute top-1.5 right-1 flex aspect-square items-center " \
+                "cn-sidebar-menu-action absolute top-1.5 end-1 flex aspect-square items-center " \
                 "justify-center outline-hidden transition-transform " \
                 "group-data-[collapsible=icon]:hidden " \
                 "peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 " \
@@ -122,18 +127,21 @@ module Poetry
         element :menu_skeleton_text, "cn-sidebar-menu-skeleton-text max-w-(--skeleton-width) flex-1"
 
         element :menu_badge,
-                "cn-sidebar-menu-badge pointer-events-none absolute right-1 flex items-center " \
+                "cn-sidebar-menu-badge pointer-events-none absolute end-1 flex items-center " \
                 "justify-center select-none group-data-[collapsible=icon]:hidden " \
                 "peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 " \
                 "peer-data-[size=sm]/menu-button:top-1 tabular-nums"
         element :menu_button_sm, "cn-sidebar-menu-button-size-sm"
         element :menu_button_lg, "cn-sidebar-menu-button-size-lg group-data-[collapsible=icon]:p-0!"
 
+        # The sub-menu's rule stands a pixel in from the start, and its rows
+        # take the pixel back; a translate names the left, so each is
+        # turned round where text runs right to left.
         element :menu_sub, "cn-sidebar-menu-sub mx-3.5 flex min-w-0 translate-x-px flex-col " \
-                           "group-data-[collapsible=icon]:hidden"
+                           "rtl:-translate-x-px group-data-[collapsible=icon]:hidden"
         element :menu_sub_item, "relative"
         element :menu_sub_button, "cn-sidebar-menu-sub-button flex min-w-0 -translate-x-px items-center " \
-                                  "overflow-hidden outline-hidden disabled:pointer-events-none " \
+                                  "rtl:translate-x-px overflow-hidden outline-hidden disabled:pointer-events-none " \
                                   "disabled:opacity-50 aria-disabled:pointer-events-none " \
                                   "aria-disabled:opacity-50 [&>svg]:shrink-0 [&>span:last-child]:truncate"
 

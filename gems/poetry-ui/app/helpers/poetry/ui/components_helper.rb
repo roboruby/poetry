@@ -732,7 +732,7 @@ module Poetry
       end
 
       # An item-corner action (menu-action): absolutely positioned inside the
-      # menu item (the menu button reserves pr-8 room via the group marker).
+      # menu item (the menu button keeps room for it at its end via the group marker).
       # show_on_hover: keeps it invisible until the item is hovered/focused
       # on desktop.
       #

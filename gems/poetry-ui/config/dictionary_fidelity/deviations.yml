@@ -141,12 +141,13 @@ alert-dialog:
       reason: 'Classic mechanics poetry keeps inline: the styled source''s rules do
         not carry them (its element relies on a composed child or a primitive default),
         so the dictionary must. The responsive sm: placement is poetry''s (the classic
-        source''s) layout.'
+        source''s) layout.
+        The words start at the start, not the left, so they follow the direction.'
       added:
       - grid-rows-[auto_auto_1fr]
       - sm:grid-rows-[auto_1fr]
       - sm:place-items-start
-      - sm:text-left
+      - sm:text-start
       classic:
       - grid
       - grid-rows-[auto_1fr]
@@ -261,11 +262,14 @@ bubble:
     bubble-content:
       reason: 'Classic mechanics poetry keeps inline: the styled source''s rules do
         not carry them (its element relies on a composed child or a primitive default),
-        so the dictionary must.'
+        so the dictionary must.
+        The source names the left; the start is the same left to right, and follows
+        the direction.'
+      added:
+      - "[button]:text-start"
       classic:
       - "[button,a]:outline-none"
       - "[button,a]:transition-colors"
-      - "[button]:text-left"
       - group-data-[align=end]/bubble:self-end
       - max-w-full
       - min-w-0
@@ -276,12 +280,13 @@ bubble:
       reason: 'Classic mechanics poetry keeps inline: the styled source''s rules do
         not carry them (its element relies on a composed child or a primitive default),
         so the dictionary must. Reaction placement rides poetry''s data-align/data-side
-        stamps.'
+        stamps.
+        They sit by the start and the end, as the bubble itself does.'
       added:
-      - data-[align=end]:right-3
-      - data-[align=start]:left-3
       - data-[side=bottom]:-bottom-4.5
       - data-[side=top]:-top-4.5
+      - data-[align=end]:end-3
+      - data-[align=start]:start-3
       classic:
       - shrink-0
 button-group:
@@ -1383,6 +1388,8 @@ sidebar:
       reason: The source reuses data-slot=sidebar for its mobile Sheet content; poetry
         names the mobile shell sidebar-mobile, so the sheet tokens never apply to
         the desktop root.
+        Where text runs right to left the room kept for a column on the left goes
+        last, to lie under it.
       dropped:
       - "[&>button]:hidden"
       - bg-sidebar
@@ -1391,6 +1398,8 @@ sidebar:
       - h-full
       - p-0
       - w-(--sidebar-width)
+      added:
+      - rtl:data-[side=left]:order-last
     sidebar-container:
       reason: cva variant values flattened by the snapshot - poetry carries them through
         its variant hooks and the theme rules, never as one flat set.
@@ -1434,7 +1443,11 @@ sidebar:
     sidebar-menu-action:
       reason: 'Classic mechanics poetry keeps inline: the styled source''s rules do
         not carry them (its element relies on a composed child or a primitive default),
-        so the dictionary must.'
+        so the dictionary must.
+        The source names the right; the end is the same left to right, and follows the
+        direction.'
+      added:
+      - end-1
       classic:
       - "[&>svg]:shrink-0"
       - absolute
@@ -1450,28 +1463,33 @@ sidebar:
       - peer-data-[size=default]/menu-button:top-1.5
       - peer-data-[size=lg]/menu-button:top-2.5
       - peer-data-[size=sm]/menu-button:top-1
-      - right-1
       - top-1.5
       - transition-transform
     sidebar-menu-badge:
       reason: 'Classic mechanics poetry keeps inline: the styled source''s rules do
         not carry them (its element relies on a composed child or a primitive default),
-        so the dictionary must.'
+        so the dictionary must.
+        The source names the right; the end is the same left to right, and follows the
+        direction.'
+      added:
+      - end-1
       classic:
       - absolute
       - peer-data-[size=default]/menu-button:top-1.5
       - peer-data-[size=lg]/menu-button:top-2.5
       - peer-data-[size=sm]/menu-button:top-1
       - pointer-events-none
-      - right-1
     sidebar-menu-button:
       reason: 'Classic mechanics poetry keeps inline: the styled source''s rules do
         not carry them (its element relies on a composed child or a primitive default),
-        so the dictionary must.'
+        so the dictionary must.
+        The source names the left; the start is the same left to right, and follows
+        the direction.'
+      added:
+      - text-start
       classic:
       - group-data-[collapsible=icon]:p-2!
       - group-data-[collapsible=icon]:size-8!
-      - text-left
       - transition-[width,height,padding]
 slider:
   poetry_slots:
@@ -1764,6 +1782,20 @@ radio-group:
     - radio-group-item-description
 trace:
   slots:
+    trace:
+      reason: The source names the left; the start is the same left to right, and follows
+        the direction.
+      dropped:
+      - "*:has-[>[data-slot=trace-line]]:text-left"
+      added:
+      - "*:has-[>[data-slot=trace-line]]:text-start"
+    trace-collapsible-trigger:
+      reason: The source names the left; the start is the same left to right, and follows
+        the direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
     trace-description:
       reason: 'AA hold: the source fades the trailing note to 70% of the muted token, 2.77:1
         on white and 4.17:1 in dark mode. The note takes the token whole (4.95:1 and
@@ -1776,9 +1808,11 @@ trace:
       reason: The disclosure's chevron is a trace icon too. The source passes its turn as
         a className where TraceCollapsibleTrigger renders it; poetry carries the turn on
         its own dictionary element, so the slot's classes include it.
+        A closed chevron points the way the text runs.
       added:
       - group-aria-expanded/trace-collapsible-trigger:rotate-90
       - transition-transform
+      - rtl:rotate-180
     trace-line:
       reason: 'AA hold: the source dims a pending step''s whole line to 60%, which leaves
         its words at 2.35:1 on white and 3.34:1 in dark mode. Poetry dims the step''s
