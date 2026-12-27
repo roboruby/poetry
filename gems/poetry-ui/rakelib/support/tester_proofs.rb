@@ -39,6 +39,11 @@ class PoetryTesterProofs
     menu_sequence: "menu opens, activates by pointer and by keyboard, and closes",
     menus_with_no_row_to_focus: "menu whose rows are all disabled takes focus itself from the keyboard, as a " \
                                 "submenu whose rows are does, and the keys that close each still do",
+    menus_open_on_their_first_row_under_a_resting_pointer: "menu opened from the keyboard while the pointer rests " \
+                                                           "where a row opens lands on its first row and leaves " \
+                                                           "a submenu there closed, and the pointer's first " \
+                                                           "movement takes the highlight and opens it: a dropdown " \
+                                                           "menu, a menubar and a context menu",
     menus_keep_focus_after_a_press_outside: "menu closed by a press outside leaves focus on its trigger when the " \
                                             "press lands on nothing that holds focus, and on the control pressed " \
                                             "beside a menu that is not modal",
@@ -728,6 +733,48 @@ class PoetryTesterProofs
     raise "the arrow that closes a submenu left focus on #{focused_slot}" unless
       focus_reaches?("dropdown-menu-sub-trigger")
     raise "the arrow that closes a submenu closed the menu" unless menu.open?
+  end
+
+  # A menu opened from the keyboard while the pointer rests where one of
+  # its rows opens. A browser sends the row that comes to stand under a
+  # resting pointer the events of a pointer entering it, with no movement,
+  # and the menus followed them: focus went to that row, where it goes to
+  # the first when the pointer is away, and a submenu's row opened its
+  # submenu. The row here is a submenu's, so both are read. The proof waits
+  # for the browser to have sent the row its event, and a while longer than
+  # a submenu waits for the pointer to stay; then it moves the pointer
+  # three pixels within the row.
+  def menus_open_on_their_first_row_under_a_resting_pointer
+    %w[dropdown-menu menubar context-menu].each do |menu|
+      visit("/previews/poetry/ui/#{menu.tr("-", "_")}/default")
+      mouse = @session.driver.browser.mouse
+      row = "[data-slot='#{menu}-content'][data-open] [data-slot='#{menu}-sub-trigger']"
+      submenu = "[data-slot='#{menu}-sub-content'][data-open]"
+      note_rows_entered
+      mouse.move(x: 1000, y: 740)
+      open_menu_by_keyboard(menu)
+      first = focused_row
+      left, top = centre_of(row)
+      raise "#{menu}: a row took the pointer's events with the pointer away" unless rows_entered.empty?
+
+      type(:Escape)
+      @session.assert_no_selector("[data-slot='#{menu}-content'][data-open]")
+
+      mouse.move(x: left, y: top)
+      open_menu_by_keyboard(menu)
+      raise "#{menu}: the browser sent the row under the resting pointer no event: the proof saw nothing" unless
+        wait_for { rows_entered.include?(@session.find(row).text) }
+
+      sleep 0.3
+      raise "#{menu}: opened under a resting pointer, focus is on #{focused_row.inspect}, not #{first.inspect}" unless
+        focused_row == first
+      raise "#{menu}: a resting pointer opened a submenu" if @session.has_selector?(submenu, wait: 0)
+
+      mouse.move(x: left + 3, y: top + 1)
+      raise "#{menu}: the pointer's first movement left focus on #{focused_row.inspect}" unless
+        @session.has_selector?("#{row}:focus")
+      raise "#{menu}: a pointer that moved onto a submenu's row did not open it" unless @session.has_selector?(submenu)
+    end
   end
 
   # Where focus is once a press outside has closed a menu. A modal menu
@@ -2942,6 +2989,40 @@ class PoetryTesterProofs
           node.any.map((check) => check.message).join(" ").replace(/\s+/g, " ").slice(0, 150))))
       })
     JS
+  end
+
+  # Notes, from here on, the words of each menu row the browser says a
+  # pointer entered.
+  def note_rows_entered
+    @session.execute_script(<<~JS)
+      window.__entered = []
+      document.addEventListener("pointerover", (event) => {
+        const row = event.target.closest("[role^='menuitem']")
+        if (row) window.__entered.push(row.innerText.trim())
+      }, true)
+    JS
+  end
+
+  def rows_entered = @session.evaluate_script("window.__entered")
+
+  # The words of the row with focus.
+  def focused_row = @session.evaluate_script("document.activeElement.innerText.trim()")
+
+  # Opens the page's first menu of a kind as its keyboard does: Enter on
+  # the trigger, or for a context menu the event its key sends, which
+  # carries no point, on the surface.
+  def open_menu_by_keyboard(menu)
+    trigger = "[data-slot='#{menu}-trigger']"
+    if menu == "context-menu"
+      @session.execute_script(<<~JS, trigger)
+        document.querySelector(arguments[0])
+          .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 0, clientY: 0 }))
+      JS
+    else
+      @session.execute_script("document.querySelector(arguments[0]).focus()", trigger)
+      type(:Enter)
+    end
+    @session.assert_selector("[data-slot='#{menu}-content'][data-open][data-side] :focus")
   end
 
   # Marks rows disabled, as the server renders a row given disabled: true.

@@ -1332,7 +1332,7 @@
       "open": "Programmatically opens (the family surface Menubar's coordinator calls).",
       "openSub": "The sub-trigger's click action: opens its sub level (the delegated click claims first).",
       "openValueChanged": "Stimulus value callback - controllable state: a host (outlet / Turbo Stream / URL param) may own the open value; flipping the attribute drives the same machine.",
-      "subEnter": "Each sub-trigger's pointerenter action: hover intent toward opening its sub level.",
+      "subEnter": "Each sub-trigger's pointerenter action: hover intent toward opening its sub level. A pointer at rest has no intent: its first movement opens the level (#onPointermove).",
       "subLeave": "Each sub-trigger's pointerleave action: hover intent toward closing (entering the sub pair within the grace cancels it).",
       "toggle": "The trigger's click action: open <-> close.",
       "triggerKeydown": "The trigger's keydown action: Enter / Space / ArrowDown open + focus the FIRST enabled item; ArrowUp opens + focuses the LAST (the APG menu-button map). preventDefault also suppresses the button's synthetic click, so toggle cannot double-fire."

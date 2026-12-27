@@ -106,6 +106,12 @@ export default class MenuController extends Controller {
   #subOpenTimers = new Map()
   #subCloseTimers = new Map()
   #portaledSubs = new Set()
+  // Whether the pointer has yet to move since the menu opened or a key was
+  // last pressed in it. A row that comes to stand under a pointer at rest
+  // (the menu opened there, or the keyboard scrolled it there) is sent the
+  // events of a pointer entering it, with no movement: such a row takes no
+  // highlight and opens no submenu.
+  #pointerAtRest = true
   #lastPress = null // the pointerType of the last press inside a level, read by the next click
 
   /**
@@ -283,6 +289,10 @@ export default class MenuController extends Controller {
     if (this.#claim(event)) return
     if (!this.#isOpen()) return
 
+    // A key puts the pointer at rest again: a row the keyboard brings
+    // under it must not take the focus the key just moved.
+    this.#pointerAtRest = true
+
     const content = this.#content()
 
     if (!content) return
@@ -328,11 +338,13 @@ export default class MenuController extends Controller {
 
   /**
    * Each sub-trigger's pointerenter action: hover intent toward opening
-   * its sub level.
+   * its sub level. A pointer at rest has no intent: its first movement
+   * opens the level (#onPointermove).
    *
    * @param {PointerEvent} event
    */
   subEnter(event) {
+    if (this.#pointerAtRest) return
     if (event.pointerType === "touch") return // a tap toggles; touch has no hover
 
     const subTrigger = this.#subTriggerFrom(event)
@@ -383,6 +395,7 @@ export default class MenuController extends Controller {
   // --- open / close ---
 
   #show(reason, { focus = true, seed = null } = {}) {
+    this.#pointerAtRest = true
     this.#overlay.show(reason, { seed, focus })
   }
 
@@ -718,6 +731,7 @@ export default class MenuController extends Controller {
     useListen(this, content, "click", this.#onClick)
     useListen(this, content, "pointerover", this.#onPointerover)
     useListen(this, content, "pointerout", this.#onPointerout)
+    useListen(this, content, "pointermove", this.#onPointermove)
     this.#overlay.wire()
   }
 
@@ -735,6 +749,7 @@ export default class MenuController extends Controller {
       useListen(this, subContent, "click", this.#onClick),
       useListen(this, subContent, "pointerover", this.#onPointerover),
       useListen(this, subContent, "pointerout", this.#onPointerout),
+      useListen(this, subContent, "pointermove", this.#onPointermove),
       ...this.#overlay.wireLevel(subContent)
     ])
   }
@@ -782,6 +797,16 @@ export default class MenuController extends Controller {
     this.#showSub(subTrigger, { focusFirst: false })
   }
 
+  // The first movement since the menu opened, or since a key: the pointer
+  // is at rest no longer, and the row it stands on is entered now, as each
+  // row it reaches is from here on.
+  #onPointermove = (event) => {
+    if (!this.#pointerAtRest) return
+
+    this.#pointerAtRest = false
+    this.#onPointerover(event)
+  }
+
   // Esc / outside-press arrive as the dismissable layer's dismiss event: the
   // root content's layer closes the menu; a sub-content's layer (the topmost
   // while a sub is open) closes just that level - Esc focuses ITS sub-trigger.
@@ -796,6 +821,9 @@ export default class MenuController extends Controller {
 
     // Travel into an open sub keeps its whole chain alive (the grace window).
     for (const subTrigger of this.#ancestorSubTriggers(target)) this.#cancelSubClose(subTrigger)
+
+    // A row that came to stand under a pointer at rest was not entered.
+    if (this.#pointerAtRest) return
 
     const related = event.relatedTarget instanceof Element ? event.relatedTarget : null
     const subTrigger = target.closest(SUB_TRIGGER_SELECTOR)
@@ -864,7 +892,11 @@ export default class MenuController extends Controller {
     // Leaving a plain item for blank space hands focus back to its menu so
     // the hover highlight clears. Item-to-item travel skips
     // this - the entering item's pointerover refocuses anyway - and an open
-    // sub-trigger keeps its data-popup-open styling regardless.
+    // sub-trigger keeps its data-popup-open styling regardless. A pointer at
+    // rest leaves nothing: a row that moved from under it keeps the focus
+    // the keyboard gave it.
+    if (this.#pointerAtRest) return
+
     const item = target.closest(ITEM_SELECTOR)
 
     if (item && !item.matches(SUB_TRIGGER_SELECTOR) && document.activeElement === item &&

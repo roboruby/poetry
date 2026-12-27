@@ -61,6 +61,17 @@ const pointerover = (element, relatedTarget = null) =>
 const pointerout = (element, relatedTarget = null) =>
   element.dispatchEvent(new MouseEvent("pointerout", { bubbles: true, relatedTarget }))
 
+const pointermove = (element) =>
+  element.dispatchEvent(new MouseEvent("pointermove", { bubbles: true }))
+
+// A pointer that moves onto an element, as a browser sends it: the event
+// of entering it, then the movement itself. A menu that opens under a
+// pointer at rest is sent the first and never the second.
+const moveOnto = (element, relatedTarget = null) => {
+  pointerover(element, relatedTarget)
+  pointermove(element)
+}
+
 // A pointer event from a finger: jsdom has no PointerEvent, so the type
 // rides a MouseEvent the way the controllers read it (event.pointerType).
 const touch = (type, element, relatedTarget = null) => {
@@ -664,21 +675,21 @@ describe("poetry--core--menu", () => {
   })
 
   describe("hover highlight (focus follows the pointer)", () => {
-    it("pointerover on an enabled item focuses it - the themes' focus: styling IS the hover highlight", async () => {
+    it("a pointer moving onto an enabled item focuses it - the themes' focus: styling IS the hover highlight", async () => {
       await mount()
       await openWithPointer()
 
-      pointerover(el("item-profile"))
+      moveOnto(el("item-profile"))
 
       expect(document.activeElement).toBe(el("item-profile"))
     })
 
-    it("pointerover on a DISABLED item clears the highlight to the menu instead", async () => {
+    it("a pointer moving onto a DISABLED item clears the highlight to the menu instead", async () => {
       await mount()
       await openWithPointer()
 
-      pointerover(el("item-profile"))
-      pointerover(el("item-disabled"), el("item-profile"))
+      moveOnto(el("item-profile"))
+      moveOnto(el("item-disabled"), el("item-profile"))
 
       expect(document.activeElement).toBe(el("content"))
     })
@@ -687,7 +698,7 @@ describe("poetry--core--menu", () => {
       await mount()
       await openWithPointer()
 
-      pointerover(el("item-profile"))
+      moveOnto(el("item-profile"))
       pointerout(el("item-profile"), el("content"))
 
       expect(document.activeElement).toBe(el("content"))
@@ -697,9 +708,9 @@ describe("poetry--core--menu", () => {
       await mount()
       await openWithPointer()
 
-      pointerover(el("item-profile"))
+      moveOnto(el("item-profile"))
       pointerout(el("item-profile"), el("item-archive"))
-      pointerover(el("item-archive"), el("item-profile"))
+      moveOnto(el("item-archive"), el("item-profile"))
 
       expect(document.activeElement).toBe(el("item-archive"))
     })
@@ -709,11 +720,120 @@ describe("poetry--core--menu", () => {
       await openWithPointer()
       const before = document.activeElement
 
-      const touchOver = new MouseEvent("pointerover", { bubbles: true })
-      Object.defineProperty(touchOver, "pointerType", { value: "touch" })
-      el("item-profile").dispatchEvent(touchOver)
+      for (const type of ["pointerover", "pointermove", "pointerover"]) touch(type, el("item-profile"))
 
       expect(document.activeElement).toBe(before)
+    })
+
+    // A menu that opens under a pointer that has not moved is sent the
+    // events of a pointer entering the row there, and no movement.
+    describe("under a pointer at rest", () => {
+      const openWithKey = async (key = "ArrowDown") => {
+        el("trigger").focus()
+        press(el("trigger"), key)
+        await flushMicrotasks()
+        await nextFrame()
+      }
+
+      it("a row that came under the pointer takes no highlight: the menu opens on its first row, or its last", async () => {
+        await mount()
+        await openWithKey()
+        pointerover(el("item-settings"))
+        expect(document.activeElement).toBe(el("item-profile"))
+
+        pressEscape()
+        await nextFrame()
+        await openWithKey("ArrowUp")
+        pointerover(el("item-settings"))
+        expect(document.activeElement).toBe(el("sub-b-trigger"))
+      })
+
+      it("a disabled row that came under the pointer does not clear the highlight either", async () => {
+        await mount()
+        await openWithKey()
+
+        pointerover(el("item-disabled"))
+
+        expect(document.activeElement).toBe(el("item-profile"))
+      })
+
+      it("the first movement gives the highlight to the row the pointer stands on, and each row it enters after takes it", async () => {
+        await mount()
+        await openWithKey()
+        pointerover(el("item-settings"))
+
+        pointermove(el("item-settings"))
+        expect(document.activeElement).toBe(el("item-settings"))
+
+        pointerover(el("item-archive"), el("item-settings"))
+        expect(document.activeElement).toBe(el("item-archive"))
+      })
+
+      it("a key puts the pointer at rest again: the rows it scrolled out from and in under it change nothing", async () => {
+        await mount()
+        await openWithKey()
+        moveOnto(el("item-profile"))
+
+        press(el("item-profile"), "ArrowDown")
+        expect(document.activeElement).toBe(el("item-archive"))
+
+        pointerout(el("item-archive"), el("content"))
+        pointerover(el("item-settings"))
+        expect(document.activeElement).toBe(el("item-archive"))
+      })
+
+      it("a submenu whose trigger came under the pointer stays closed until the pointer moves", async () => {
+        await mount()
+        el("sub-a-trigger").setAttribute("data-action", "pointerenter->poetry--core--menu#subEnter")
+        await openWithKey()
+
+        vi.useFakeTimers()
+
+        pointerover(el("sub-a-trigger"))
+        el("sub-a-trigger").dispatchEvent(new MouseEvent("pointerenter"))
+        await vi.advanceTimersByTimeAsync(500)
+        expect(el("sub-a-content").hasAttribute("data-open")).toBe(false)
+        expect(document.activeElement).toBe(el("item-profile"))
+
+        pointermove(el("sub-a-trigger"))
+        expect(document.activeElement).toBe(el("sub-a-trigger"))
+        await vi.advanceTimersByTimeAsync(100)
+        expect(el("sub-a-content").hasAttribute("data-open")).toBe(true)
+      })
+
+      it("a submenu the keyboard opened keeps its first row, and stays open, whatever row stands under the pointer", async () => {
+        await mount()
+        await openWithKey()
+        el("sub-a-trigger").focus()
+        press(el("sub-a-trigger"), "ArrowRight")
+        expect(document.activeElement).toBe(el("sub-a-email"))
+
+        vi.useFakeTimers()
+
+        pointerover(el("sub-a-message"))
+        expect(document.activeElement).toBe(el("sub-a-email"))
+
+        pointerover(el("item-profile"))
+        await vi.advanceTimersByTimeAsync(500)
+        expect(el("sub-a-content").hasAttribute("data-open")).toBe(true)
+
+        pointermove(el("sub-a-message"))
+        expect(document.activeElement).toBe(el("sub-a-message"))
+      })
+
+      it("each open starts with the pointer at rest again", async () => {
+        await mount()
+        await openWithPointer()
+        moveOnto(el("item-settings"))
+        expect(document.activeElement).toBe(el("item-settings"))
+
+        pressEscape()
+        await nextFrame()
+        await openWithPointer()
+        pointerover(el("item-archive"))
+
+        expect(document.activeElement).toBe(el("content"))
+      })
     })
   })
 
@@ -858,7 +978,7 @@ describe("poetry--core--menu", () => {
 
       vi.useFakeTimers()
 
-      pointerover(el("sub-a-trigger"), el("item-profile"))
+      moveOnto(el("sub-a-trigger"), el("item-profile"))
       expect(el("sub-a-content").hasAttribute("data-closed")).toBe(true) // not yet - intent delay
 
       await vi.advanceTimersByTimeAsync(100)
@@ -866,7 +986,7 @@ describe("poetry--core--menu", () => {
       expect(document.activeElement).toBe(el("sub-a-trigger"))
 
       pointerout(el("sub-a-trigger"), el("item-profile"))
-      pointerover(el("item-profile"), el("sub-a-trigger"))
+      moveOnto(el("item-profile"), el("sub-a-trigger"))
       await vi.advanceTimersByTimeAsync(299)
       expect(el("sub-a-content").hasAttribute("data-open")).toBe(true) // still within the close window
 
@@ -880,12 +1000,12 @@ describe("poetry--core--menu", () => {
 
       vi.useFakeTimers()
 
-      pointerover(el("sub-a-trigger"), el("item-profile"))
+      moveOnto(el("sub-a-trigger"), el("item-profile"))
       await vi.advanceTimersByTimeAsync(100)
       expect(el("sub-a-content").hasAttribute("data-open")).toBe(true)
 
       pointerout(el("sub-a-trigger"), document.body) // diagonal travel: briefly off both halves
-      pointerover(el("sub-a-email")) // lands in the sub-content before the delay elapses
+      moveOnto(el("sub-a-email")) // lands in the sub-content before the delay elapses
       await vi.advanceTimersByTimeAsync(500)
 
       expect(el("sub-a-content").hasAttribute("data-open")).toBe(true)
