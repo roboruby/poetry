@@ -1,20 +1,24 @@
 <%# The content first, then the link to the inbox: a Button for a card, a
     Link for a sentence, both opening a new tab and saying so, then the
     line naming the sender. With no inbox to name, a plain line and the
-    sender's address to copy. %>
+    sender's address to copy.
+    The space before a link's hidden words stands outside them: both links
+    are flex rows and the words are out of flow, so with the label ending
+    in no space the line break after them is an item of the row, which
+    draws nothing, takes a gap and sets the label off centre. %>
 <%= element_tag(:div, **root_attributes) do %>
   <%= content %>
   <% if inbox %>
     <% name, library = icon %>
     <% if variant == :inline %>
       <%= render Poetry::Ui::Link::Component.new(href: href, external: true, underline: :always) do %>
-        <%= link_text %><%= element_tag(:span, class: "sr-only") { " #{new_tab_text}" } %>
+        <%= link_text %> <%= element_tag(:span, class: "sr-only") { new_tab_text } %>
       <% end %>
     <% else %>
       <%= render Poetry::Ui::Button::Component.new(href: href, class: css(:action), target: "_blank",
                                                    rel: "noopener noreferrer") do %>
         <% if name %><%= render Poetry::Ui::Icon::Component.new(name: name, library: library) %><% end %>
-        <%= link_text %><%= element_tag(:span, class: "sr-only") { " #{new_tab_text}" } %>
+        <%= link_text %> <%= element_tag(:span, class: "sr-only") { new_tab_text } %>
       <% end %>
     <% end %>
     <% if sender %>

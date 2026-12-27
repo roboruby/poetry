@@ -41,6 +41,15 @@ module Poetry
           end
         end
 
+        # The delta is a flex row and its hidden word is out of flow: with no
+        # space before the word, the line break after it is an item of the
+        # row, and the delta a gap too wide.
+        def test_a_space_parts_the_delta_from_its_hidden_word
+          hidden = render_delta(trend: :down).at_css(".sr-only")
+
+          assert_equal ["-3% ", "trending down"], [hidden.previous_sibling.text, hidden.text]
+        end
+
         # Costs going down is good news.
         def test_a_given_sentiment_overrides_the_trend
           delta = render_delta(trend: :down, sentiment: :positive)

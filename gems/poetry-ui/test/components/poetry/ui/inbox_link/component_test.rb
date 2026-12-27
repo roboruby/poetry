@@ -37,6 +37,19 @@ module Poetry
           assert_equal "(opens in a new tab)", link.at_css(".sr-only").text.strip
         end
 
+        # Both links are flex rows and their hidden words are out of flow. A
+        # label that ends in no space makes the line break after the words an
+        # item of the row, which draws nothing and takes a gap, and the label
+        # sits half of it off centre: the space stands before the words.
+        def test_a_space_parts_the_label_from_the_hidden_words_in_either_link
+          %i[button inline].each do |variant|
+            hidden = render_link(variant: variant).at_css("a .sr-only")
+
+            assert_equal "(opens in a new tab)", hidden.text
+            assert_match(/Open Gmail \z/, hidden.previous_sibling.text, "#{variant}: the space is the label's")
+          end
+        end
+
         def test_the_line_under_the_link_names_the_sender
           root = render_link(from: "Example <hello@example.com>")
 
