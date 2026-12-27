@@ -80,8 +80,9 @@ export default class DateFieldController extends Controller {
   /**
    * Builds the locale-driven segment row from formatToParts, marks the
    * field enhanced, retires the native input from the tab order (it stays
-   * the form value and the constraint-validation carrier), and routes
-   * native invalid to the first empty segment.
+   * the form value and the constraint-validation carrier), routes
+   * native invalid to the first empty segment, and hands focus given to
+   * the input on to the first segment.
    */
   connect() {
     if (!this.hasInputTarget || !this.hasGroupTarget) return
@@ -98,6 +99,7 @@ export default class DateFieldController extends Controller {
     // Native required validation fires on the (visually hidden) input;
     // route the browser's focus request to the first empty segment.
     useListen(this, this.inputTarget, "invalid", this.#onInvalid)
+    useListen(this, this.inputTarget, "focus", this.#onInputFocus)
     useListen(this, document, "selectionchange", this.#onSelectionChange)
   }
 
@@ -645,6 +647,13 @@ export default class DateFieldController extends Controller {
 
     target?.element.focus()
   }
+
+  // The field's label names the native input, so a press on the label
+  // gives focus to it, as a script or a link to its id does: out of
+  // sight and hidden from assistive technology, where typing edits
+  // nothing. The first segment takes it, as the first part of a native
+  // date input would.
+  #onInputFocus = () => this.#segments[0]?.element.focus()
 
   // Android Chrome composition breaks if a selection RANGE lives inside a
   // segment - collapse any selection that lands in one.

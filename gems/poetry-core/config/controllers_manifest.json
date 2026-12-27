@@ -706,7 +706,7 @@
       "poetry:date-field:change"
     ],
     "method_docs": {
-      "connect": "Builds the locale-driven segment row from formatToParts, marks the field enhanced, retires the native input from the tab order (it stays the form value and the constraint-validation carrier), and routes native invalid to the first empty segment.",
+      "connect": "Builds the locale-driven segment row from formatToParts, marks the field enhanced, retires the native input from the tab order (it stays the form value and the constraint-validation carrier), routes native invalid to the first empty segment, and hands focus given to the input on to the first segment.",
       "disconnect": "Restores the native input's tab order / AT visibility and tears the scope down: the input, document and per-segment listeners.",
       "focusGap": "The group's click action: clicking blank space lands on the earliest unfilled segment (the focusLast heuristic, simplified - segments themselves stop propagation by matching first).",
       "settle": "The group's focusout action: leaving the whole group constrains (Feb 31 -> Feb 29) and commits."

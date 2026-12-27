@@ -46,6 +46,7 @@
 
 ### Fixed
 
+- The Accessibility guide says where a press on a date or time field's label lands: the first segment.
 - The Reorderable List's and the Tree's pages say that any success with nothing to draw makes the list ask for a refresh: a 204, or a 200 with an empty body such as `head :ok` sends.
 - The Accessibility guide says a tree is among the groups that leave an arrow alone when Ctrl, Alt or Meta is held, which is now what a tree does.
 - The Accessibility guide says how a tree reads right to left: it indents from the right, a closed parent's chevron points left, and ArrowLeft opens a row where ArrowRight closes it or goes to its parent.

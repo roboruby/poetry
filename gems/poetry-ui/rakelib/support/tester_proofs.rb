@@ -47,6 +47,9 @@ class PoetryTesterProofs
     popover_opens_against_a_trigger_given_an_id: "popover opens against its trigger whatever id the trigger was " \
                                                  "given: a word, an id a selector has to quote, a composed " \
                                                  "control's",
+    dates_give_a_press_on_their_label_to_the_first_segment: "date, time and date-time field give a press on " \
+                                                            "their label to the first segment, where the next " \
+                                                            "key is typed, and a disabled one takes no focus",
     dialog_keyboard_and_escape: "dialog opens by keyboard, Escape returns focus to the trigger",
     combobox_filter_and_commit: "combobox filters, commits by pointer and by keyboard, and closes",
     combobox_holds_several: "combobox on multiple opens from its chips, filters, picks and removes a chip",
@@ -832,6 +835,39 @@ class PoetryTesterProofs
       placed != composed
     raise "a composed trigger's panel opened #{composed.inspect} from it" unless
       composed[0].between?(1, 12) && composed[1].zero?
+  end
+
+  # A press on the field's label. The label names the native input, which
+  # holds the form's value out of sight, so the browser gives focus to it:
+  # focus was nowhere a person could see and a typed digit went nowhere.
+  # The first segment takes it, and the digit is typed there. No preview
+  # draws a label, so one is put on the page for the field's input. A
+  # disabled input takes no focus from its label, nor do its segments.
+  def dates_give_a_press_on_their_label_to_the_first_segment
+    { "date_field/default" => "month", "date_field/with_value" => "month", "date_field/localized" => "day",
+      "time_field/default" => "hour", "date_time_field/default" => "month",
+      "date_field/disabled" => nil }.each do |example, first|
+      visit("/previews/poetry/ui/#{example}")
+      @session.execute_script(<<~JS)
+        const input = document.querySelector("[data-slot$='-field-input']")
+        document.body.insertAdjacentHTML("beforeend",
+          `<label id="label" for="${input.id}" style="position: fixed; right: 40px; bottom: 40px">When</label>`)
+      JS
+      press_at(*centre_of("#label"))
+      if first.nil?
+        raise "#{example}: a press on the label left focus on #{focused}" unless focused == "the page body"
+
+        next
+      end
+
+      segment = "[data-slot='date-field-segment'][data-type='#{first}']"
+      raise "#{example}: a press on the label left focus on #{focused}" unless
+        @session.has_selector?("#{segment}:focus")
+
+      type("2")
+      typed = @session.find(segment).text
+      raise "#{example}: 2 typed after a press on the label reads #{typed.inspect}" unless typed.to_i == 2
+    end
   end
 
   # The dialog opens from the keyboard and Escape hands focus back to the trigger.

@@ -428,6 +428,43 @@ describe("poetry--core--date-field", () => {
     })
   })
 
+  // What a press on the field's label does in a browser: it gives focus
+  // to the input the label names (jsdom's label moves none).
+  describe("focus given to the native input", () => {
+    it.each([
+      ["date", "", "month"],
+      ["date", "2026-03-09", "month"],
+      ["time", "", "hour"],
+      ["datetime-local", "", "month"]
+    ])("a %s field valued %j hands it to its first segment", async (kind, value, first) => {
+      await mount({ type: kind, value })
+
+      el("native").focus()
+
+      expect(document.activeElement).toBe(segment(first))
+      expect(document.activeElement).toBe(segments()[0])
+      expect(el("native").value).toBe(value)
+    })
+
+    it("the first segment is the locale's own", async () => {
+      await mount({ locale: "en-CA" })
+
+      el("native").focus()
+
+      expect(document.activeElement).toBe(segment("year"))
+    })
+
+    it("a field whose controller has gone keeps focus on its input", async () => {
+      await mount()
+      el("field").removeAttribute("data-controller")
+      await nextFrame()
+
+      el("native").focus()
+
+      expect(document.activeElement).toBe(el("native"))
+    })
+  })
+
   describe("labeling", () => {
     it("segments carry the field name with the label appended; only the first is described", async () => {
       document.body.insertAdjacentHTML("afterbegin", `<label for="native" id="lbl">Due date</label>`)
