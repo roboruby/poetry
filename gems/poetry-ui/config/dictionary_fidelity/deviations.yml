@@ -1566,6 +1566,13 @@ tabs:
       - bg-transparent
       - gap-1
       - text-muted-foreground
+    tabs-trigger:
+      reason: The source draws a vertical list's line on the right; the end is the same
+        left to right, and follows the direction, as the theme's rule for it does.
+      dropped:
+      - group-data-vertical/tabs:after:-right-1
+      added:
+      - group-data-vertical/tabs:after:-end-1
 textarea:
   slots:
     textarea:
@@ -1663,9 +1670,15 @@ toggle-group:
     toggle-group-item:
       reason: 'Classic mechanics poetry keeps inline: the styled source''s rules do
         not carry them (its element relies on a composed child or a primitive default),
-        so the dictionary must.'
+        so the dictionary must. The source joins the items'' borders at the left; the
+        start is the same left to right, and follows the direction.'
+      dropped:
+      - group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-l-0
+      - group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-l
       added:
       - items-center
+      - group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-s-0
+      - group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-s
       classic:
       - data-[spacing=0]:shadow-none
       - min-w-0

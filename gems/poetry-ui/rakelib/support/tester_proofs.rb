@@ -189,7 +189,12 @@ class PoetryTesterProofs
                                          "and right to left",
     text_sides_follow_the_direction: "words start on the side text starts from, left to right and right to " \
                                      "left: an accordion's trigger, the headers of a dialog and of a drawer, " \
-                                     "an item's description, a marker and a select's value",
+                                     "an item's description, a marker, a select's value, an alert and a " \
+                                     "field's description",
+    text_sides_parts_are_mirrored: "parts drawn right to left are the mirror of themselves left to right: " \
+                                   "their padding, borders, corners, margins and places, in button groups, " \
+                                   "toggle groups, inputs, tabs, an alert's action, a calendar's range, " \
+                                   "pagination and a dialog",
     reorderable_list_moves_by_button_and_keyboard: "reorderable list moves a row by button and by keyboard, " \
                                                    "keeps focus, and the order on the page is the server's",
     reorderable_list_drags_and_refuses: "reorderable list drags a row by its grip, and puts back a move the " \
@@ -246,7 +251,18 @@ class PoetryTesterProofs
   TEXT_PARTS = {
     "accordion/default" => ".cn-accordion-trigger", "dialog/default" => ".cn-dialog-header",
     "drawer/default" => ".cn-drawer-header", "item/default" => ".cn-item-description",
-    "marker/default" => ".cn-marker", "select/default" => ".cn-select-value"
+    "marker/default" => ".cn-marker", "select/default" => ".cn-select-value",
+    "alert/default" => ".cn-alert", "fieldset/default" => ".cn-field-description"
+  }.freeze
+
+  # The previews whose parts are the mirror of themselves right to left,
+  # and which of their parts are read.
+  MIRRORED_PARTS = {
+    "button_group/default" => "[data-slot]", "button_group/with_text_prefix" => "[data-slot]",
+    "toggle_group/segmented" => "[data-slot]", "native_select/default" => "[data-slot], svg",
+    "input_group/default" => "[data-slot]", "tabs/vertical_with_disabled" => "[data-slot]",
+    "alert/with_action" => "[data-slot]", "calendar/range" => "[data-slot], button",
+    "pagination/default" => "[data-slot]", "dialog/default" => "[data-slot]"
   }.freeze
 
   # A point of the previews' window that no preview draws on.
@@ -2770,6 +2786,27 @@ class PoetryTesterProofs
     end
   end
 
+  # What a part keeps on each of its sides is on the other side right to
+  # left. The themes named the left and the right, so a page read right
+  # to left had a group's outer corners rounded in its middle, a select's
+  # arrow over its words and a dialog's close button over its title. Each
+  # part's two sides are read as the browser computed them, both ways
+  # round.
+  def text_sides_parts_are_mirrored
+    MIRRORED_PARTS.each do |page, parts|
+      visit("/previews/poetry/ui/#{page}")
+      write_direction("ltr")
+      ltr = part_sides(parts)
+      write_direction("rtl")
+      rtl = part_sides(parts)
+      raise "#{page} has no part to read" if ltr.empty?
+
+      apart = ltr.zip(rtl).reject { |one, other| one == other }
+      raise "#{page}, from the start of the line: #{apart.first(3).map { |pair| pair.join(" but right to left ") }}" if
+        apart.any?
+    end
+  end
+
   # The registration guard finds nothing missing on a healthy page.
   def registration_guard_passes
     visit("/previews/poetry/ui/dialog/default")
@@ -3070,6 +3107,27 @@ class PoetryTesterProofs
     @session.evaluate_script(<<~JS)
       [document.activeElement && document.activeElement.dataset.value,
        [...document.querySelectorAll("[data-slot='tree'] [aria-expanded='true']")].map((row) => row.dataset.value)]
+    JS
+  end
+
+  # What each part keeps at the start and at the end of a line, itself
+  # and in its ::after: padding, margins, borders, corners, its place and
+  # how far it is moved.
+  def part_sides(parts)
+    @session.evaluate_script(<<~JS, parts)
+      (() => { const rtl = document.documentElement.dir === "rtl"
+               const round = (value) => Math.round((parseFloat(value) || 0) * 10) / 10 || 0
+               const pair = (style, left, right) => (rtl ? [right, left] : [left, right]).map((side) => round(style[side]))
+               const sides = (style) => [
+                 ["paddingLeft", "paddingRight"], ["marginLeft", "marginRight"], ["borderLeftWidth", "borderRightWidth"],
+                 ["borderTopLeftRadius", "borderTopRightRadius"], ["borderBottomLeftRadius", "borderBottomRightRadius"],
+                 ...(style.position === "static" ? [] : [["left", "right"]])
+               ].map(([left, right]) => pair(style, left, right).join("/"))
+                 .concat(round(style.translate) * (rtl ? -1 : 1) || 0).join(" ")
+               return [...document.querySelectorAll(arguments[0])].map((part) => {
+                 const after = getComputedStyle(part, "::after")
+                 return `${part.dataset.slot || part.tagName}: ${sides(getComputedStyle(part))}` +
+                   (after.content === "none" ? "" : ` after ${sides(after)}`) }) })()
     JS
   end
 

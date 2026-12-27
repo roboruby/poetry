@@ -39,7 +39,7 @@ module Poetry
                 "group-data-[variant=line]/tabs-list:data-active:bg-transparent " \
                 "group-data-horizontal/tabs:after:bottom-[-5px] " \
                 "group-data-horizontal/tabs:after:h-0.5 group-data-horizontal/tabs:after:inset-x-0 " \
-                "group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:inset-y-0 " \
+                "group-data-vertical/tabs:after:-end-1 group-data-vertical/tabs:after:inset-y-0 " \
                 "group-data-vertical/tabs:after:w-0.5 hover:text-foreground text-foreground/60"
 
         element :content, "cn-tabs-content flex-1 outline-none"

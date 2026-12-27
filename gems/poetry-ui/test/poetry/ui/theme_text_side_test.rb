@@ -25,6 +25,12 @@ module Poetry
         ".cn-accordion-trigger" => "text-start", ".cn-drawer-header" => "md:text-start",
         ".cn-item-description" => "text-start", ".cn-marker" => "text-start", ".cn-select-value" => "text-start"
       }.freeze
+
+      # Three more, whose rules place words in the eight ported themes. The
+      # default theme leaves them to the page, or to the part's own class.
+      PORTED = {
+        ".cn-alert" => "text-start", ".cn-field-description" => "text-start", ".cn-sidebar-menu-button" => "text-start"
+      }.freeze
       DIALOG_HEADERS = { "default" => "sm:text-start", "lyra" => "text-start" }.freeze
 
       def rule(css, selector)
@@ -39,7 +45,8 @@ module Poetry
       THEMES.each do |path|
         theme = File.basename(path, ".css")
 
-        PARTS.merge(".cn-dialog-header" => DIALOG_HEADERS[theme]).compact.each do |selector, token|
+        parts = PARTS.merge(theme == "default" ? {} : PORTED, ".cn-dialog-header" => DIALOG_HEADERS[theme])
+        parts.compact.each do |selector, token|
           test "#{theme}: a #{selector} starts its words on the side text starts from" do
             assert_includes rule(File.read(path), selector), token
           end

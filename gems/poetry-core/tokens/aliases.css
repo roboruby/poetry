@@ -143,11 +143,12 @@
    right-1.5/size-3.5 vs the others right-2.5/size-4), so it moved and resized.
    Reserve a fixed gutter on the select and make the icon fill exactly that
    gutter and center the glyph - identical in every theme, by construction, so
-   no per-theme tuning is ever needed again. Unlayered, so it beats BOTH the
+   no per-theme tuning is ever needed again. The gutter is at the end of the
+   line: right where text runs left to right, left where it runs right to left. Unlayered, so it beats BOTH the
    theme (layer base) and the component's own icon utilities; the theme keeps
    only the color (text-muted-foreground on cn-native-select-icon). */
 [data-slot="native-select"] {
-  padding-right: 2rem;
+  padding-inline-end: 2rem;
 }
 [data-slot="native-select-icon"] {
   /* Vertical centering via the standard top:50% + translate:-50% idiom, set
@@ -156,7 +157,7 @@
      `translate` PROPERTY, and Lightning CSS strips `translate: none`/`0` as the
      initial value, which would let the theme's -translate-y-1/2 win. */
   top: 50%;
-  right: 0;
+  inset-inline-end: 0;
   translate: 0 -50%;
   width: 2rem;
   height: 1rem;

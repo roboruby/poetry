@@ -67,6 +67,7 @@
 - The message scroller's examples no longer shake where a scrollbar takes room (Linux, Windows): the docs' stylesheet and safelist carry poetry-ui's fix, which hides the scrollbar by colour during a programmatic scroll and so keeps its gutter. In a 360px window the first example pinned itself to the end five times a second, its rows wrapping to and fro, and a script that scrolled it up was pinned back before the jump button could show. The usage skill's Message Scroller reference says how the viewport's `data-autoscrolling` state hides the scrollbar.
 - The examples follow the direction a page is read in. Tables, sidebars, input groups and a dozen more named the left and the right for an amount's column, a rule or a gap, and a sample copied into a page read right to left kept them on the wrong side. They name the start and the end now (`text-end`, `ms-auto`, `border-s`); left to right nothing moves. The Carousel's spacing example keeps its physical classes, which replace the Carousel's own side for side.
 - The Data Table guide says that a sized table's last column takes the room the others leave, past its own `max_size:` too, and what its handle does then.
+- The docs site's own copies of the nine themes name the start and the end of a line where they named the left and the right (see poetry-ui), so a page read right to left is the mirror of the same page read left to right.
 
 ## [0.2.0] - 2026-12-15
 

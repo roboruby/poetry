@@ -23,9 +23,9 @@ module Poetry
         # order (exactly that happened when only the edges moved).
         element :item, "cn-toggle-group-item w-auto min-w-0 shrink-0 focus:z-10 focus-visible:z-10 " \
                        "data-[spacing=0]:shadow-none " \
-                       "group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-l-0 " \
+                       "group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-s-0 " \
                        "group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:border-t-0 " \
-                       "group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-l " \
+                       "group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-s " \
                        "group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-t"
       end
     end

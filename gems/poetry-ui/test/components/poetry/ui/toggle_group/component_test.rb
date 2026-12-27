@@ -106,7 +106,7 @@ module Poetry
           # The whole segment-radius cluster (rounded-none + edge radii)
           # rides the theme - split-side rule.
           %w[w-auto min-w-0 cn-toggle-group-item focus:z-10
-             data-[spacing=0]:data-[variant=outline]:border-l-0].each do |token|
+             data-[spacing=0]:data-[variant=outline]:border-s-0].each do |token|
             assert_includes item["class"], token
           end
           refute_includes item["class"], "data-[spacing=0]:rounded-none"

@@ -38,7 +38,7 @@
 }
 
 .cn-alert-action {
-  @apply absolute top-2 right-2;
+  @apply absolute top-2 end-2;
 }
 
 .cn-alert-title {
@@ -126,7 +126,7 @@
 }
 
 .cn-attachment-actions {
-  @apply group-data-[orientation=vertical]/attachment:absolute group-data-[orientation=vertical]/attachment:top-3 group-data-[orientation=vertical]/attachment:right-3 relative z-20 group-data-[orientation=vertical]/attachment:gap-1;
+  @apply group-data-[orientation=vertical]/attachment:absolute group-data-[orientation=vertical]/attachment:top-3 group-data-[orientation=vertical]/attachment:end-3 relative z-20 group-data-[orientation=vertical]/attachment:gap-1;
 }
 
 .cn-attachment-trigger {
@@ -384,11 +384,11 @@
 
 /* MARK: ButtonGroup */
 .cn-button-group {
-  @apply has-[>[data-slot=button-group]]:gap-2 has-[select[aria-hidden=true]:last-child]:[&>[data-slot=select-trigger]:last-of-type]:rounded-r-md;
+  @apply has-[>[data-slot=button-group]]:gap-2 has-[select[aria-hidden=true]:last-child]:[&>[data-slot=select-trigger]:last-of-type]:rounded-e-md;
 }
 
 .cn-button-group-orientation-horizontal {
-  @apply *:data-slot:rounded-r-none [&>[data-slot]:not(:has(~[data-slot]))]:rounded-r-md! [&>[data-slot]~[data-slot]]:rounded-l-none [&>[data-slot]~[data-slot]]:border-l-0 [&>:is([data-slot=select],[data-slot=dropdown-menu],[data-slot=popover]):has(~[data-slot])_:is([data-slot=select-trigger],[data-slot=dropdown-menu-trigger],[data-slot=popover-trigger])]:rounded-r-none [&>:is([data-slot=select],[data-slot=dropdown-menu],[data-slot=popover]):not(:has(~[data-slot]))_:is([data-slot=select-trigger],[data-slot=dropdown-menu-trigger],[data-slot=popover-trigger])]:rounded-r-md! [&>[data-slot]~:is([data-slot=select],[data-slot=dropdown-menu],[data-slot=popover])_:is([data-slot=select-trigger],[data-slot=dropdown-menu-trigger],[data-slot=popover-trigger])]:rounded-l-none [&>[data-slot]~:is([data-slot=select],[data-slot=dropdown-menu],[data-slot=popover])_:is([data-slot=select-trigger],[data-slot=dropdown-menu-trigger],[data-slot=popover-trigger])]:border-l-0;
+  @apply *:data-slot:rounded-e-none [&>[data-slot]:not(:has(~[data-slot]))]:rounded-e-md! [&>[data-slot]~[data-slot]]:rounded-s-none [&>[data-slot]~[data-slot]]:border-s-0 [&>:is([data-slot=select],[data-slot=dropdown-menu],[data-slot=popover]):has(~[data-slot])_:is([data-slot=select-trigger],[data-slot=dropdown-menu-trigger],[data-slot=popover-trigger])]:rounded-e-none [&>:is([data-slot=select],[data-slot=dropdown-menu],[data-slot=popover]):not(:has(~[data-slot]))_:is([data-slot=select-trigger],[data-slot=dropdown-menu-trigger],[data-slot=popover-trigger])]:rounded-e-md! [&>[data-slot]~:is([data-slot=select],[data-slot=dropdown-menu],[data-slot=popover])_:is([data-slot=select-trigger],[data-slot=dropdown-menu-trigger],[data-slot=popover-trigger])]:rounded-s-none [&>[data-slot]~:is([data-slot=select],[data-slot=dropdown-menu],[data-slot=popover])_:is([data-slot=select-trigger],[data-slot=dropdown-menu-trigger],[data-slot=popover-trigger])]:border-s-0;
 }
 
 .cn-button-group-orientation-vertical {
@@ -417,7 +417,7 @@
 }
 
 .cn-calendar-day-button {
-  @apply rounded-md text-sm leading-none font-normal hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:text-muted-foreground disabled:opacity-50 data-today:bg-muted data-today:text-foreground data-outside:text-muted-foreground data-selected:bg-primary data-selected:text-primary-foreground data-selected:hover:bg-primary data-selected:hover:text-primary-foreground data-range-start:rounded-l-md data-range-start:bg-primary data-range-start:text-primary-foreground data-range-middle:rounded-none data-range-middle:bg-muted data-range-middle:text-foreground data-range-end:rounded-r-md data-range-end:bg-primary data-range-end:text-primary-foreground data-outside:data-[selected]:text-primary-foreground data-unavailable:text-muted-foreground data-unavailable:line-through data-unavailable:pointer-events-none data-today:data-unavailable:text-foreground data-range-middle:data-unavailable:text-foreground data-range-start:data-unavailable:text-primary-foreground data-range-end:data-unavailable:text-primary-foreground data-[selected]:data-unavailable:text-primary-foreground;
+  @apply rounded-md text-sm leading-none font-normal hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:text-muted-foreground disabled:opacity-50 data-today:bg-muted data-today:text-foreground data-outside:text-muted-foreground data-selected:bg-primary data-selected:text-primary-foreground data-selected:hover:bg-primary data-selected:hover:text-primary-foreground data-range-start:rounded-s-md data-range-start:bg-primary data-range-start:text-primary-foreground data-range-middle:rounded-none data-range-middle:bg-muted data-range-middle:text-foreground data-range-end:rounded-e-md data-range-end:bg-primary data-range-end:text-primary-foreground data-outside:data-[selected]:text-primary-foreground data-unavailable:text-muted-foreground data-unavailable:line-through data-unavailable:pointer-events-none data-today:data-unavailable:text-foreground data-range-middle:data-unavailable:text-foreground data-range-start:data-unavailable:text-primary-foreground data-range-end:data-unavailable:text-primary-foreground data-[selected]:data-unavailable:text-primary-foreground;
 }
 
 /* MARK: Card */
@@ -617,7 +617,7 @@
 }
 
 .cn-combobox-chip-remove {
-  @apply -ml-1 rounded-sm opacity-50 hover:opacity-100 focus-visible:opacity-100;
+  @apply -ms-1 rounded-sm opacity-50 hover:opacity-100 focus-visible:opacity-100;
 }
 
 .cn-combobox-chip-input {
@@ -630,19 +630,19 @@
 }
 
 .cn-context-menu-item {
-  @apply gap-2 rounded-sm px-2 py-1.5 text-sm focus:bg-accent focus:text-accent-foreground data-[inset]:pl-8 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)] dark:data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground data-[variant=destructive]:*:[svg]:text-destructive!;
+  @apply gap-2 rounded-sm px-2 py-1.5 text-sm focus:bg-accent focus:text-accent-foreground data-[inset]:ps-8 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)] dark:data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground data-[variant=destructive]:*:[svg]:text-destructive!;
 }
 
 .cn-context-menu-checkbox-item {
-  @apply gap-2 rounded-sm py-1.5 pr-2 pl-8 text-sm focus:bg-accent focus:text-accent-foreground [&_svg:not([class*='size-'])]:size-4;
+  @apply gap-2 rounded-sm py-1.5 pe-2 ps-8 text-sm focus:bg-accent focus:text-accent-foreground [&_svg:not([class*='size-'])]:size-4;
 }
 
 .cn-context-menu-radio-item {
-  @apply gap-2 rounded-sm py-1.5 pr-2 pl-8 text-sm focus:bg-accent focus:text-accent-foreground [&_svg:not([class*='size-'])]:size-4;
+  @apply gap-2 rounded-sm py-1.5 pe-2 ps-8 text-sm focus:bg-accent focus:text-accent-foreground [&_svg:not([class*='size-'])]:size-4;
 }
 
 .cn-context-menu-label {
-  @apply px-2 py-1.5 text-sm font-medium text-foreground data-[inset]:pl-8;
+  @apply px-2 py-1.5 text-sm font-medium text-foreground data-[inset]:ps-8;
 }
 
 .cn-context-menu-separator {
@@ -650,11 +650,11 @@
 }
 
 .cn-context-menu-shortcut {
-  @apply ml-auto text-xs tracking-widest text-muted-foreground [:focus>&]:text-accent-foreground;
+  @apply ms-auto text-xs tracking-widest text-muted-foreground [:focus>&]:text-accent-foreground;
 }
 
 .cn-context-menu-sub-trigger {
-  @apply rounded-sm px-2 py-1.5 text-sm focus:bg-accent focus:text-accent-foreground data-[inset]:pl-8 data-popup-open:bg-accent data-popup-open:text-accent-foreground [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground;
+  @apply rounded-sm px-2 py-1.5 text-sm focus:bg-accent focus:text-accent-foreground data-[inset]:ps-8 data-popup-open:bg-accent data-popup-open:text-accent-foreground [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground;
 }
 
 .cn-context-menu-sub-content {
@@ -662,7 +662,7 @@
 }
 
 .cn-context-menu-item-indicator {
-  @apply left-2 size-3.5;
+  @apply start-2 size-3.5;
 }
 
 /* MARK: DataTable */
@@ -707,7 +707,7 @@
 }
 
 .cn-dialog-close {
-  @apply absolute top-4 right-4;
+  @apply absolute top-4 end-4;
 }
 
 /* MARK: Drawer */
@@ -765,19 +765,19 @@
 }
 
 .cn-dropdown-menu-item {
-  @apply gap-2 rounded-sm px-2 py-1.5 text-sm focus:bg-accent focus:text-accent-foreground data-[inset]:pl-8 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)] dark:data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground data-[variant=destructive]:*:[svg]:text-destructive!;
+  @apply gap-2 rounded-sm px-2 py-1.5 text-sm focus:bg-accent focus:text-accent-foreground data-[inset]:ps-8 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)] dark:data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground data-[variant=destructive]:*:[svg]:text-destructive!;
 }
 
 .cn-dropdown-menu-checkbox-item {
-  @apply gap-2 rounded-sm py-1.5 pr-2 pl-8 text-sm focus:bg-accent focus:text-accent-foreground [&_svg:not([class*='size-'])]:size-4;
+  @apply gap-2 rounded-sm py-1.5 pe-2 ps-8 text-sm focus:bg-accent focus:text-accent-foreground [&_svg:not([class*='size-'])]:size-4;
 }
 
 .cn-dropdown-menu-radio-item {
-  @apply gap-2 rounded-sm py-1.5 pr-2 pl-8 text-sm focus:bg-accent focus:text-accent-foreground [&_svg:not([class*='size-'])]:size-4;
+  @apply gap-2 rounded-sm py-1.5 pe-2 ps-8 text-sm focus:bg-accent focus:text-accent-foreground [&_svg:not([class*='size-'])]:size-4;
 }
 
 .cn-dropdown-menu-label {
-  @apply px-2 py-1.5 text-sm font-medium data-[inset]:pl-8;
+  @apply px-2 py-1.5 text-sm font-medium data-[inset]:ps-8;
 }
 
 .cn-dropdown-menu-separator {
@@ -785,11 +785,11 @@
 }
 
 .cn-dropdown-menu-shortcut {
-  @apply ml-auto text-xs tracking-widest text-muted-foreground [:focus>&]:text-accent-foreground;
+  @apply ms-auto text-xs tracking-widest text-muted-foreground [:focus>&]:text-accent-foreground;
 }
 
 .cn-dropdown-menu-sub-trigger {
-  @apply gap-2 rounded-sm px-2 py-1.5 text-sm focus:bg-accent focus:text-accent-foreground data-[inset]:pl-8 data-popup-open:bg-accent data-popup-open:text-accent-foreground [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground;
+  @apply gap-2 rounded-sm px-2 py-1.5 text-sm focus:bg-accent focus:text-accent-foreground data-[inset]:ps-8 data-popup-open:bg-accent data-popup-open:text-accent-foreground [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground;
 }
 
 .cn-dropdown-menu-sub-content {
@@ -797,7 +797,7 @@
 }
 
 .cn-dropdown-menu-item-indicator {
-  @apply left-2 size-3.5;
+  @apply start-2 size-3.5;
 }
 
 /* MARK: Empty */
@@ -918,7 +918,7 @@
 
 /* MARK: InputGroup */
 .cn-input-group {
-  @apply h-9 rounded-md border border-input shadow-xs transition-[color,box-shadow] in-data-[slot=combobox-content]:focus-within:border-inherit in-data-[slot=combobox-content]:focus-within:ring-0 has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-3 has-[[data-slot=input-group-control]:focus-visible]:ring-ring/50 has-[[data-slot][aria-invalid=true]]:border-destructive has-[[data-slot][aria-invalid=true]]:ring-3 has-[[data-slot][aria-invalid=true]]:ring-destructive/20 dark:bg-input/30 dark:has-[[data-slot][aria-invalid=true]]:ring-destructive/40 has-[>[data-align=block-end]]:[&>input]:pt-3 has-[>[data-align=block-start]]:[&>input]:pb-3 has-[>[data-align=inline-end]]:[&>input]:pr-1.5 has-[>[data-align=inline-start]]:[&>input]:pl-1.5;
+  @apply h-9 rounded-md border border-input shadow-xs transition-[color,box-shadow] in-data-[slot=combobox-content]:focus-within:border-inherit in-data-[slot=combobox-content]:focus-within:ring-0 has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-3 has-[[data-slot=input-group-control]:focus-visible]:ring-ring/50 has-[[data-slot][aria-invalid=true]]:border-destructive has-[[data-slot][aria-invalid=true]]:ring-3 has-[[data-slot][aria-invalid=true]]:ring-destructive/20 dark:bg-input/30 dark:has-[[data-slot][aria-invalid=true]]:ring-destructive/40 has-[>[data-align=block-end]]:[&>input]:pt-3 has-[>[data-align=block-start]]:[&>input]:pb-3 has-[>[data-align=inline-end]]:[&>input]:pe-1.5 has-[>[data-align=inline-start]]:[&>input]:ps-1.5;
 }
 
 .cn-input-group-addon {
@@ -926,11 +926,11 @@
 }
 
 .cn-input-group-addon-align-inline-start {
-  @apply pl-2 has-[>button]:-ml-1 has-[>kbd]:ml-[-0.15rem];
+  @apply ps-2 has-[>button]:-ms-1 has-[>kbd]:ms-[-0.15rem];
 }
 
 .cn-input-group-addon-align-inline-end {
-  @apply pr-2 has-[>button]:-mr-1 has-[>kbd]:mr-[-0.15rem];
+  @apply pe-2 has-[>button]:-me-1 has-[>kbd]:me-[-0.15rem];
 }
 
 .cn-input-group-addon-align-block-start {
@@ -1072,7 +1072,7 @@
 }
 
 .cn-marker-variant-separator {
-  @apply before:mr-1 before:h-px before:min-w-0 before:flex-1 before:bg-border after:ml-1 after:h-px after:min-w-0 after:flex-1 after:bg-border;
+  @apply before:me-1 before:h-px before:min-w-0 before:flex-1 before:bg-border after:ms-1 after:h-px after:min-w-0 after:flex-1 after:bg-border;
 }
 
 .cn-marker-variant-border {
@@ -1093,11 +1093,11 @@
 }
 
 .cn-menubar-checkbox-item-indicator {
-  @apply left-1.5 size-4 [&_svg:not([class*='size-'])]:size-4;
+  @apply start-1.5 size-4 [&_svg:not([class*='size-'])]:size-4;
 }
 
 .cn-menubar-radio-item-indicator {
-  @apply left-1.5 size-4 [&_svg:not([class*='size-'])]:size-4;
+  @apply start-1.5 size-4 [&_svg:not([class*='size-'])]:size-4;
 }
 
 .cn-navigation-menu {
@@ -1113,19 +1113,19 @@
 }
 
 .cn-menubar-item {
-  @apply gap-2 rounded-sm px-2 py-1.5 text-sm focus:bg-accent focus:text-accent-foreground data-[inset]:pl-8 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)] dark:data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground data-[variant=destructive]:*:[svg]:text-destructive!;
+  @apply gap-2 rounded-sm px-2 py-1.5 text-sm focus:bg-accent focus:text-accent-foreground data-[inset]:ps-8 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-[oklch(from_var(--destructive)_calc(l*0.85)_c_h)] dark:data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground data-[variant=destructive]:*:[svg]:text-destructive!;
 }
 
 .cn-menubar-checkbox-item {
-  @apply gap-2 rounded-xs py-1.5 pr-2 pl-8 text-sm focus:bg-accent focus:text-accent-foreground [&_svg:not([class*='size-'])]:size-4;
+  @apply gap-2 rounded-xs py-1.5 pe-2 ps-8 text-sm focus:bg-accent focus:text-accent-foreground [&_svg:not([class*='size-'])]:size-4;
 }
 
 .cn-menubar-radio-item {
-  @apply gap-2 rounded-xs py-1.5 pr-2 pl-8 text-sm focus:bg-accent focus:text-accent-foreground [&_svg:not([class*='size-'])]:size-4;
+  @apply gap-2 rounded-xs py-1.5 pe-2 ps-8 text-sm focus:bg-accent focus:text-accent-foreground [&_svg:not([class*='size-'])]:size-4;
 }
 
 .cn-menubar-label {
-  @apply px-2 py-1.5 text-sm font-medium data-[inset]:pl-8;
+  @apply px-2 py-1.5 text-sm font-medium data-[inset]:ps-8;
 }
 
 .cn-menubar-separator {
@@ -1133,11 +1133,11 @@
 }
 
 .cn-menubar-shortcut {
-  @apply ml-auto text-xs tracking-widest text-muted-foreground [:focus>&]:text-accent-foreground;
+  @apply ms-auto text-xs tracking-widest text-muted-foreground [:focus>&]:text-accent-foreground;
 }
 
 .cn-menubar-sub-trigger {
-  @apply rounded-sm px-2 py-1.5 text-sm focus:bg-accent focus:text-accent-foreground data-[inset]:pl-8 data-popup-open:bg-accent data-popup-open:text-accent-foreground;
+  @apply rounded-sm px-2 py-1.5 text-sm focus:bg-accent focus:text-accent-foreground data-[inset]:ps-8 data-popup-open:bg-accent data-popup-open:text-accent-foreground;
 }
 
 .cn-menubar-sub-content {
@@ -1185,11 +1185,11 @@
 }
 
 .cn-navigation-menu-trigger-icon {
-  @apply ml-1 size-3;
+  @apply ms-1 size-3;
 }
 
 .cn-navigation-menu-content {
-  @apply p-2 pr-2.5 group-data-[viewport=false]/navigation-menu:rounded-md group-data-[viewport=false]/navigation-menu:bg-popover group-data-[viewport=false]/navigation-menu:text-popover-foreground group-data-[viewport=false]/navigation-menu:shadow group-data-[viewport=false]/navigation-menu:ring-1 group-data-[viewport=false]/navigation-menu:ring-foreground/10 group-data-[viewport=false]/navigation-menu:data-open:animate-in group-data-[viewport=false]/navigation-menu:data-open:fade-in-0 group-data-[viewport=false]/navigation-menu:data-open:zoom-in-95 group-data-[viewport=false]/navigation-menu:data-closed:animate-out group-data-[viewport=false]/navigation-menu:data-closed:fade-out-0 group-data-[viewport=false]/navigation-menu:data-closed:zoom-out-95;
+  @apply p-2 pe-2.5 group-data-[viewport=false]/navigation-menu:rounded-md group-data-[viewport=false]/navigation-menu:bg-popover group-data-[viewport=false]/navigation-menu:text-popover-foreground group-data-[viewport=false]/navigation-menu:shadow group-data-[viewport=false]/navigation-menu:ring-1 group-data-[viewport=false]/navigation-menu:ring-foreground/10 group-data-[viewport=false]/navigation-menu:data-open:animate-in group-data-[viewport=false]/navigation-menu:data-open:fade-in-0 group-data-[viewport=false]/navigation-menu:data-open:zoom-in-95 group-data-[viewport=false]/navigation-menu:data-closed:animate-out group-data-[viewport=false]/navigation-menu:data-closed:fade-out-0 group-data-[viewport=false]/navigation-menu:data-closed:zoom-out-95;
 }
 
 .cn-navigation-menu-popup {
@@ -1202,7 +1202,7 @@
 
 /* MARK: NativeSelect */
 .cn-native-select {
-  @apply h-9 w-full min-w-0 rounded-md border border-input bg-transparent py-1 pr-8 pl-2.5 text-sm shadow-xs transition-[color,box-shadow] select-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-[size=sm]:h-8 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40;
+  @apply h-9 w-full min-w-0 rounded-md border border-input bg-transparent py-1 pe-8 ps-2.5 text-sm shadow-xs transition-[color,box-shadow] select-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-[size=sm]:h-8 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40;
 }
 
 .cn-native-select-icon {
@@ -1223,11 +1223,11 @@
 }
 
 .cn-pagination-previous {
-  @apply pl-1.5!;
+  @apply ps-1.5!;
 }
 
 .cn-pagination-next {
-  @apply pr-1.5!;
+  @apply pe-1.5!;
 }
 
 .cn-pagination-ellipsis {
@@ -1265,7 +1265,7 @@
 }
 
 .cn-progress-value {
-  @apply ml-auto text-sm text-muted-foreground tabular-nums;
+  @apply ms-auto text-sm text-muted-foreground tabular-nums;
 }
 
 /* MARK: RadioGroup */
@@ -1328,7 +1328,7 @@
 }
 
 .cn-select-item {
-  @apply gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm focus:bg-accent focus:text-accent-foreground [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2;
+  @apply gap-2 rounded-sm py-1.5 pe-8 ps-2 text-sm focus:bg-accent focus:text-accent-foreground [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2;
 }
 
 .cn-select-label {
@@ -1340,7 +1340,7 @@
 }
 
 .cn-select-item-indicator {
-  @apply right-2 size-3.5;
+  @apply end-2 size-3.5;
 }
 
 /* MARK: Sheet */
@@ -1384,7 +1384,7 @@
 }
 
 .cn-sheet-close {
-  @apply absolute top-4 right-4;
+  @apply absolute top-4 end-4;
 }
 
 /* MARK: SensitiveInput */
@@ -1457,7 +1457,7 @@
 }
 
 .cn-sidebar-menu-button {
-  @apply gap-2 rounded-md p-2 text-sm ring-sidebar-ring group-has-data-[sidebar=menu-action]/menu-item:pr-8 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground [&_svg]:size-4;
+  @apply gap-2 rounded-md p-2 text-sm ring-sidebar-ring group-has-data-[sidebar=menu-action]/menu-item:pe-8 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground [&_svg]:size-4;
 }
 
 .cn-sidebar-input {
@@ -1465,7 +1465,7 @@
 }
 
 .cn-sidebar-group-action {
-  @apply text-sidebar-foreground ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground absolute top-3.5 right-3 w-5 rounded-md p-0 focus-visible:ring-2 [&>svg]:size-4;
+  @apply text-sidebar-foreground ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground absolute top-3.5 end-3 w-5 rounded-md p-0 focus-visible:ring-2 [&>svg]:size-4;
 }
 
 .cn-sidebar-menu-button-variant-default {
@@ -1509,7 +1509,7 @@
 }
 
 .cn-sidebar-menu-sub {
-  @apply gap-1 border-l border-sidebar-border px-2.5 py-0.5;
+  @apply gap-1 border-s border-sidebar-border px-2.5 py-0.5;
 }
 
 .cn-sidebar-menu-sub-button {
@@ -1609,7 +1609,7 @@
  * dims (text-foreground/60, dark:text-muted-foreground) must lose to the
  * data-active colors, which they only can in-layer. */
 .cn-tabs-trigger {
-  @apply gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium text-foreground/60 hover:text-foreground has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 dark:text-muted-foreground dark:hover:text-foreground group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:data-active:shadow-none [&_svg:not([class*='size-'])]:size-4 group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent data-active:bg-background data-active:text-foreground dark:data-active:border-input dark:data-active:bg-input/30 dark:data-active:text-foreground after:bg-foreground group-data-horizontal/tabs:after:inset-x-0 group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-active:after:opacity-100;
+  @apply gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium text-foreground/60 hover:text-foreground has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5 dark:text-muted-foreground dark:hover:text-foreground group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:data-active:shadow-none [&_svg:not([class*='size-'])]:size-4 group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent data-active:bg-background data-active:text-foreground dark:data-active:border-input dark:data-active:bg-input/30 dark:data-active:text-foreground after:bg-foreground group-data-horizontal/tabs:after:inset-x-0 group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:-end-1 group-data-vertical/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-active:after:opacity-100;
 }
 
 .cn-tabs-content {
@@ -1703,7 +1703,7 @@
 /* Segmented edge radii live theme-side (side-move): each theme
  * rounds spacing=0 segments in its own radius language. */
 .cn-toggle-group-item {
-  @apply data-[spacing=0]:px-3 data-[spacing=0]:rounded-none group-data-horizontal/toggle-group:data-[spacing=0]:first:rounded-l-md group-data-vertical/toggle-group:data-[spacing=0]:first:rounded-t-md group-data-horizontal/toggle-group:data-[spacing=0]:last:rounded-r-md group-data-vertical/toggle-group:data-[spacing=0]:last:rounded-b-md;
+  @apply data-[spacing=0]:px-3 data-[spacing=0]:rounded-none group-data-horizontal/toggle-group:data-[spacing=0]:first:rounded-s-md group-data-vertical/toggle-group:data-[spacing=0]:first:rounded-t-md group-data-horizontal/toggle-group:data-[spacing=0]:last:rounded-e-md group-data-vertical/toggle-group:data-[spacing=0]:last:rounded-b-md;
 }
 
 /* MARK: Tooltip */
@@ -1731,7 +1731,7 @@
 }
 
 .cn-trace-icon {
-  @apply size-4 [&_svg:not([class*='size-'])]:size-4 [[data-slot=trace-title]~&]:-ml-1;
+  @apply size-4 [&_svg:not([class*='size-'])]:size-4 [[data-slot=trace-title]~&]:-ms-1;
 }
 
 .cn-trace-collapsible-content {
@@ -1739,7 +1739,7 @@
 }
 
 .cn-trace-collapsible-content-inner {
-  @apply mt-2 mb-1 ml-[calc(--spacing(2)-1px)] border-l pr-1 pl-4 leading-relaxed;
+  @apply mt-2 mb-1 ms-[calc(--spacing(2)-1px)] border-s pe-1 ps-4 leading-relaxed;
 }
 
 /* MARK: Consumer utilities
