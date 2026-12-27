@@ -508,6 +508,15 @@ module Poetry
            fragment.at_css('[data-slot="select-value"]').text]
         end
 
+        # ReActionView's server and client modes lay the same tags out on lines
+        # of their own: there the markup is compared without the space between
+        # them, and everywhere else byte for byte.
+        def laid_out(markup)
+          return markup unless %w[server client].include?(ENV["POETRY_REACTIONVIEW"])
+
+          markup.strip.gsub(/>\s+/, ">").gsub(/\s+</, "<")
+        end
+
         def fixture(name)
           File.read(File.expand_path("../../../../fixtures/select/#{name}.txt", __dir__))
         end
@@ -538,9 +547,10 @@ module Poetry
           end
           dressed = rendered_content.gsub(/poetry-select-group-\h+/, "poetry-select-group-ID")
 
-          assert_equal fixture("plain"), plain.call
-          assert_equal fixture("dressed"), dressed
-          assert_equal fixture("plain"), plain.call(multiple: false), "multiple: false is the select given nothing"
+          assert_equal laid_out(fixture("plain")), laid_out(plain.call)
+          assert_equal laid_out(fixture("dressed")), laid_out(dressed)
+          assert_equal laid_out(fixture("plain")), laid_out(plain.call(multiple: false)),
+                       "multiple: false is the select given nothing"
         end
 
         def test_a_select_of_one_value_says_nothing_of_several
