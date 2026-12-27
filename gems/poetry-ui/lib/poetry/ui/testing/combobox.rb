@@ -26,7 +26,7 @@ module Poetry
         # @param wait [Numeric] seconds to wait for the state before answering
         # @return [Boolean]
         def open?(wait: 0)
-          session.has_selector?("##{content_id}[data-open]", visible: :all, wait: wait)
+          session.has_selector?("[data-open]", id: content_id, visible: :all, wait: wait)
         rescue Capybara::ElementNotFound
           false
         end
@@ -47,7 +47,7 @@ module Poetry
             press(trigger)
           end
 
-          session.assert_selector("##{content_id}[data-slot='combobox-content'][data-open][data-side]")
+          session.assert_selector("[data-slot='combobox-content'][data-open][data-side]", id: content_id)
           self
         end
 
@@ -56,7 +56,7 @@ module Poetry
         # @return [Combobox] self
         def close
           keys(:escape) if open?
-          session.assert_selector("##{content_id}[data-closed]", visible: :all)
+          session.assert_selector("[data-closed]", id: content_id, visible: :all)
           self
         end
 
@@ -142,13 +142,13 @@ module Poetry
 
         # The popup's id, found through the list.
         def content_id
-          @content_id ||= session.find("##{list_id}", visible: :all)
+          @content_id ||= session.find(:id, list_id, visible: :all)
                                  .ancestor("[data-slot='combobox-content']", visible: :all)[:id]
         end
 
         # The popup node.
         def content
-          session.find("##{content_id}", visible: :all)
+          session.find(:id, content_id, visible: :all)
         end
 
         # The filter input: inside the popup (single), or the chips' inline input (multiple).

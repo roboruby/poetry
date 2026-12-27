@@ -19,6 +19,8 @@ class PoetryTesterProofs
     select_keyboard_sequence: "select drives the keyboard sequence",
     select_holds_several: "select on multiple adds options by pointer and by keyboard, stays open, lets one go " \
                           "and leaves alone an option already as asked",
+    select_found_whatever_its_id: "select is found and driven whatever id it was given: one with a dot, a " \
+                                  "bracket, a colon, a quote or a digit first",
     selects_keep_focus_after_a_press_outside: "select closed by a press outside leaves focus on its trigger, " \
                                               "under a modal one whatever the press was aimed at, and on the " \
                                               "control pressed beside one that is not modal",
@@ -37,6 +39,8 @@ class PoetryTesterProofs
                                                  "or on its field where it holds several, when the press lands " \
                                                  "on nothing that holds focus, and on the control pressed beside it",
     menu_sequence: "menu opens, activates by pointer and by keyboard, and closes",
+    menu_found_whatever_its_id: "menu is found and driven whatever id it was given: one with a dot, a bracket, " \
+                                "a colon, a quote or a digit first",
     menus_with_no_row_to_focus: "menu whose rows are all disabled takes focus itself from the keyboard, as a " \
                                 "submenu whose rows are does, and the keys that close each still do",
     menus_open_on_their_first_row_under_a_resting_pointer: "menu opened from the keyboard while the pointer rests " \
@@ -62,6 +66,8 @@ class PoetryTesterProofs
     dialog_keyboard_and_escape: "dialog opens by keyboard, Escape returns focus to the trigger",
     combobox_filter_and_commit: "combobox filters, commits by pointer and by keyboard, and closes",
     combobox_holds_several: "combobox on multiple opens from its chips, filters, picks and removes a chip",
+    combobox_found_whatever_its_id: "combobox is found and driven whatever id it was given, for one value and for " \
+                                    "several: one with a dot, a bracket, a colon, a quote or a digit first",
     checkbox_toggles_by_keyboard_and_pointer: "checkbox checks by keyboard, unchecks by pointer, reports its value",
     checkbox_reports_what_the_form_submits: "checkbox reports what the form submits: in a field, disabled, " \
                                             "visual-only",
@@ -98,6 +104,8 @@ class PoetryTesterProofs
     tabs_activate_by_keyboard_and_pointer: "tabs activate by arrow key and by pointer, by value or by label, and " \
                                            "show the active panel",
     tabs_walk_a_vertical_list_past_a_disabled_tab: "tabs walk a vertical list past a disabled tab",
+    tabs_found_whatever_their_ids: "tabs find the active panel whatever id the set and its values were given: one " \
+                                   "with a dot, a bracket, a colon, a quote or a digit first",
     tree_opens_and_closes_a_parent: "tree opens a parent by keyboard and closes it by its toggle, showing and " \
                                     "hiding the rows under it",
     tree_selects_rows: "tree selects a row by keyboard and by its checkbox, a Shift range of showing rows, and " \
@@ -203,6 +211,10 @@ class PoetryTesterProofs
   # A point of the previews' window that no preview draws on.
   NOWHERE = [700, 500].freeze
 
+  # Ids an app writes that are not one word: a record's path, a form
+  # field's name, a namespace, a number first, and every mark at once.
+  QUOTED_IDS = ["user.plan", "user[plan]", "account:plan", "1st", "o'neil \"b\" c\\d"].freeze
+
   # Proofs driven through the browser session.
   def initialize(session)
     @session = session
@@ -277,6 +289,24 @@ class PoetryTesterProofs
     valued = Poetry::Ui::Testing::Select.new(root_for("select"), session: @session)
     valued.select_option("Apple", via: :keyboard)
     raise "native value #{valued.value.inspect}" unless valued.value == "apple"
+  end
+
+  # A select, by pointer and by keyboard, under each id a selector has to
+  # quote. The popup's id is made from the select's, and the tester finds
+  # the popup by it.
+  def select_found_whatever_its_id
+    each_quoted_id("select", <<~ERB) do |root, given|
+      <%= poetry_select(id: given, name: "plan", "aria-label": "Plan") do |select| %>
+        <% select.with_item(value: "free") { "Free" } %>
+        <% select.with_item(value: "pro") { "Pro" } %>
+      <% end %>
+    ERB
+      select = Poetry::Ui::Testing::Select.new(root, session: @session)
+      picked = [select.select_option("Pro").value, select.select_option("Free", via: :keyboard).value]
+      raise "#{given}: picked #{picked}" unless picked == %w[pro free]
+      raise "#{given}: options #{select.options}" unless select.options == %w[Free Pro]
+      raise "#{given}: still open" if select.close.open?
+    end
   end
 
   # A select that takes several: a pick joins the list and leaves the popup
@@ -706,6 +736,24 @@ class PoetryTesterProofs
       said == "no option \"API\" reached by the arrow keys - options: #{items.inspect}"
   end
 
+  # A menu under each id a selector has to quote, as the select above.
+  def menu_found_whatever_its_id
+    each_quoted_id("dropdown-menu", <<~ERB) do |root, given|
+      <%= poetry_dropdown_menu(id: given) do |menu| %>
+        <% menu.with_trigger { "Open" } %>
+        <% menu.with_item { "Rename" } %>
+        <% menu.with_item { "Archive" } %>
+      <% end %>
+    ERB
+      menu = Poetry::Ui::Testing::Menu.new(root, session: @session)
+      record_menu_choices
+      menu.choose("Archive").choose("Rename", via: :keyboard)
+      raise "#{given}: chose #{menu_choices}" unless menu_choices == %w[Archive Rename]
+      raise "#{given}: items #{menu.items}" unless menu.items == %w[Rename Archive]
+      raise "#{given}: still open" if menu.close.open?
+    end
+  end
+
   # A menu whose rows are all disabled (a list with nothing in it yet is
   # drawn as one), then a submenu whose rows are. The key that opens each
   # puts focus on the level itself: left where it was, the arrows and the
@@ -1101,6 +1149,25 @@ class PoetryTesterProofs
     combobox.close
     combobox.select_option("Nuxt.js", via: :keyboard)
     raise "value #{combobox.value}" unless combobox.value.sort == %w[astro nuxt.js sveltekit]
+  end
+
+  # A combobox of one value and of several under each id a selector has to
+  # quote: the tester finds the list by its id, and the popup from it.
+  def combobox_found_whatever_its_id
+    [false, true].each do |several|
+      each_quoted_id("combobox", <<~ERB) do |root, given|
+        <%= poetry_combobox(id: given, name: "plan", multiple: #{several}, "aria-label": "Plan") do |combobox| %>
+          <% combobox.with_item(value: "free") { "Free" } %>
+          <% combobox.with_item(value: "pro") { "Pro" } %>
+        <% end %>
+      ERB
+        combobox = Poetry::Ui::Testing::Combobox.new(root, session: @session)
+        combobox.select_option("Pro").select_option("Free", via: :keyboard)
+        wanted = several ? %w[free pro] : "free"
+        raise "#{given}: picked #{combobox.value.inspect}" unless wait_for { combobox.value == wanted }
+        raise "#{given}: still open" if combobox.close.open?
+      end
+    end
   end
 
   # The composer takes text, follows it with its emptiness, and both
@@ -1540,6 +1607,21 @@ class PoetryTesterProofs
     tabs.activate("account")
     raise "pointer left #{tabs.active.inspect}" unless tabs.active == "account"
     raise "the other panel is still showing" if @session.has_text?("Change your password here.", wait: 0)
+  end
+
+  # A tab set and a tab's value under each id a selector has to quote: a
+  # panel's id is made from both, and the tester finds the panel by it.
+  def tabs_found_whatever_their_ids
+    each_quoted_id("tabs", <<~ERB) do |root, given|
+      <%= poetry_tabs(id: given, label: "Plan", default: "free") do |tabs| %>
+        <% tabs.with_tab("Free", value: "free") { "Nothing to pay" } %>
+        <% tabs.with_tab("Pro", value: given) { "Ten a month" } %>
+      <% end %>
+    ERB
+      tabs = Poetry::Ui::Testing::Tabs.new(root, session: @session)
+      read = [tabs.panel_text, tabs.activate("Pro").panel_text, tabs.activate("Free", via: :keyboard).panel_text]
+      raise "#{given}: panels #{read}" unless read == ["Nothing to pay", "Ten a month", "Nothing to pay"]
+    end
   end
 
   # A vertical list moves on Down, and the walk steps over a disabled tab.
@@ -2510,6 +2592,25 @@ class PoetryTesterProofs
   # Waits for focus to rest where it is expected, and says where it is when it never does.
   def focus_rests_on(expected, after)
     raise "after #{after} focus is on #{focus_now}, not on #{expected}" unless wait_for { focus_now == expected }
+  end
+
+  # Renders a component under each id a selector has to quote, the id as
+  # `given`, puts it alone on a preview's page and hands over its root once
+  # its controllers have connected, with the id. No preview gives such an id.
+  def each_quoted_id(slot, erb)
+    QUOTED_IDS.each do |given|
+      visit("/previews/poetry/ui/separator/horizontal")
+      html = ApplicationController.render(inline: erb, locals: { given: given })
+      @session.execute_script("document.body.innerHTML = arguments[0]", "<div style=\"padding: 60px\">#{html}</div>")
+      root = @session.find("[data-slot='#{slot}']")
+      connected = wait_for { @session.evaluate_script(<<~JS, root) }
+        arguments[0].getAttribute("data-controller").split(" ").every((name) =>
+          window.Stimulus.getControllerForElementAndIdentifier(arguments[0], name))
+      JS
+      raise "#{given}: the #{slot} put on the page never connected" unless connected
+
+      yield root, given
+    end
   end
 
   # Renders a Popover around the trigger written, puts it alone on a

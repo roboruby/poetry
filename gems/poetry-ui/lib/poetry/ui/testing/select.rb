@@ -37,7 +37,7 @@ module Poetry
         # @param wait [Numeric] seconds to wait for the state before answering
         # @return [Boolean]
         def open?(wait: 0)
-          session.has_selector?("##{content_id}[data-open]", visible: :all, wait: wait)
+          session.has_selector?("[data-open]", id: content_id, visible: :all, wait: wait)
         rescue Capybara::ElementNotFound
           false
         end
@@ -58,7 +58,7 @@ module Poetry
             press(trigger)
           end
 
-          session.assert_selector("##{content_id}[data-slot='select-content'][data-open][data-side]")
+          session.assert_selector("[data-slot='select-content'][data-open][data-side]", id: content_id)
           self
         end
 
@@ -67,7 +67,7 @@ module Poetry
         # @return [Select] self
         def close
           keys(:escape) if open?
-          session.assert_selector("##{content_id}[data-closed]", visible: :all)
+          session.assert_selector("[data-closed]", id: content_id, visible: :all)
           self
         end
 
@@ -84,7 +84,7 @@ module Poetry
           return settle(text, via, true) if multiple?
 
           pick(text, via)
-          session.assert_selector("##{content_id}[data-closed]", visible: :all)
+          session.assert_selector("[data-closed]", id: content_id, visible: :all)
           self
         end
 
@@ -181,7 +181,7 @@ module Poetry
 
         # The listbox node.
         def content
-          session.find("##{content_id}", visible: :all)
+          session.find(:id, content_id, visible: :all)
         end
 
         # An option by its exact text.

@@ -72,7 +72,7 @@ module Poetry
           id = current && current["aria-controls"]
           raise Capybara::ElementNotFound, "the active tab controls no panel (a list-only tab set)" if id.to_s.empty?
 
-          session.find("##{id}")
+          session.find(:id, id)
         end
 
         # The active panel's visible text.

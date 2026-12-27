@@ -659,6 +659,72 @@ module Poetry
         assert_equal "", poetry_combobox("[data-component='combobox']", session: written(html)).value
       end
 
+      # --- ids a selector has to quote ---
+
+      # Ids an app writes that are not one word: a record's path, a form
+      # field's name, a namespace, a number first, and every mark at once.
+      IDS = ["user.plan", "user[plan]", "account:plan", "1st", "o'neil \"b\" c\\d"].freeze
+
+      # A page holding what the ERB renders, where `given` is the id.
+      def rendered(erb, given)
+        written(ApplicationController.render(inline: erb, locals: { given: given }))
+      end
+
+      # The three popups a trigger names by id, closed or open, on a page each.
+      def popups(open, given)
+        items = "{ |box| box.with_item(value: 'free') { 'Free' } }"
+        menu = "{ |box| box.with_trigger { 'Open' }; box.with_item { 'Free' } }"
+        page = lambda do |call, rows|
+          rendered("<%= #{call}(id: given, open: #{open}, 'aria-label': 'Plan') #{rows} %>", given)
+        end
+        [poetry_select("body", session: page.call("poetry_select", items)),
+         poetry_combobox("body", session: page.call("poetry_combobox", items)),
+         poetry_dropdown_menu("body", session: page.call("poetry_dropdown_menu", menu))]
+      end
+
+      test "a select, a combobox and a menu are found whatever id they were given" do
+        IDS.each do |given|
+          closed = popups(false, given)
+          open = popups(true, given)
+
+          assert_empty closed.select(&:open?), given
+          assert_equal closed, closed.map(&:close), "#{given}: a closed one is left alone"
+          assert_empty open.reject(&:open?), given
+          assert_equal [%w[Free], %w[Free]], [open.first.options, open.last.items], given
+        end
+      end
+
+      test "tabs read the active panel whatever id the set and its value were given" do
+        erb = "<%= poetry_tabs(id: given, label: 'Plan', default: given) { |tabs| " \
+              "tabs.with_tab('Free', value: 'free') { 'Nothing to pay' }; " \
+              "tabs.with_tab('Pro', value: given) { 'Ten a month' } } %>"
+        read = IDS.map { |given| poetry_tabs("body", session: rendered(erb, given)).panel_text }
+
+        assert_equal ["Ten a month"], read.uniq
+      end
+
+      # The popup is named by its own id: another one on the page, open or
+      # closed, never answers for it.
+      test "a popup beside the one asked for does not answer for it" do
+        { "select" => "select", "combobox" => "combobox", "dropdown_menu" => "dropdown-menu" }.each do |name, slot|
+          popup = lambda do |id, state|
+            controlled = name == "combobox" ? "#{id}-list" : id
+            "<div id=\"#{id}-root\"><button data-slot=\"#{slot}-trigger\" aria-controls=\"#{controlled}\">" \
+              "Pick</button><div data-slot=\"#{slot}-content\" id=\"#{id}\" #{state}>" \
+              "<div id=\"#{id}-list\"></div></div></div>"
+          end
+          beside = lambda do |mine, other|
+            public_send(:"poetry_#{name}", "#mine-root",
+                        session: written(popup.call("mine", mine) + popup.call("other", other)))
+          end
+          closed = beside.call("data-closed", "data-open data-side=\"bottom\"")
+
+          refute_predicate closed, :open?, name
+          assert_includes unanswered { closed.open }.message, "[data-slot='#{slot}-content'][data-open][data-side]"
+          assert_includes unanswered { beside.call("", "data-closed").close }.message, "[data-closed]"
+        end
+      end
+
       # --- the registration guard ---
 
       # A session whose page answers the guard's script with what it is given.
