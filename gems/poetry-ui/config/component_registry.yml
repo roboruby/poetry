@@ -311,7 +311,7 @@ components:
     - description
     - footer
     - footer_size_sm
-    capsule: bd75c5a87050
+    capsule: 5d4cb46a1da0
     controllers:
     - identifier: poetry--core--dialog
       targets:
@@ -5787,7 +5787,7 @@ components:
     - description
     - footer
     - close
-    capsule: eea0bc49c88b
+    capsule: 88484c4e7374
     controllers:
     - identifier: poetry--core--dialog
       targets:
@@ -12175,7 +12175,7 @@ components:
     - description
     - footer
     - close
-    capsule: dcd93a3ed505
+    capsule: 7530a3e121d4
     controllers:
     - identifier: poetry--core--sheet
       targets:
@@ -12362,7 +12362,7 @@ components:
     - menu_sub
     - menu_sub_item
     - menu_sub_button
-    capsule: 326a9deb5476
+    capsule: a58e4e7544dd
     controllers:
     - identifier: poetry--core--sidebar
       targets:

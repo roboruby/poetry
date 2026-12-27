@@ -18,9 +18,9 @@ module Poetry
         # The backdrop fades in and out with the panel, as the Dialog's does
         # and for the reasons its dictionary gives.
         element :content, "cn-alert-dialog-content m-auto open:grid content-start group/alert-dialog-content " \
-                          "data-open:backdrop:animate-in data-open:backdrop:fade-in-0 " \
-                          "data-closed:backdrop:animate-out data-closed:backdrop:fade-out-0 " \
-                          "backdrop:[animation-duration:inherit]! backdrop:[animation-timing-function:inherit]!"
+                          "data-open:backdrop:[animation-name:enter] data-open:backdrop:fade-in-0 " \
+                          "data-closed:backdrop:[animation-name:exit] data-closed:backdrop:fade-out-0 " \
+                          "backdrop:[animation-duration:inherit] backdrop:[animation-timing-function:inherit]"
 
         element :header, "cn-alert-dialog-header grid grid-rows-[auto_1fr] place-items-center text-center"
         # The with-media x-gap is theme-side (.cn-alert-dialog-header

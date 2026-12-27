@@ -118,12 +118,12 @@ alert-dialog:
       - w-full
       - z-50
       added:
-      - backdrop:[animation-duration:inherit]!
-      - backdrop:[animation-timing-function:inherit]!
+      - backdrop:[animation-duration:inherit]
+      - backdrop:[animation-timing-function:inherit]
       - content-start
-      - data-closed:backdrop:animate-out
+      - data-closed:backdrop:[animation-name:exit]
       - data-closed:backdrop:fade-out-0
-      - data-open:backdrop:animate-in
+      - data-open:backdrop:[animation-name:enter]
       - data-open:backdrop:fade-in-0
       - m-auto
       - open:grid
@@ -689,12 +689,12 @@ dialog:
       - w-full
       - z-50
       added:
-      - backdrop:[animation-duration:inherit]!
-      - backdrop:[animation-timing-function:inherit]!
+      - backdrop:[animation-duration:inherit]
+      - backdrop:[animation-timing-function:inherit]
       - content-start
-      - data-closed:backdrop:animate-out
+      - data-closed:backdrop:[animation-name:exit]
       - data-closed:backdrop:fade-out-0
-      - data-open:backdrop:animate-in
+      - data-open:backdrop:[animation-name:enter]
       - data-open:backdrop:fade-in-0
       - m-auto
       - open:grid
@@ -1350,11 +1350,11 @@ sheet:
       - data-ending-style:opacity-0
       - data-starting-style:opacity-0
       added:
-      - backdrop:[animation-duration:inherit]!
-      - backdrop:[animation-timing-function:inherit]!
-      - data-closed:backdrop:animate-out
+      - backdrop:[animation-duration:inherit]
+      - backdrop:[animation-timing-function:inherit]
+      - data-closed:backdrop:[animation-name:exit]
       - data-closed:backdrop:fade-out-0
-      - data-open:backdrop:animate-in
+      - data-open:backdrop:[animation-name:enter]
       - data-open:backdrop:fade-in-0
       - open:flex
       classic:

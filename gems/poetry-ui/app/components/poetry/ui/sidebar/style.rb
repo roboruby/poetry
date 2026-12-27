@@ -32,9 +32,9 @@ module Poetry
         # the reasons its dictionary gives.
         element :mobile, "cn-sidebar-mobile relative m-0 open:flex h-full max-h-none " \
                          "w-(--sidebar-width) max-w-none flex-col md:hidden " \
-                         "data-open:backdrop:animate-in data-open:backdrop:fade-in-0 " \
-                         "data-closed:backdrop:animate-out data-closed:backdrop:fade-out-0 " \
-                         "backdrop:[animation-duration:inherit]! backdrop:[animation-timing-function:inherit]!"
+                         "data-open:backdrop:[animation-name:enter] data-open:backdrop:fade-in-0 " \
+                         "data-closed:backdrop:[animation-name:exit] data-closed:backdrop:fade-out-0 " \
+                         "backdrop:[animation-duration:inherit] backdrop:[animation-timing-function:inherit]"
         element :mobile_left, "cn-sidebar-mobile-left mr-auto"
         element :mobile_right, "cn-sidebar-mobile-right ml-auto"
         element :mobile_inner, "flex h-full w-full flex-col"

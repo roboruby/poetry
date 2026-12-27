@@ -164,12 +164,13 @@ module Poetry
         # installed theme gives it, and states none of its own.
         def test_the_backdrop_fades_with_the_mobile_sheet_and_takes_its_time_from_it
           names = render_shell.at_css('dialog[data-slot="sidebar-mobile"]')["class"].split
-          fade = %w[data-open:backdrop:animate-in data-open:backdrop:fade-in-0 data-closed:backdrop:animate-out
-                    data-closed:backdrop:fade-out-0 backdrop:[animation-duration:inherit]!
-                    backdrop:[animation-timing-function:inherit]!]
+          fade = %w[data-open:backdrop:[animation-name:enter] data-open:backdrop:fade-in-0 data-closed:backdrop:[animation-name:exit]
+                    data-closed:backdrop:fade-out-0 backdrop:[animation-duration:inherit]
+                    backdrop:[animation-timing-function:inherit]]
 
           assert_empty fade - names
           assert_empty names.grep(/backdrop:(duration|ease|animation-duration|delay)-/), "no time or curve of its own"
+          assert_empty names.grep(/backdrop:.*!\z/), "an app's own rule for the backdrop wins"
         end
 
         def test_a_menu_button_takes_its_size

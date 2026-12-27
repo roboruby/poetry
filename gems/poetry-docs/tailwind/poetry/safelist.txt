@@ -241,8 +241,8 @@ aspect-square
 aspect-video
 auto-rows-min
 backdrop-blur-sm
-backdrop:[animation-duration:inherit]!
-backdrop:[animation-timing-function:inherit]!
+backdrop:[animation-duration:inherit]
+backdrop:[animation-timing-function:inherit]
 backdrop:duration-450
 backdrop:ease-[cubic-bezier(0.22,1,0.36,1)]
 backdrop:opacity-[calc(1-var(--drawer-swipe-progress,0))]
@@ -877,7 +877,7 @@ data-active:hover:bg-muted
 data-active:text-foreground
 data-autoscrolling:scrollbar-thumb-transparent
 data-autoscrolling:scrollbar-track-transparent
-data-closed:backdrop:animate-out
+data-closed:backdrop:[animation-name:exit]
 data-closed:backdrop:fade-out-0
 data-closed:overflow-hidden
 data-disabled:cursor-default
@@ -904,7 +904,7 @@ data-horizontal:w-full
 data-instant:transition-none
 data-invalid:border-destructive
 data-invalid:ring-destructive/20
-data-open:backdrop:animate-in
+data-open:backdrop:[animation-name:enter]
 data-open:backdrop:fade-in-0
 data-open:opacity-100
 data-open:translate-y-0
