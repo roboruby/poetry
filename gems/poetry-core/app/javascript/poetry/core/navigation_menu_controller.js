@@ -230,10 +230,10 @@ export default class NavigationMenuController extends Controller {
 
     const previous = this.#openValue
     let from = null
+    if (this.#viewport()) this.#stampDirection(previous, value)
     // A popup still on its way out is drawn already: it changes its panel as
     // an open one does, and comes back from where it is.
     if (this.#viewport() && (previous !== null || this.#cancelPopupExit)) {
-      if (previous !== null) this.#stampDirection(previous, value)
       // The popup is as large as the panel in it, and a panel is lifted out
       // of flow as its exit begins: the size the popup changes from is read
       // while the panel that is leaving still gives it one. Read after, an
@@ -441,18 +441,20 @@ export default class NavigationMenuController extends Controller {
 
   // data-activation-direction: which way the activation traveled (the new
   // trigger relative to the old); outgoing AND incoming panels wear it so
-  // the starting/ending-style slides read one direction.
+  // the starting/ending-style slides read one direction. An activation that
+  // came from no other trigger, or from one straight above or below,
+  // traveled neither way: what an earlier change left on the panels is
+  // taken off, or a panel opened by itself would slide in from the side
+  // that change went.
   #stampDirection(previousValue, nextValue) {
-    const previous = this.#triggerFor(previousValue)
+    const previous = previousValue === null ? null : this.#triggerFor(previousValue)
     const next = this.#triggerFor(nextValue)
-    if (!previous || !next) return
+    const delta = previous && next ? next.getBoundingClientRect().left - previous.getBoundingClientRect().left : 0
 
-    const delta = next.getBoundingClientRect().left - previous.getBoundingClientRect().left
-    if (delta === 0) return
-
-    const direction = delta > 0 ? "right" : "left"
-    for (const panel of [this.#panelFor(previousValue), this.#panelFor(nextValue)]) {
-      panel?.setAttribute("data-activation-direction", direction)
+    for (const value of [previousValue, nextValue]) {
+      const panel = value === null ? null : this.#panelFor(value)
+      if (delta === 0) panel?.removeAttribute("data-activation-direction")
+      else panel?.setAttribute("data-activation-direction", delta > 0 ? "right" : "left")
     }
   }
 

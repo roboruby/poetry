@@ -397,6 +397,36 @@ describe("poetry--core--navigation-menu viewport mode", () => {
     expect(el("trigger-products").getAttribute("aria-expanded")).toBe("false")
   })
 
+  // The first panel gave way to the second, so it wears the way that change
+  // went, and the menu then closed. What it wears when it is opened next is
+  // what its starting style slides it in from.
+  it("a panel opened by itself wears no direction left by an earlier change", async () => {
+    application = await mountViewport()
+    el("trigger-products").click()
+    el("trigger-solutions").click()
+    expect(el("panel-products").getAttribute("data-activation-direction")).toBe("right")
+    el("trigger-solutions").click()
+    expect(el("positioner").hidden).toBe(true)
+
+    el("trigger-products").click()
+
+    expect(el("panel-products").hidden).toBe(false)
+    expect(el("panel-products").hasAttribute("data-activation-direction")).toBe(false)
+  })
+
+  it("a change to a trigger straight below travels neither way", async () => {
+    application = await mountViewport()
+    el("trigger-products").click()
+    el("trigger-solutions").click()
+    el("trigger-products").getBoundingClientRect = el("trigger-solutions").getBoundingClientRect
+
+    el("trigger-products").click()
+
+    for (const panel of ["panel-products", "panel-solutions"]) {
+      expect(el(panel).hasAttribute("data-activation-direction"), panel).toBe(false)
+    }
+  })
+
   it("removing the open trigger's item closes the bar and drops its orphaned panel", async () => {
     application = await mountViewport()
     el("trigger-products").click()
