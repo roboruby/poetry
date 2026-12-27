@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.1]
+
+### Fixed
+
+- On the billing page the View link of an invoice and of a receipt ends where its word does. Its hidden words ("Invoice", "Receipt") stood straight against it, and the line break after them became an item of the link's flex row, which draws nothing and takes a gap: the link and its focus ring were 4px wider than what they hold. A screen reader hears the same words. An app that installed the views takes the change by running the generator again.
+
 ## [0.2.0] - 2026-12-15
 
 ### Changed

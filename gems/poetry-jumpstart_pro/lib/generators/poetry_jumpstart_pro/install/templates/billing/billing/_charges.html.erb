@@ -25,13 +25,13 @@
               <%= poetry_table_cell do %>
                 <%= poetry_link(href: invoice_billing_charge_path(charge, format: :pdf), external: true, class: "inline-flex items-center gap-1 font-medium") do %>
                   <%= poetry_icon(name: :"file-text", class: "size-4") %>
-                  <%= t(".view") %><span class="sr-only"> <%= t(".invoice") %></span>
+                  <%= t(".view") %> <span class="sr-only"><%= t(".invoice") %></span>
                 <% end %>
               <% end %>
               <%= poetry_table_cell do %>
                 <%= poetry_link(href: billing_charge_path(charge, format: :pdf), external: true, class: "inline-flex items-center gap-1 font-medium") do %>
                   <%= poetry_icon(name: :receipt, class: "size-4") %>
-                  <%= t(".view") %><span class="sr-only"> <%= t(".receipt") %></span>
+                  <%= t(".view") %> <span class="sr-only"><%= t(".receipt") %></span>
                 <% end %>
               <% end %>
             <% end %>
