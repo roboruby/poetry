@@ -7,7 +7,7 @@
 
   <div class="flex flex-col gap-4">
     <% if current_account.extra_billing_info? %>
-      <blockquote class="whitespace-pre-line border-l-4 border-border py-1 pl-4 font-mono text-sm text-muted-foreground"><%= current_account.extra_billing_info %></blockquote>
+      <blockquote class="whitespace-pre-line border-s-4 border-border py-1 ps-4 font-mono text-sm text-muted-foreground"><%= current_account.extra_billing_info %></blockquote>
     <% end %>
 
     <%= poetry_collapsible do |collapsible| %>

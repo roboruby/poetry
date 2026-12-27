@@ -30,7 +30,7 @@
         <% end %>
         <% shell.with_inset do %>
           <%= render "poetry/docs/shared/header" %>
-          <main class="mx-auto w-full max-w-7xl flex-1 p-6 lg:p-8 <%= "md:[&_h1]:pr-48" if markdown_path %>">
+          <main class="mx-auto w-full max-w-7xl flex-1 p-6 lg:p-8 <%= "md:[&_h1]:pe-48" if markdown_path %>">
             <%= render "poetry/docs/community/tabs" %>
             <%= render "poetry/docs/shared/page_menu", markdown_path: markdown_path if markdown_path %>
             <%= yield %>
@@ -40,7 +40,7 @@
     <% else %>
       <div class="flex min-h-screen flex-col">
         <%= render "poetry/docs/shared/header", sidebar: false %>
-        <main class="mx-auto w-full max-w-5xl flex-1 p-6 lg:p-10 <%= "md:[&_h1]:pr-48" if markdown_path %>">
+        <main class="mx-auto w-full max-w-5xl flex-1 p-6 lg:p-10 <%= "md:[&_h1]:pe-48" if markdown_path %>">
           <%= render "poetry/docs/community/tabs" %>
           <%= render "poetry/docs/shared/page_menu", markdown_path: markdown_path if markdown_path %>
           <%= yield %>

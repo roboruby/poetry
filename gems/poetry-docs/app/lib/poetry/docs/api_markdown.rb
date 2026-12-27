@@ -24,7 +24,7 @@ module Poetry
         after_empty = true # the text's start reads as after an empty line
 
         flush = lambda do
-          blocks << "<ul class=\"list-disc pl-5 flex flex-col gap-1\">#{list.join}</ul>" if list
+          blocks << "<ul class=\"list-disc ps-5 flex flex-col gap-1\">#{list.join}</ul>" if list
           blocks << "<p>#{inline(para.join(' '))}</p>" if para
           list = nil
           para = nil
@@ -64,7 +64,7 @@ module Poetry
           elsif line.strip.empty?
             flush.call
           else
-            blocks << "<ul class=\"list-disc pl-5 flex flex-col gap-1\">#{list.join}</ul>" if list
+            blocks << "<ul class=\"list-disc ps-5 flex flex-col gap-1\">#{list.join}</ul>" if list
             list = nil
             (para ||= []) << line.strip
           end

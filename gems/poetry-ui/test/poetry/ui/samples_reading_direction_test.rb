@@ -36,6 +36,13 @@ module Poetry
         assert_operator blocks.size, :>, 5
         assert_empty physical(blocks)
       end
+
+      test "the views a scaffold writes do too" do
+        views = Dir[Ui.root.join("lib/generators/poetry/scaffold_templates/templates/*.erb.tt").to_s]
+
+        assert_operator views.size, :>, 3
+        assert_empty physical(views)
+      end
     end
   end
 end

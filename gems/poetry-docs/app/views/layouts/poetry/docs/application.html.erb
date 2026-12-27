@@ -95,8 +95,8 @@
                   <%= poetry_icon(name: icon, class: "size-4 shrink-0") %>
                   <span><%= title %></span>
                   <%= poetry_icon(name: :"chevron-right",
-                                  class: "ml-auto size-3.5 shrink-0 transition-transform duration-200 " \
-                                         "group-data-[open]/collapsible:rotate-90") %>
+                                  class: "ms-auto size-3.5 shrink-0 transition-transform duration-200 " \
+                                         "rtl:rotate-180 group-data-[open]/collapsible:rotate-90") %>
                 <% end %>
                 <%= poetry_sidebar_group_content(class: "pt-1") do %>
                   <%# The item list is the expensive part (~150 buttons per page) and
@@ -149,7 +149,7 @@
             line; the title keeps clear of it, so a long one wraps before
             it instead of running underneath. %>
         <% markdown_path = respond_to?(:markdown_alternate_path) ? markdown_alternate_path : nil %>
-        <main class="mx-auto w-full max-w-4xl flex-1 p-6 lg:p-10 <%= "md:[&_h1]:pr-48" if markdown_path %>">
+        <main class="mx-auto w-full max-w-4xl flex-1 p-6 lg:p-10 <%= "md:[&_h1]:pe-48" if markdown_path %>">
           <%= render "poetry/docs/shared/page_menu", markdown_path: markdown_path if markdown_path %>
           <%= yield %>
         </main>

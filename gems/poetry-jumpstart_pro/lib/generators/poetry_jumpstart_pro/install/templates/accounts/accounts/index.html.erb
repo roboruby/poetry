@@ -20,7 +20,7 @@
       <%= poetry_table_row do %>
         <%= poetry_table_head { Account.model_name.human } %>
         <%= poetry_table_head { t("accounts.users") } %>
-        <%= poetry_table_head(class: "text-right") { tag.span(t(".actions", default: "Actions"), class: "sr-only") } %>
+        <%= poetry_table_head(class: "text-end") { tag.span(t(".actions", default: "Actions"), class: "sr-only") } %>
       <% end %>
     <% end %>
     <%= poetry_table_body do %>
@@ -36,7 +36,7 @@
             </div>
           <% end %>
           <%= poetry_table_cell(class: "text-muted-foreground") { pluralize(account.account_users_count, t(".user")) } %>
-          <%= poetry_table_cell(class: "text-right") do %>
+          <%= poetry_table_cell(class: "text-end") do %>
             <% if current_account != account %>
               <%= switch_account_button account, label: t(".switch"), class: "text-sm font-medium text-primary underline-offset-4 hover:underline", form_class: "inline-flex justify-end" %>
             <% else %>

@@ -115,7 +115,7 @@
                 <%= poetry_table_cell(class: "whitespace-nowrap font-mono text-xs") do %>
                   <%= tool["name"] %>
                   <% annotations = tool["annotations"] || {} %>
-                  <span class="ml-1 font-sans text-muted-foreground"><%= [annotations["readOnlyHint"] ? "read-only" : "mutating", ("consequential" if annotations["consequentialHint"]), ("debugging" if annotations["debugging"])].compact.join(", ") %></span>
+                  <span class="ms-1 font-sans text-muted-foreground"><%= [annotations["readOnlyHint"] ? "read-only" : "mutating", ("consequential" if annotations["consequentialHint"]), ("debugging" if annotations["debugging"])].compact.join(", ") %></span>
                 <% end %>
                 <%= poetry_table_cell(class: "font-mono text-xs text-muted-foreground") do %>
                   <% properties = tool.dig("inputSchema", "properties") || {} %>

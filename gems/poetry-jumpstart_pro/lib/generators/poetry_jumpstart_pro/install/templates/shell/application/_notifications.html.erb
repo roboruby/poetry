@@ -14,7 +14,7 @@
   <%= poetry_sheet(side: :right, content_class: "w-96 max-w-full") do |sheet| %>
     <% sheet.with_trigger(variant: :ghost, size: :icon, label: t("notifications.index.title", default: "Notifications"), class: "relative") do %>
       <%= poetry_icon(name: :bell) %>
-      <span data-notifications-target="badge" class="absolute right-1.5 top-1.5 hidden size-2 rounded-full bg-destructive" aria-hidden="true"></span>
+      <span data-notifications-target="badge" class="absolute end-1.5 top-1.5 hidden size-2 rounded-full bg-destructive" aria-hidden="true"></span>
     <% end %>
     <% sheet.with_title { t("notifications.index.title", default: "Notifications") } %>
 

@@ -211,7 +211,7 @@
   <% if @item.agent_rules.any? %>
     <section class="flex flex-col gap-3">
       <h2 class="text-lg font-medium" id="usage-rules">Usage rules</h2>
-      <ul class="flex max-w-2xl list-disc flex-col gap-1 pl-5 text-muted-foreground">
+      <ul class="flex max-w-2xl list-disc flex-col gap-1 ps-5 text-muted-foreground">
         <% @item.agent_rules.each do |rule| %>
           <li><%= rule %></li>
         <% end %>

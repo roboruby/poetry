@@ -35,7 +35,7 @@
                 <div class="text-xs text-muted-foreground"><%= plan["note"] %>, up to <%= plan["seats"] %> seats</div>
               <% end %>
               <%= poetry_table_cell { "$#{plan[period]}/#{period == "monthly" ? "mo" : "yr"}" } %>
-              <%= poetry_table_cell(class: "text-right") do %>
+              <%= poetry_table_cell(class: "text-end") do %>
                 <%= poetry_button(size: :sm, variant: (plan == recommended ? :default : :outline),
                                   data: { mcp_tool: "choose_plan", mcp_args: { plan: plan["id"], billing: period }.to_json }) { "Choose" } %>
               <% end %>

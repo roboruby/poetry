@@ -80,7 +80,7 @@
     While a move waits for its answer the tree is busy: it takes no other move, and a drag does not
     start. The answer decides what the page shows next, so the order on it is always the server's.
   </p>
-  <ul class="flex max-w-2xl list-disc flex-col gap-1.5 pl-5 text-muted-foreground">
+  <ul class="flex max-w-2xl list-disc flex-col gap-1.5 ps-5 text-muted-foreground">
     <li><code class="text-foreground">204 No Content</code>, or any success with nothing to draw: the tree asks for a refresh, which morphs the page in place. A <code class="text-foreground">200</code> with an empty body, which is what <code class="text-foreground">head :ok</code> sends, is read as the 204 is.</li>
     <li>A Turbo Stream: the stream is the answer, such as the tree rendered again in its new order.</li>
     <li>A redirect: Turbo follows it, and the page it lands on shows the order.</li>

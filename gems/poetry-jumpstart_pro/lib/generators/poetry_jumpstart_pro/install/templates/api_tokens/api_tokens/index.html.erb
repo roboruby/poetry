@@ -21,7 +21,7 @@
           <%= poetry_table_head { ApiToken.human_attribute_name(:name) } %>
           <%= poetry_table_head { ApiToken.human_attribute_name(:last_used_at) } %>
           <%= poetry_table_head(class: "hidden sm:table-cell") { ApiToken.human_attribute_name(:created_at) } %>
-          <%= poetry_table_head(class: "text-right") { tag.span(t(".actions", default: "Actions"), class: "sr-only") } %>
+          <%= poetry_table_head(class: "text-end") { tag.span(t(".actions", default: "Actions"), class: "sr-only") } %>
         <% end %>
       <% end %>
       <%= poetry_table_body do %>
@@ -30,7 +30,7 @@
             <%= poetry_table_cell(class: "font-medium") { poetry_link(href: api_token_path(api_token), underline: :hover) { api_token.name } } %>
             <%= poetry_table_cell(class: "text-muted-foreground") { api_token.last_used_at? ? local_time_ago(api_token.last_used_at) : "—" } %>
             <%= poetry_table_cell(class: "hidden text-muted-foreground sm:table-cell") { api_token.created_at.strftime("%b %e, %Y") } %>
-            <%= poetry_table_cell(class: "text-right") { poetry_button(href: api_token_path(api_token), variant: :outline, size: :sm) { t(".view") } } %>
+            <%= poetry_table_cell(class: "text-end") { poetry_button(href: api_token_path(api_token), variant: :outline, size: :sm) { t(".view") } } %>
           <% end %>
         <% end %>
       <% end %>

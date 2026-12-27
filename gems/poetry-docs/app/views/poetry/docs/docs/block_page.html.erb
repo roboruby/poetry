@@ -29,7 +29,7 @@
     <div class="relative">
     <%= link_to standalone_block_path(slug: @entry.slug),
                 target: "_blank", rel: "noopener",
-                class: "absolute top-1.5 right-0 z-10 inline-flex items-center text-muted-foreground transition-colors hover:text-foreground",
+                class: "absolute top-1.5 end-0 z-10 inline-flex items-center text-muted-foreground transition-colors hover:text-foreground",
                 title: "Open standalone" do %>
       <%= poetry_icon(name: :"external-link", class: "size-4") %>
       <span class="sr-only">Open <%= @entry.title %> standalone</span>

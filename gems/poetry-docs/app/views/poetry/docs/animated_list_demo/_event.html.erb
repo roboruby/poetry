@@ -2,7 +2,7 @@
     renders it first and as an Add answer prepends it. Its button asks
     the server to take it out of the list by id. %>
 <%# locals: (id:, text:) %>
-<li id="<%= id %>" class="flex items-center justify-between gap-2 rounded-md border py-1 pr-1 pl-3 text-sm">
+<li id="<%= id %>" class="flex items-center justify-between gap-2 rounded-md border py-1 pe-1 ps-3 text-sm">
   <span><%= text %></span>
   <%= form_with url: animated_list_demo_event_path(id), method: :delete do %>
     <%= poetry_button(type: :submit, variant: :ghost, size: :"icon-xs", label: "Remove #{text}") { poetry_icon(name: :x) } %>

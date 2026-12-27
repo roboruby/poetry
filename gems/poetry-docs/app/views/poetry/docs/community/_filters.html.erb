@@ -49,7 +49,7 @@
             <% dialog.with_trigger(variant: :ghost, size: :sm, class: line, data: { filter_picker: facet.param }) do %>
               <span><%= facet.label %></span>
               <%= badge %>
-              <%= poetry_icon(name: :ellipsis, class: "ml-auto size-3.5 shrink-0") %><span class="sr-only">Opens a list to choose from</span>
+              <%= poetry_icon(name: :ellipsis, class: "ms-auto size-3.5 shrink-0") %><span class="sr-only">Opens a list to choose from</span>
             <% end %>
             <% dialog.with_title { "Choose #{thing.pluralize}" } %>
             <% dialog.with_description { "Tick any number. The list shows what came from any of them." } %>
@@ -72,9 +72,10 @@
             <span><%= facet.label %></span>
             <%= badge %>
             <%= poetry_icon(name: :"chevron-right",
-                            class: "ml-auto size-3.5 shrink-0 transition-transform duration-200 group-data-[open]/collapsible:rotate-90") %>
+                            class: "ms-auto size-3.5 shrink-0 transition-transform duration-200 " \
+                                   "rtl:rotate-180 group-data-[open]/collapsible:rotate-90") %>
           <% end %>
-          <div class="flex flex-col gap-1 pb-2 pl-2 pt-1">
+          <div class="flex flex-col gap-1 pb-2 ps-2 pt-1">
             <ul class="flex flex-col gap-0.5">
               <% facet.options.each do |option| %>
                 <li>

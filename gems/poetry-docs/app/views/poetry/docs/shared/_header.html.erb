@@ -7,7 +7,7 @@
   <% if sidebar %>
     <%= poetry_sidebar_trigger %>
   <% else %>
-    <%= link_to poetry_docs.root_path, "aria-label": "Poetry home", class: "mr-2 flex items-center gap-2 text-sm font-semibold" do %>
+    <%= link_to poetry_docs.root_path, "aria-label": "Poetry home", class: "me-2 flex items-center gap-2 text-sm font-semibold" do %>
       <%= poetry_icon(name: :feather, class: "size-4 shrink-0") %> poetry
     <% end %>
   <% end %>
@@ -17,7 +17,7 @@
   <div class="hidden min-w-0 flex-1 overflow-hidden lg:block [&_ol]:flex-nowrap [&_li]:shrink-0 [&_li:last-child]:min-w-0
               [&_li:last-child]:shrink [&_[data-slot=breadcrumb-page]]:block [&_[data-slot=breadcrumb-page]]:min-w-0
               [&_[data-slot=breadcrumb-page]]:truncate"><%= yield :breadcrumb %></div>
-  <div class="ml-auto flex items-center gap-2">
+  <div class="ms-auto flex items-center gap-2">
     <%= render "poetry/docs/shared/site_nav" %>
     <%# The palette lists every page plus the search index headings (a
         thousand items) and depends on nothing in the request, so it is

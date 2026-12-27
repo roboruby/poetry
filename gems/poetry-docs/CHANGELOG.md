@@ -69,6 +69,7 @@
 - The Data Table guide says that a sized table's last column takes the room the others leave, past its own `max_size:` too, and what its handle does then.
 - The docs site's own copies of the nine themes name the start and the end of a line where they named the left and the right (see poetry-ui), so a page read right to left is the mirror of the same page read left to right.
 - The Carousel's spacing example names the start of the line: `-ms-1` on the track, `ps-1 -scroll-ms-1` on the items.
+- The docs' own pages read right to left: the header, the navigation's chevrons, the list indents, the copy buttons, the community's filters, the landing page's scrim and mark, and the amounts of the MCP plans table follow the direction, where they named the left and the right.
 
 ## [0.2.0] - 2026-12-15
 

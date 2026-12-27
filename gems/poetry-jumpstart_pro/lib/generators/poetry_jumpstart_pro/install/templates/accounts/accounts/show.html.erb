@@ -41,7 +41,7 @@
           <%= poetry_table_head { AccountUser.human_attribute_name(:user) } %>
           <%= poetry_table_head(class: "hidden md:table-cell") { AccountUser.human_attribute_name(:email) } %>
           <%= poetry_table_head { AccountUser.human_attribute_name(:roles) } %>
-          <%= poetry_table_head(class: "text-right") { tag.span(t(".actions", default: "Actions"), class: "sr-only") } %>
+          <%= poetry_table_head(class: "text-end") { tag.span(t(".actions", default: "Actions"), class: "sr-only") } %>
         <% end %>
       <% end %>
 
@@ -62,7 +62,7 @@
             <% end %>
             <%= poetry_table_cell(class: "hidden text-muted-foreground md:table-cell") { user.email } %>
             <%= poetry_table_cell(class: "text-muted-foreground") { account_user_roles(@account, account_user).join(", ") } %>
-            <%= poetry_table_cell(class: "text-right") do %>
+            <%= poetry_table_cell(class: "text-end") do %>
               <%= poetry_button(href: edit_account_account_user_path(@account, account_user), variant: :outline, size: :sm) { t(".edit") } if @admin %>
             <% end %>
           <% end %>
@@ -83,7 +83,7 @@
             <% end %>
             <%= poetry_table_cell(class: "hidden text-muted-foreground md:table-cell") { account_invitation.email } %>
             <%= poetry_table_cell(class: "text-muted-foreground") { account_user_roles(@account, account_invitation).join(", ") } %>
-            <%= poetry_table_cell(class: "text-right") do %>
+            <%= poetry_table_cell(class: "text-end") do %>
               <% if @admin %>
                 <div class="flex flex-wrap justify-end gap-2">
                   <%= form_with(url: resend_account_account_invitation_path(@account, account_invitation), method: :post) do %>

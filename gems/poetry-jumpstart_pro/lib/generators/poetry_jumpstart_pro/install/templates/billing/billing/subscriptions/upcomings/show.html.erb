@@ -22,9 +22,9 @@
         <%= poetry_table_header do %>
           <%= poetry_table_row do %>
             <%= poetry_table_head { t(".line_items.description") } %>
-            <%= poetry_table_head(class: "text-right") { t(".line_items.quantity") } %>
-            <%= poetry_table_head(class: "text-right") { t(".line_items.unit_price") } %>
-            <%= poetry_table_head(class: "text-right") { t(".line_items.total") } %>
+            <%= poetry_table_head(class: "text-end") { t(".line_items.quantity") } %>
+            <%= poetry_table_head(class: "text-end") { t(".line_items.unit_price") } %>
+            <%= poetry_table_head(class: "text-end") { t(".line_items.total") } %>
           <% end %>
         <% end %>
         <%= poetry_table_body do %>
@@ -37,24 +37,24 @@
                   <%= l Time.at(line_item.period.end).to_date, format: :long %>
                 </div>
               <% end %>
-              <%= poetry_table_cell(class: "text-right tabular-nums") { line_item.quantity } %>
-              <%= poetry_table_cell(class: "text-right tabular-nums") { Pay::Currency.format line_item.pricing.unit_amount_decimal, currency: line_item.currency } %>
-              <%= poetry_table_cell(class: "text-right tabular-nums") { Pay::Currency.format line_item.amount, currency: line_item.currency } %>
+              <%= poetry_table_cell(class: "text-end tabular-nums") { line_item.quantity } %>
+              <%= poetry_table_cell(class: "text-end tabular-nums") { Pay::Currency.format line_item.pricing.unit_amount_decimal, currency: line_item.currency } %>
+              <%= poetry_table_cell(class: "text-end tabular-nums") { Pay::Currency.format line_item.amount, currency: line_item.currency } %>
             <% end %>
           <% end %>
         <% end %>
         <%= poetry_table_footer do %>
           <%= poetry_table_row do %>
-            <%= poetry_table_cell(colspan: 3, class: "text-right font-medium") { t(".subtotal", default: "Subtotal") } %>
-            <%= poetry_table_cell(class: "text-right tabular-nums") { Pay::Currency.format @invoice.subtotal, currency: @invoice.currency } %>
+            <%= poetry_table_cell(colspan: 3, class: "text-end font-medium") { t(".subtotal", default: "Subtotal") } %>
+            <%= poetry_table_cell(class: "text-end tabular-nums") { Pay::Currency.format @invoice.subtotal, currency: @invoice.currency } %>
           <% end %>
           <%= poetry_table_row do %>
-            <%= poetry_table_cell(colspan: 3, class: "text-right font-medium") { t(".tax", default: "Tax") } %>
-            <%= poetry_table_cell(class: "text-right tabular-nums") { Pay::Currency.format (@invoice.total - @invoice.total_excluding_tax), currency: @invoice.currency } %>
+            <%= poetry_table_cell(colspan: 3, class: "text-end font-medium") { t(".tax", default: "Tax") } %>
+            <%= poetry_table_cell(class: "text-end tabular-nums") { Pay::Currency.format (@invoice.total - @invoice.total_excluding_tax), currency: @invoice.currency } %>
           <% end %>
           <%= poetry_table_row do %>
-            <%= poetry_table_cell(colspan: 3, class: "text-right font-semibold") { t(".total", default: "Total") } %>
-            <%= poetry_table_cell(class: "text-right font-semibold tabular-nums") { Pay::Currency.format @invoice.total, currency: @invoice.currency } %>
+            <%= poetry_table_cell(colspan: 3, class: "text-end font-semibold") { t(".total", default: "Total") } %>
+            <%= poetry_table_cell(class: "text-end font-semibold tabular-nums") { Pay::Currency.format @invoice.total, currency: @invoice.currency } %>
           <% end %>
         <% end %>
       <% end %>

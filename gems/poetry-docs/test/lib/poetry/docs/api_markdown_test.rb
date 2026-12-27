@@ -5,7 +5,7 @@ require "test_helper"
 # `code` spans and **bold** - each escaped before it is marked up.
 class ApiMarkdownTest < ActiveSupport::TestCase
   Markdown = Poetry::Docs::ApiMarkdown
-  LIST = "<ul class=\"list-disc pl-5 flex flex-col gap-1\">".freeze
+  LIST = "<ul class=\"list-disc ps-5 flex flex-col gap-1\">".freeze
   PRE = "<pre class=\"rounded-md border bg-muted/50 p-3 font-mono text-xs overflow-x-auto\"><code>".freeze
   CODE = "<code class=\"font-mono text-[0.8em] text-foreground\">".freeze
 

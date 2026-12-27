@@ -19,6 +19,6 @@
 <% attributes.select { |a| a.attachment? || a.attachments? || a.rich_text? }.each do |attribute| -%>
     <%% t.with_column("<%= attribute.human_name %>") { |<%= singular_table_name %>| <%= singular_table_name %>.<%= attribute.column_name %> } %>
 <% end -%>
-    <%% t.with_column("", classes: "text-right") { |<%= singular_table_name %>| poetry_button(tag: :a, variant: :ghost, size: :sm, href: <%= singular_table_name %>_path(<%= singular_table_name %>)) { "Show" } } %>
+    <%% t.with_column("", classes: "text-end") { |<%= singular_table_name %>| poetry_button(tag: :a, variant: :ghost, size: :sm, href: <%= singular_table_name %>_path(<%= singular_table_name %>)) { "Show" } } %>
   <%% end %>
 </div>

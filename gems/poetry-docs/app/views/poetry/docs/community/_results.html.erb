@@ -50,7 +50,7 @@
         <li><%= link_to "Clear all", path, class: "text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground" %></li>
       </ul>
     <% end %>
-    <div class="ml-auto flex flex-wrap items-center gap-x-6 gap-y-2">
+    <div class="ms-auto flex flex-wrap items-center gap-x-6 gap-y-2">
     <% browse.facets.select(&:heading).each do |facet| %>
       <p class="flex items-center gap-2 text-xs text-muted-foreground" data-heading-filter="<%= facet.param %>">
         <%= facet.label %>:

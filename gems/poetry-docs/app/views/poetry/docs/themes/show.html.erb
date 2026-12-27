@@ -33,7 +33,7 @@
   <% if builder.errors.any? %>
     <%= poetry_alert(variant: :destructive, class: "max-w-2xl") do |alert| %>
       <% alert.with_title { "Some choices were not understood, so their defaults stand" } %>
-      <ul class="list-disc pl-5">
+      <ul class="list-disc ps-5">
         <% builder.errors.each do |error| %>
           <li><%= error %></li>
         <% end %>
@@ -130,14 +130,14 @@
     <h2 class="text-2xl font-semibold tracking-tight" id="contrast">Contrast</h2>
     <% if builder.failing.any? %>
       <p>The colors are kept as chosen. These pairs are under 4.5:1, and the forced import ships them:</p>
-      <ul class="flex list-disc flex-col gap-1 pl-5 font-mono text-sm" data-contrast="failing">
+      <ul class="flex list-disc flex-col gap-1 ps-5 font-mono text-sm" data-contrast="failing">
         <% builder.failing.each do |result| %>
           <li><%= result.to_s %></li>
         <% end %>
       </ul>
     <% elsif builder.adjustments.any? %>
       <p>These colors moved to the nearest lightness that passes 4.5:1:</p>
-      <ul class="flex list-disc flex-col gap-1 pl-5 font-mono text-sm" data-contrast="adjusted">
+      <ul class="flex list-disc flex-col gap-1 ps-5 font-mono text-sm" data-contrast="adjusted">
         <% builder.adjustments.each do |move| %>
           <li><%= move.to_s %></li>
         <% end %>
