@@ -311,7 +311,7 @@ components:
     - description
     - footer
     - footer_size_sm
-    capsule: 5d4cb46a1da0
+    capsule: 6fa9f030b050
     controllers:
     - identifier: poetry--core--dialog
       targets:
@@ -1060,7 +1060,7 @@ components:
     - group
     - content
     - reactions
-    capsule: 0dbec63bcb69
+    capsule: e120cbd22506
     agent_rules:
     - One Bubble per message; stack a sender's run inside poetry_bubble_group.
     - 'Quick replies are tag: :button (with the caller''s data-action) or tag: :a
@@ -1793,7 +1793,7 @@ components:
     - name: track_classes
       type: string
       description: 'Utility classes for the slide track - change spacing as a trio:
-        track_classes: "-ml-1" pairs with item classes "pl-1 -scroll-ml-1".'
+        track_classes: "-ms-1" pairs with item classes "ps-1 -scroll-ms-1".'
     slots:
     - name: items
       many: true
@@ -1825,7 +1825,7 @@ components:
     - control_previous_vertical
     - control_next_horizontal
     - control_next_vertical
-    capsule: 74025b4fc47f
+    capsule: ca59c78f90e4
     controllers:
     - identifier: poetry--core--carousel
       targets:
@@ -1850,8 +1850,8 @@ components:
       even before JS - never gate content behind the buttons alone.'
     - Size slides with item classes (basis-full default; basis-1/2 lg:basis-1/3 for
       a gallery).
-    - 'Change slide spacing as a TRIO: track_classes: "-ml-1" plus item classes "pl-1
-      -scroll-ml-1" - the gutter padding and its snap scroll-margin move together.'
+    - 'Change slide spacing as a TRIO: track_classes: "-ms-1" plus item classes "ps-1
+      -scroll-ms-1" - the gutter padding and its snap scroll-margin move together.'
     content: false
     required_slots:
       item: at least one slide
@@ -9726,7 +9726,7 @@ components:
     - viewport_shell
     - viewport_panel
     - link
-    capsule: 46c4e436d84a
+    capsule: 647e135fad39
     controllers:
     - identifier: poetry--core--navigation-menu
       targets: []
@@ -12362,7 +12362,7 @@ components:
     - menu_sub
     - menu_sub_item
     - menu_sub_button
-    capsule: a58e4e7544dd
+    capsule: eb3bd4cb4703
     controllers:
     - identifier: poetry--core--sidebar
       targets:
@@ -13472,7 +13472,7 @@ components:
     - list_line
     - trigger
     - content
-    capsule: 437020f84809
+    capsule: 0a6721fa0213
     controllers:
     - identifier: poetry--core--roving-focus
       targets: []
@@ -14561,7 +14561,7 @@ components:
     description: A set of toggle buttons for single or multiple selection.
     elements:
     - item
-    capsule: e11a7d4ead18
+    capsule: 58777333ce51
     controllers:
     - identifier: poetry--core--roving-focus
       targets: []
@@ -15047,7 +15047,7 @@ components:
     - chevron
     - collapsible_content
     - collapsible_content_inner
-    capsule: 1e540c6c4ec5
+    capsule: f58195f9f5e4
     controllers:
     - identifier: poetry--core--state
       targets:

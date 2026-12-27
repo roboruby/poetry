@@ -5298,7 +5298,7 @@
       "path": "poetry--core--carousel",
       "type": "controller",
       "superclass": null,
-      "docstring": "The Carousel engine, decided NATIVE: no carousel library - the platform's\nscroll-snap owns the physics (touch, momentum, snapping, overscroll),\nand this controller adds only what CSS can't: prev/next paging, button\nstate, and arrow keys. Navigation scrolls the VIEWPORT by a bounding-\nrect delta (RTL- and transform-safe: never scrollLeft sign\nconventions) - not scrollIntoView, whose alignment bubbles to\nscrollable ancestors and whose \"nearest\" no-ops when several slides\nfit the viewport at once (the vertical stack). Deferred with the\nlibrary-grade machinery: loop (it clones slides), autoplay, and a plugin API.\n\nPaging asks the browser for a smooth scroll, and for none where motion\nis reduced (helpers/motion.js: the system's preference, or data-motion\non <html>): the slide is then there at once, by whatever scroll\nbehaviour the viewport's own style has.\n\n**Targets**: `next`, `previous`, `viewport`\n\n**Values**:\n- `orientation` (String, default: \"horizontal\"): horizontal scrolls and arrows left and right; vertical scrolls and arrows up and down.\n\n**Events**: `poetry:carousel:select`",
+      "docstring": "The Carousel engine, decided NATIVE: no carousel library - the platform's\nscroll-snap owns the physics (touch, momentum, snapping, overscroll),\nand this controller adds only what CSS can't: prev/next paging, button\nstate, and arrow keys. Navigation scrolls the VIEWPORT by a bounding-\nrect delta (transform-safe, and never scrollLeft sign conventions),\nmeasured from the edge the text starts at: the left, or the right\nunder dir=\"rtl\" - not scrollIntoView, whose alignment bubbles to\nscrollable ancestors and whose \"nearest\" no-ops when several slides\nfit the viewport at once (the vertical stack). Deferred with the\nlibrary-grade machinery: loop (it clones slides), autoplay, and a plugin API.\n\nPaging asks the browser for a smooth scroll, and for none where motion\nis reduced (helpers/motion.js: the system's preference, or data-motion\non <html>): the slide is then there at once, by whatever scroll\nbehaviour the viewport's own style has.\n\n**Targets**: `next`, `previous`, `viewport`\n\n**Values**:\n- `orientation` (String, default: \"horizontal\"): horizontal scrolls and arrows left and right, the arrows as the slides lie (under dir=\"rtl\" the next slide is to the left); vertical scrolls and arrows up and down.\n\n**Events**: `poetry:carousel:select`",
       "examples": [],
       "file": "app/javascript/poetry/core/carousel_controller.js",
       "methods": [
@@ -5312,7 +5312,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/carousel_controller.js",
-          "line": 40
+          "line": 43
         },
         {
           "name": "disconnect",
@@ -5324,7 +5324,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/carousel_controller.js",
-          "line": 45
+          "line": 48
         },
         {
           "name": "scrolled",
@@ -5336,7 +5336,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/carousel_controller.js",
-          "line": 54
+          "line": 57
         },
         {
           "name": "previous",
@@ -5348,7 +5348,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/carousel_controller.js",
-          "line": 64
+          "line": 67
         },
         {
           "name": "next",
@@ -5360,14 +5360,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/carousel_controller.js",
-          "line": 69
+          "line": 72
         },
         {
           "name": "keydown",
           "scope": "instance",
           "group": null,
           "signature": "keydown(event)",
-          "docstring": "The region root's keydown action:\narrows page the carousel, orientation-aware.",
+          "docstring": "The region root's keydown action:\narrows page the carousel, orientation- and direction-aware: a key\ngoes to the slide that lies on its side.",
           "params": [
             {
               "name": "event",
@@ -5380,7 +5380,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/carousel_controller.js",
-          "line": 79
+          "line": 83
         },
         {
           "name": "scrollTo",
@@ -5400,7 +5400,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/carousel_controller.js",
-          "line": 97
+          "line": 100
         }
       ],
       "constants": []
@@ -11669,12 +11669,12 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Applies ancestor-expansion visibility, settles the single tab stop\nand listens for the rows a morph makes leaves. A reorderable tree also takes up the saving half of its moves\nand the scrolling at an edge.",
+          "docstring": "Applies ancestor-expansion visibility, settles the single tab stop\nand listens for a morph: for its start, when what the person did is\nnoted, and for its end, when the rows are read again. A reorderable\ntree also takes up the saving half of its moves and the scrolling at\nan edge.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 137
+          "line": 146
         },
         {
           "name": "disconnect",
@@ -11686,7 +11686,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 150
+          "line": 160
         },
         {
           "name": "keydown",
@@ -11706,7 +11706,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 174
+          "line": 184
         },
         {
           "name": "press",
@@ -11726,7 +11726,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 210
+          "line": 220
         },
         {
           "name": "toggle",
@@ -11746,7 +11746,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 232
+          "line": 242
         },
         {
           "name": "pressStart",
@@ -11766,7 +11766,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 248
+          "line": 258
         },
         {
           "name": "selectStart",
@@ -11786,7 +11786,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 260
+          "line": 270
         },
         {
           "name": "selected",
@@ -11806,19 +11806,19 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 275
+          "line": 285
         },
         {
           "name": "refresh",
           "scope": "instance",
           "group": null,
           "signature": "refresh()",
-          "docstring": "The root's turbo:morph-element action in a selecting tree: a morph\nputs the server's attributes back on the rows it keeps, so the rows'\nselected marks are read again from the boxes once the morph has\npassed. The burst of events a morph sends is answered once.",
+          "docstring": "Reads the rows again once a morph has passed, in every tree (a\nselecting one's root names it as its turbo:morph-element action\ntoo). A morph puts the server's attributes back on the rows it keeps\nbut for those the morph guard holds. What the person did is given back\nto the rows they did it to, and what is drawn from it is written\nagain: a folder's open mark and its chevron's word from\naria-expanded, which rows show from the folders above them, and a\nrow's selected marks from its box. The burst of events a morph sends\nis answered once.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 306
+          "line": 321
         },
         {
           "name": "grab",
@@ -11838,7 +11838,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 325
+          "line": 346
         },
         {
           "name": "drag",
@@ -11858,7 +11858,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 352
+          "line": 373
         },
         {
           "name": "drop",
@@ -11878,7 +11878,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 369
+          "line": 390
         },
         {
           "name": "cancel",
@@ -11898,7 +11898,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 391
+          "line": 412
         },
         {
           "name": "submit",
@@ -11918,7 +11918,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 405
+          "line": 426
         },
         {
           "name": "submitEnd",
@@ -11938,7 +11938,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 419
+          "line": 440
         }
       ],
       "constants": []
