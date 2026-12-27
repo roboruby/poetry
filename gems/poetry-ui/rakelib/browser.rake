@@ -18,6 +18,7 @@
 # reads the page, and fails on anything but the kinds that stay (a
 # spinner, a pulse, the caret's blink, a scroll fade).
 
+require_relative "../../../tools/visual/axe"
 require_relative "../../../tools/visual/running"
 
 POETRY_BROWSER_VIEWPORT = [1024, 768].freeze
@@ -251,13 +252,8 @@ end
 # rake test:accessibility
 # ---------------------------------------------------------------------------
 
-def poetry_ui_axe_source
-  require "axe/configuration"
-  Axe::Configuration.instance.jslib # the axe.min.js bundled with axe-core-api
-end
-
 def poetry_ui_axe_violations(session)
-  session.execute_script(poetry_ui_axe_source) unless session.evaluate_script("typeof window.axe !== 'undefined'")
+  Visual::Axe.give(session)
   session.execute_script(<<~JS)
     window.__poetryAxe = null;
     axe.run(document, { runOnly: { type: "tag", values: #{POETRY_AXE_RULESETS.to_json} } })

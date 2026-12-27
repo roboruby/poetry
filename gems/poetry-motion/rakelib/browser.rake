@@ -61,6 +61,7 @@ end
 
 def poetry_motion_browser_session
   require "capybara/cuprite"
+  require_relative "../../../tools/visual/axe"
   require_relative "../../../tools/visual/running"
 
   Capybara.register_driver(:poetry_motion_cuprite) do |app|
@@ -125,9 +126,7 @@ namespace :browser do
 end
 
 def poetry_motion_axe_violations(session)
-  require "axe/configuration"
-  loaded = session.evaluate_script("typeof window.axe !== 'undefined'")
-  session.execute_script(Axe::Configuration.instance.jslib) unless loaded
+  Visual::Axe.give(session)
   session.execute_script(<<~JS)
     window.__poetryAxe = null;
     axe.run(document, { runOnly: { type: "tag", values: #{POETRY_MOTION_AXE_RULESETS.to_json} } })

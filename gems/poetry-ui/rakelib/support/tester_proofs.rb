@@ -3373,7 +3373,7 @@ class PoetryTesterProofs
 
   # What axe's contrast rule says of the elements under a selector.
   def contrast_failures(selector)
-    @session.execute_script(poetry_ui_axe_source) unless @session.evaluate_script("typeof window.axe !== 'undefined'")
+    Visual::Axe.give(@session)
     @session.evaluate_async_script(<<~JS, selector)
       const [selector, done] = arguments
       axe.run(selector, { runOnly: { type: "rule", values: ["color-contrast"] } }).then((results) => {

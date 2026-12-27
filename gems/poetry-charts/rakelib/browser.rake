@@ -35,6 +35,7 @@ end
 
 def poetry_charts_browser_session(reduced_motion: false)
   require "capybara/cuprite"
+  require_relative "../../../tools/visual/axe"
   require_relative "../../../tools/visual/running"
 
   Capybara.register_driver(:poetry_cuprite) do |app|
@@ -160,13 +161,8 @@ namespace :browser do
   end
 end
 
-def poetry_charts_axe_source
-  require "axe/configuration"
-  Axe::Configuration.instance.jslib
-end
-
 def poetry_charts_axe_violations(session)
-  session.execute_script(poetry_charts_axe_source) unless session.evaluate_script("typeof window.axe !== 'undefined'")
+  Visual::Axe.give(session)
   session.execute_script(<<~JS)
     window.__poetryAxe = null;
     axe.run(document, { runOnly: { type: "tag", values: #{POETRY_AXE_RULESETS.to_json} } })
