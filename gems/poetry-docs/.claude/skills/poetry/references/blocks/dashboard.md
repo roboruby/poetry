@@ -43,14 +43,14 @@ Source (adapt freely - the sample content is meant to be replaced):
       them, not four cards: four identical cards in a row read as a wall
       (the design lint says so), and one band reads as one region. %>
   <section class="grid rounded-xl border bg-card sm:grid-cols-2 lg:grid-cols-4" aria-label="This week's numbers">
-    <div class="p-6 border-b last:border-b-0 sm:odd:border-r sm:[&:nth-last-child(-n+2)]:border-b-0 lg:border-r lg:border-b-0 lg:last:border-r-0">
+    <div class="p-6 border-b last:border-b-0 sm:odd:border-e sm:[&:nth-last-child(-n+2)]:border-b-0 lg:border-e lg:border-b-0 lg:last:border-e-0">
       <%= poetry_stat(label: "Active projects", delta: "+2", trend: :up) do |stat| %>
         <% stat.with_description { "12 last week" } %>
         <% stat.with_media { poetry_sparkline(values: [9, 10, 10, 12, 11, 12, 14], label: "Active projects over seven weeks", area: true) } %>
         14
       <% end %>
     </div>
-    <div class="p-6 border-b last:border-b-0 sm:odd:border-r sm:[&:nth-last-child(-n+2)]:border-b-0 lg:border-r lg:border-b-0 lg:last:border-r-0">
+    <div class="p-6 border-b last:border-b-0 sm:odd:border-e sm:[&:nth-last-child(-n+2)]:border-b-0 lg:border-e lg:border-b-0 lg:last:border-e-0">
       <%= poetry_stat(label: "Tasks completed", delta: "+18", trend: :up) do |stat| %>
         <% stat.with_description { "68 last week" } %>
         <% stat.with_media { poetry_sparkline(values: [52, 61, 58, 66, 70, 68, 86], label: "Tasks completed over seven weeks", area: true) } %>
@@ -59,14 +59,14 @@ Source (adapt freely - the sample content is meant to be replaced):
     </div>
     <%# Fewer overdue items is the good direction: the arrow points down
         and the color stays positive. %>
-    <div class="p-6 border-b last:border-b-0 sm:odd:border-r sm:[&:nth-last-child(-n+2)]:border-b-0 lg:border-r lg:border-b-0 lg:last:border-r-0">
+    <div class="p-6 border-b last:border-b-0 sm:odd:border-e sm:[&:nth-last-child(-n+2)]:border-b-0 lg:border-e lg:border-b-0 lg:last:border-e-0">
       <%= poetry_stat(label: "Overdue items", delta: "-3", trend: :down, sentiment: :positive) do |stat| %>
         <% stat.with_description { "10 last week" } %>
         <% stat.with_media { poetry_sparkline(values: [14, 13, 12, 12, 11, 10, 7], label: "Overdue items over seven weeks", variant: :success, area: true) } %>
         7
       <% end %>
     </div>
-    <div class="p-6 border-b last:border-b-0 sm:odd:border-r sm:[&:nth-last-child(-n+2)]:border-b-0 lg:border-r lg:border-b-0 lg:last:border-r-0">
+    <div class="p-6 border-b last:border-b-0 sm:odd:border-e sm:[&:nth-last-child(-n+2)]:border-b-0 lg:border-e lg:border-b-0 lg:last:border-e-0">
       <%= poetry_stat(label: "Velocity, points", delta: "+4", trend: :up) do |stat| %>
         <% stat.with_description { "28 last sprint" } %>
         <% stat.with_media { poetry_sparkline(values: [24, 26, 25, 27, 29, 28, 32], label: "Velocity over seven sprints", area: true) } %>
@@ -90,8 +90,8 @@ Source (adapt freely - the sample content is meant to be replaced):
             <%= poetry_table_head { "Owner" } %>
             <%= poetry_table_head { "Status" } %>
             <%= poetry_table_head(class: "w-40") { "Progress" } %>
-            <%= poetry_table_head(class: "text-right") { "Tasks" } %>
-            <%= poetry_table_head(class: "text-right") { "Due" } %>
+            <%= poetry_table_head(class: "text-end") { "Tasks" } %>
+            <%= poetry_table_head(class: "text-end") { "Due" } %>
           <% end %>
         <% end %>
         <%= poetry_table_body do %>
@@ -102,8 +102,8 @@ Source (adapt freely - the sample content is meant to be replaced):
             <% end %>
             <%= poetry_table_cell { poetry_badge(variant: :success) { "On track" } } %>
             <%= poetry_table_cell { poetry_progress(value: 72, label: "Website redesign progress", show_label: false, variant: :success) } %>
-            <%= poetry_table_cell(class: "text-right tabular-nums") { "36 / 50" } %>
-            <%= poetry_table_cell(class: "text-right") { "Dec 5" } %>
+            <%= poetry_table_cell(class: "text-end tabular-nums") { "36 / 50" } %>
+            <%= poetry_table_cell(class: "text-end") { "Dec 5" } %>
           <% end %>
           <%= poetry_table_row do %>
             <%= poetry_table_cell(class: "font-medium") { "Mobile app v2" } %>
@@ -112,8 +112,8 @@ Source (adapt freely - the sample content is meant to be replaced):
             <% end %>
             <%= poetry_table_cell { poetry_badge(variant: :warning) { "At risk" } } %>
             <%= poetry_table_cell { poetry_progress(value: 45, label: "Mobile app v2 progress", show_label: false, variant: :warning) } %>
-            <%= poetry_table_cell(class: "text-right tabular-nums") { "27 / 60" } %>
-            <%= poetry_table_cell(class: "text-right") { "Dec 20" } %>
+            <%= poetry_table_cell(class: "text-end tabular-nums") { "27 / 60" } %>
+            <%= poetry_table_cell(class: "text-end") { "Dec 20" } %>
           <% end %>
           <%= poetry_table_row do %>
             <%= poetry_table_cell(class: "font-medium") { "Customer portal" } %>
@@ -122,8 +122,8 @@ Source (adapt freely - the sample content is meant to be replaced):
             <% end %>
             <%= poetry_table_cell { poetry_badge(variant: :destructive) { "Off track" } } %>
             <%= poetry_table_cell { poetry_progress(value: 30, label: "Customer portal progress", show_label: false, variant: :destructive) } %>
-            <%= poetry_table_cell(class: "text-right tabular-nums") { "12 / 40" } %>
-            <%= poetry_table_cell(class: "text-right") { "Nov 22" } %>
+            <%= poetry_table_cell(class: "text-end tabular-nums") { "12 / 40" } %>
+            <%= poetry_table_cell(class: "text-end") { "Nov 22" } %>
           <% end %>
           <%= poetry_table_row do %>
             <%= poetry_table_cell(class: "font-medium") { "API migration" } %>
@@ -132,8 +132,8 @@ Source (adapt freely - the sample content is meant to be replaced):
             <% end %>
             <%= poetry_table_cell { poetry_badge(variant: :success) { "On track" } } %>
             <%= poetry_table_cell { poetry_progress(value: 90, label: "API migration progress", show_label: false, variant: :success) } %>
-            <%= poetry_table_cell(class: "text-right tabular-nums") { "54 / 60" } %>
-            <%= poetry_table_cell(class: "text-right") { "Nov 28" } %>
+            <%= poetry_table_cell(class: "text-end tabular-nums") { "54 / 60" } %>
+            <%= poetry_table_cell(class: "text-end") { "Nov 28" } %>
           <% end %>
           <%= poetry_table_row do %>
             <%= poetry_table_cell(class: "font-medium") { "Data pipeline" } %>
@@ -142,8 +142,8 @@ Source (adapt freely - the sample content is meant to be replaced):
             <% end %>
             <%= poetry_table_cell { poetry_badge(variant: :success) { "On track" } } %>
             <%= poetry_table_cell { poetry_progress(value: 81, label: "Data pipeline progress", show_label: false, variant: :success) } %>
-            <%= poetry_table_cell(class: "text-right tabular-nums") { "47 / 58" } %>
-            <%= poetry_table_cell(class: "text-right") { "Dec 1" } %>
+            <%= poetry_table_cell(class: "text-end tabular-nums") { "47 / 58" } %>
+            <%= poetry_table_cell(class: "text-end") { "Dec 1" } %>
           <% end %>
           <%= poetry_table_row do %>
             <%= poetry_table_cell(class: "font-medium") { "Onboarding flow" } %>
@@ -152,8 +152,8 @@ Source (adapt freely - the sample content is meant to be replaced):
             <% end %>
             <%= poetry_table_cell { poetry_badge(variant: :warning) { "At risk" } } %>
             <%= poetry_table_cell { poetry_progress(value: 38, label: "Onboarding flow progress", show_label: false, variant: :warning) } %>
-            <%= poetry_table_cell(class: "text-right tabular-nums") { "15 / 40" } %>
-            <%= poetry_table_cell(class: "text-right") { "Dec 12" } %>
+            <%= poetry_table_cell(class: "text-end tabular-nums") { "15 / 40" } %>
+            <%= poetry_table_cell(class: "text-end") { "Dec 12" } %>
           <% end %>
           <%= poetry_table_row do %>
             <%= poetry_table_cell(class: "font-medium") { "Billing overhaul" } %>
@@ -162,8 +162,8 @@ Source (adapt freely - the sample content is meant to be replaced):
             <% end %>
             <%= poetry_table_cell { poetry_badge(variant: :success) { "On track" } } %>
             <%= poetry_table_cell { poetry_progress(value: 60, label: "Billing overhaul progress", show_label: false, variant: :success) } %>
-            <%= poetry_table_cell(class: "text-right tabular-nums") { "30 / 50" } %>
-            <%= poetry_table_cell(class: "text-right") { "Jan 10" } %>
+            <%= poetry_table_cell(class: "text-end tabular-nums") { "30 / 50" } %>
+            <%= poetry_table_cell(class: "text-end") { "Jan 10" } %>
           <% end %>
         <% end %>
       <% end %>

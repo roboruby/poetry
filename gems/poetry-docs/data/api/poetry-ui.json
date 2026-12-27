@@ -19395,7 +19395,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 95
+          "line": 96
         },
         {
           "name": "content_id",
@@ -19412,7 +19412,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 92
+          "line": 93
         },
         {
           "name": "default_scroll_position",
@@ -19429,7 +19429,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 101
+          "line": 102
         },
         {
           "name": "id",
@@ -19446,7 +19446,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 89
+          "line": 90
         },
         {
           "name": "jump_button",
@@ -19463,7 +19463,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 111
+          "line": 112
         },
         {
           "name": "preserve_scroll_on_prepend",
@@ -19480,7 +19480,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 105
+          "line": 106
         },
         {
           "name": "root_attributes",
@@ -19492,7 +19492,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 161
+          "line": 162
         },
         {
           "name": "track_visibility",
@@ -19509,7 +19509,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 108
+          "line": 109
         }
       ],
       "constants": [
@@ -25221,7 +25221,7 @@
       "path": "Poetry::Ui::Table::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A semantic <table> wrapped in a horizontally scrolling container.\nCompose the sections with the part helpers (poetry_table_header /\n_body / _row / _head / _cell / _footer / _caption), which render\nreal thead/tbody/tr/th/td elements carrying the family's styling.\nStatic and JS-free by itself - DataTable adds sorting, filtering,\nand selection on top.\n\nsticky_header: true pins the <thead> while the container scrolls.\nIt only takes effect once container_class: caps the height (e.g.\n\"max-h-96\"), and it requires scroll_label: - the container becomes\na focusable scroll region, which needs an accessible name.\n\nresizable: true lets a person size the columns. A header cell that\nholds poetry_table_resizer gets a handle at its end edge: dragging\nit, or the arrow keys on it, widens or narrows that column, and the\ntable grows or shrinks with it and scrolls sideways in its\ncontainer; the next column keeps its width. Home and End go to the\ncolumn's narrowest and widest (min_size: and max_size:, in pixels),\nand Enter or a double click puts back the width the page gave it.\nWidths live in the browser: each change sends poetry:table:resize\nwith the widths, for a host that keeps them. Once a column is sized\nthe table is laid out with fixed columns, and a cell cuts text\nthat no longer fits.\n\n**Anatomy** (`data-slot` parts):\n\n- `table` - The semantic <table> element itself - the root the part helpers compose into\n- `table-caption` - The <caption> (poetry_table_caption) - the table's accessible purpose\n- `table-header` - The <thead> (poetry_table_header) holding the column-header row\n- `table-body` - The <tbody> (poetry_table_body) holding the data rows\n- `table-footer` - The <tfoot> (poetry_table_footer) - totals/summary rows\n- `table-row` - A <tr> (poetry_table_row) in any section\n- `table-head` - A column header <th> (poetry_table_head)\n- `table-cell` - A data <td> (poetry_table_cell)\n- `table-resizer` - A column's handle (poetry_table_resizer, in a table with resizable: true): a focusable role=separator at the end edge of its header cell, named \"Resize\" and its column. aria-valuenow is the column's width in pixels and aria-valuetext the same in words, both written by the controller (the server renders the floor until it has read the column); aria-valuemin and aria-valuemax are the bounds",
+      "docstring": "A semantic <table> wrapped in a horizontally scrolling container.\nCompose the sections with the part helpers (poetry_table_header /\n_body / _row / _head / _cell / _footer / _caption), which render\nreal thead/tbody/tr/th/td elements carrying the family's styling.\nStatic and JS-free by itself - DataTable adds sorting, filtering,\nand selection on top.\n\nsticky_header: true pins the <thead> while the container scrolls.\nIt only takes effect once container_class: caps the height (e.g.\n\"max-h-96\"), and it requires scroll_label: - the container becomes\na focusable scroll region, which needs an accessible name.\n\nresizable: true lets a person size the columns. A header cell that\nholds poetry_table_resizer gets a handle at its end edge: dragging\nit, or the arrow keys on it, widens or narrows that column, and the\ntable grows or shrinks with it and scrolls sideways in its\ncontainer; the next column keeps its width. Home and End go to the\ncolumn's narrowest and widest (min_size: and max_size:, in pixels),\nand Enter or a double click puts back the width the page gave it.\nWidths live in the browser: each change sends poetry:table:resize\nwith the widths, for a host that keeps them. Once a column is sized\nthe table is laid out with fixed columns, and a cell cuts text\nthat no longer fits.\n\n**Anatomy** (`data-slot` parts):\n\n- `table` - The semantic <table> element itself - the root the part helpers compose into\n- `table-caption` - The <caption> (poetry_table_caption) - the table's accessible purpose\n- `table-header` - The <thead> (poetry_table_header) holding the column-header row\n- `table-body` - The <tbody> (poetry_table_body) holding the data rows\n- `table-footer` - The <tfoot> (poetry_table_footer) - totals/summary rows\n- `table-row` - A <tr> (poetry_table_row) in any section\n- `table-head` - A column header <th> (poetry_table_head)\n- `table-cell` - A data <td> (poetry_table_cell)\n- `table-resizer` - A column's handle (poetry_table_resizer, in a table with resizable: true): a focusable role=separator at the end edge of its header cell, named \"Resize\" and its column. aria-valuenow is the column's width in pixels and aria-valuetext the same in words, both written by the controller (the server renders the floor until it has read the column); aria-valuemin and aria-valuemax are the bounds, or the width itself while the column is drawn outside them",
       "examples": [
         {
           "title": "",
@@ -31087,7 +31087,7 @@
       "path": "Poetry::Ui::Tree::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A hierarchical expandable list - file navigators, nested\ncategories, org structures. The DOM is a flat list of sibling\nrows; hierarchy lives entirely in server-computed\naria-level/posinset/setsize, so no nested markup is needed and\nthe whole tree server-renders. Rows under a collapsed ancestor\nrender hidden. Arrow keys move over visible rows,\nArrowLeft/Right collapse and expand (ArrowLeft on a leaf walks to\nthe parent), Enter follows a link row's link and toggles any other\nparent, a press toggles, and typing jumps to a matching row. A\ndisabled row is no stop: the arrow keys, Home, End and typing pass\nover it, the walk to a parent goes on to the nearest row above that\nis not disabled, a press on it does nothing, and Tab lands on it\nonly when the tree has no other row to land on.\n\nItems build through a nested builder (see with_item). Expansion\nstate lives in the DOM - persist it by listening for\npoetry:tree:toggle and re-rendering with expanded: from your\nstore. href: items navigate, and current: true marks the page\nbeing shown: its label says aria-current=\"page\", every row above\nit carries data-current-ancestor (a collapsed one hides it), and\nTab lands on it, or on the collapsed row that holds it.\n\nselection_mode: :single or :multiple lets a person select rows.\nEvery row then holds a Checkbox whose native input posts the row's\nvalue under selection_name: (selection_name[] in :multiple), so the\nselection is a form value: nothing selected posts nothing, and\nselected: takes the posted list straight back. A press on a row,\nSpace, or Enter on a row that is no link, selects it or lets it go,\nand no longer opens or closes a parent: the chevron and the arrow\nkeys do that. In :multiple, Shift with a press or with Up or Down\nselects a run of rows, and Ctrl or Cmd with A every row that is not\ndisabled. A disabled row cannot be selected or let go; rendered\nselected it shows selected and posts nothing. Each change sends\npoetry:tree:selection-change with the selected values and their\ncount. Every item of a selecting tree needs a value: of its own.\n\nwith_group(heading:) holds rows in a group of the same tree: a\nrowgroup named by its heading row, with the group's rows inside\nit, counted from one. The tree stays one treegrid and one Tab\nstop, and the arrow keys, Home, End and typing cross from one\ngroup into the next; a heading row is never a stop. Items written\nbeside groups stay outside them, each run a set of its own, and a\nrun of selected rows ends at a group's edge.\n\ntoggle_position: :end writes each row's chevron after its label,\nat the row's end, where a sidebar keeps it: the document says\nlabel, then chevron, so a screen reader meets the label first and\nthe look follows with no reordering in CSS. The label takes the\nrow's free width, so a link row's link reaches from the row's\nstart to its chevron. A selecting tree's box stays first in the\nrow either way.\n\nreorderable: true lets a person move a row, the rows under it\ngoing with it: among the rows of its own parent, and to another\nparent. Every item then needs a value: (the id a move names) and\na url: (where its PATCH goes, the record's own update route).\nEach row gains a grip a pointer drags it by and four buttons,\neach a PATCH that works with no JavaScript: Up and Down for its\nplace among its siblings, Outdent (after its parent, a level\nout) and Indent (under the sibling above it, as its last). Alt\nwith Up or Down, and Alt and Shift with Left or Right, press the\nfocused row's buttons. A drag lands a row on a line between two\nrows, at the level the pointer's sideways travel chooses where a\nfolder ends, or onto a row, to go under it. A move names\nrecords, never an index, in two fields: the position (param:,\nposition unless named) is first, last, or JSON {\"before\":id} /\n{\"after\":id}, always a sibling under the new parent, the values\nthe positioning gem reads; the parent (parent_param:, parent_id\nunless named) is the new parent's value, empty at the top level.\nThe tree offers no move of a row under itself, and the server\nstill refuses one. No row moves on the page until the server\nanswers: a drag draws a line where the row would land, or marks\nthe row it would go under. One move at a time; then the page\nshows the server's order (a refresh, a Turbo Stream or a\nredirect), and a refused move leaves the row where it was and\nsays so on the tree's status row and to assistive technology.\nRow ids are made from value:, and the tree's from id:, key: or\nits label, so a morph that brings the order back pairs every row\nwith itself and the folders a person opened stay open. In a tree\nwith groups a row stays in its group.\n\n**Anatomy** (`data-slot` parts):\n\n- `tree` - The treegrid container (role=treegrid, the accessible name) - roving focus, expansion keys, and typeahead ride here; rows are FLAT siblings, of the tree or of a group in it\n- `tree-group` - A group of rows (with_group; role=rowgroup, named by its heading) - its heading row first, then its rows as flat siblings, counted from one within the group; a run of selected rows ends at its edge\n- `tree-group-heading` - A group's heading row (role=row > rowheader, the group's name) - no row of the tree's: never a Tab stop, and no key or press lands on it\n- `tree-item` - One row (role=row > gridcell) - hierarchy in aria-level/posinset/setsize, indentation via --poetry-tree-level; rows under a collapsed ancestor render hidden\n- `tree-item-checkbox` - A row's selection box (selecting trees only): Poetry's Checkbox wearing this slot, first in the row, tabindex -1 (the tree is one tab stop; Space on the row presses it), named by its word and the row's label - \"Select Documents\"\n- `checkbox-input` - A selection box's native input, beside its button in the row: the form value (selection_name, the row's value) and the store of the selection\n- `tree-item-toggle` - The chevron (parents only): tabindex -1, never steals focus, named by its aria-label (flips Expand/Collapse) and the row's label - \"Collapse Documents\"; before the label, or after it under toggle_position: :end\n- `tree-item-label` - The row's text - a link when href: is given; it names the row (aria-labelledby) and, after its word, the row's toggle and its selection box; the current row's carries aria-current=\"page\"\n- `tree-item-grip` - What a pointer drags a row by (reorderable trees only): first in the row, hidden from assistive technology, which moves rows with the buttons, and hidden when scripting is off\n- `tree-item-moves` - A row's moves (reorderable trees only), last in the row: its forms and their buttons, in the order Up, Down, Outdent, Indent. The buttons are Poetry Buttons that say data-move (up, down, outdent, indent), take no Tab and are named for the row - \"Move Budget up\"; a move the row cannot make is a disabled button with no form\n- `tree-item-form` - A form of a row: a PATCH to the item's url: that sends one move, the position in its button and the parent in a hidden field. The first holds Up and Down, the parent the row has, and the field a drag sends through; Outdent and Indent each have their own, with the parent the move names\n- `tree-item-field` - The hidden field a drag sends its position in, switched off otherwise\n- `tree-item-parent` - The hidden field of a form that names the parent its move puts the row under (parent_param:), empty at the top level; a drag writes the first form's for the time of its sending\n- `tree-status` - The row that closes a reorderable tree (role=row): it shows only while it says a move was refused, and is no row of the tree's - never a Tab stop, and no key or press lands on it\n- `tree-status-text` - The status row's cell: what a refused move says, empty otherwise (the announcement reaches assistive technology)",
+      "docstring": "A hierarchical expandable list - file navigators, nested\ncategories, org structures. The DOM is a flat list of sibling\nrows; hierarchy lives entirely in server-computed\naria-level/posinset/setsize, so no nested markup is needed and\nthe whole tree server-renders. Rows under a collapsed ancestor\nrender hidden. Arrow keys move over visible rows,\nArrowLeft/Right collapse and expand (ArrowRight on an open row\ngoes to the first row inside it, ArrowLeft on a leaf to its\nparent), Enter follows a link row's link and toggles any other\nparent, a press toggles, and typing jumps to a matching row. A\ndisabled row is no stop: the arrow keys, Home, End and typing pass\nover it, the walk to a parent goes on to the nearest row above that\nis not disabled, a press on it does nothing, and Tab lands on it\nonly when the tree has no other row to land on.\n\nItems build through a nested builder (see with_item). Expansion\nstate lives in the DOM - persist it by listening for\npoetry:tree:toggle and re-rendering with expanded: from your\nstore. href: items navigate, and current: true marks the page\nbeing shown: its label says aria-current=\"page\", every row above\nit carries data-current-ancestor (a collapsed one hides it), and\nTab lands on it, or on the collapsed row that holds it.\n\nselection_mode: :single or :multiple lets a person select rows.\nEvery row then holds a Checkbox whose native input posts the row's\nvalue under selection_name: (selection_name[] in :multiple), so the\nselection is a form value: nothing selected posts nothing, and\nselected: takes the posted list straight back. A press on a row,\nSpace, or Enter on a row that is no link, selects it or lets it go,\nand no longer opens or closes a parent: the chevron and the arrow\nkeys do that. In :multiple, Shift with a press or with Up or Down\nselects a run of rows, and Ctrl or Cmd with A every row that is not\ndisabled. A disabled row cannot be selected or let go; rendered\nselected it shows selected and posts nothing. Each change sends\npoetry:tree:selection-change with the selected values and their\ncount. Every item of a selecting tree needs a value: of its own.\n\nwith_group(heading:) holds rows in a group of the same tree: a\nrowgroup named by its heading row, with the group's rows inside\nit, counted from one. The tree stays one treegrid and one Tab\nstop, and the arrow keys, Home, End and typing cross from one\ngroup into the next; a heading row is never a stop. Items written\nbeside groups stay outside them, each run a set of its own, and a\nrun of selected rows ends at a group's edge.\n\ntoggle_position: :end writes each row's chevron after its label,\nat the row's end, where a sidebar keeps it: the document says\nlabel, then chevron, so a screen reader meets the label first and\nthe look follows with no reordering in CSS. The label takes the\nrow's free width, so a link row's link reaches from the row's\nstart to its chevron. A selecting tree's box stays first in the\nrow either way.\n\nreorderable: true lets a person move a row, the rows under it\ngoing with it: among the rows of its own parent, and to another\nparent. Every item then needs a value: (the id a move names) and\na url: (where its PATCH goes, the record's own update route).\nEach row gains a grip a pointer drags it by and four buttons,\neach a PATCH that works with no JavaScript: Up and Down for its\nplace among its siblings, Outdent (after its parent, a level\nout) and Indent (under the sibling above it, as its last). Alt\nwith Up or Down, and Alt and Shift with Left or Right, press the\nfocused row's buttons. A drag lands a row on a line between two\nrows, at the level the pointer's sideways travel chooses where a\nfolder ends, or onto a row, to go under it. A move names\nrecords, never an index, in two fields: the position (param:,\nposition unless named) is first, last, or JSON {\"before\":id} /\n{\"after\":id}, always a sibling under the new parent, the values\nthe positioning gem reads; the parent (parent_param:, parent_id\nunless named) is the new parent's value, empty at the top level.\nThe tree offers no move of a row under itself, and the server\nstill refuses one. No row moves on the page until the server\nanswers: a drag draws a line where the row would land, or marks\nthe row it would go under. One move at a time; then the page\nshows the server's order (a refresh, a Turbo Stream or a\nredirect), and a refused move leaves the row where it was and\nsays so on the tree's status row and to assistive technology.\nRow ids are made from value:, and the tree's from id:, key: or\nits label, so a morph that brings the order back pairs every row\nwith itself and the folders a person opened stay open. In a tree\nwith groups a row stays in its group.\n\n**Anatomy** (`data-slot` parts):\n\n- `tree` - The treegrid container (role=treegrid, the accessible name) - roving focus, expansion keys, and typeahead ride here; rows are FLAT siblings, of the tree or of a group in it\n- `tree-group` - A group of rows (with_group; role=rowgroup, named by its heading) - its heading row first, then its rows as flat siblings, counted from one within the group; a run of selected rows ends at its edge\n- `tree-group-heading` - A group's heading row (role=row > rowheader, the group's name) - no row of the tree's: never a Tab stop, and no key or press lands on it\n- `tree-item` - One row (role=row > gridcell) - hierarchy in aria-level/posinset/setsize, indentation via --poetry-tree-level; rows under a collapsed ancestor render hidden\n- `tree-item-checkbox` - A row's selection box (selecting trees only): Poetry's Checkbox wearing this slot, first in the row, tabindex -1 (the tree is one tab stop; Space on the row presses it), named by its word and the row's label - \"Select Documents\"\n- `checkbox-input` - A selection box's native input, beside its button in the row: the form value (selection_name, the row's value) and the store of the selection\n- `tree-item-toggle` - The chevron (parents only): tabindex -1, never steals focus, named by its aria-label (flips Expand/Collapse) and the row's label - \"Collapse Documents\"; before the label, or after it under toggle_position: :end\n- `tree-item-label` - The row's text - a link when href: is given; it names the row (aria-labelledby) and, after its word, the row's toggle and its selection box; the current row's carries aria-current=\"page\"\n- `tree-item-grip` - What a pointer drags a row by (reorderable trees only): first in the row, hidden from assistive technology, which moves rows with the buttons, and hidden when scripting is off\n- `tree-item-moves` - A row's moves (reorderable trees only), last in the row: its forms and their buttons, in the order Up, Down, Outdent, Indent. The buttons are Poetry Buttons that say data-move (up, down, outdent, indent), take no Tab and are named for the row - \"Move Budget up\"; a move the row cannot make is a disabled button with no form\n- `tree-item-form` - A form of a row: a PATCH to the item's url: that sends one move, the position in its button and the parent in a hidden field. The first holds Up and Down, the parent the row has, and the field a drag sends through; Outdent and Indent each have their own, with the parent the move names\n- `tree-item-field` - The hidden field a drag sends its position in, switched off otherwise\n- `tree-item-parent` - The hidden field of a form that names the parent its move puts the row under (parent_param:), empty at the top level; a drag writes the first form's for the time of its sending\n- `tree-status` - The row that closes a reorderable tree (role=row): it shows only while it says a move was refused, and is no row of the tree's - never a Tab stop, and no key or press lands on it\n- `tree-status-text` - The status row's cell: what a refused move says, empty otherwise (the announcement reaches assistive technology)",
       "examples": [
         {
           "title": "",
@@ -31123,7 +31123,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 245
+          "line": 246
         },
         {
           "name": "param",
@@ -31140,7 +31140,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 274
+          "line": 275
         },
         {
           "name": "parent_param",
@@ -31157,7 +31157,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 277
+          "line": 278
         },
         {
           "name": "reorderable",
@@ -31174,7 +31174,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 268
+          "line": 269
         },
         {
           "name": "root_attributes",
@@ -31186,7 +31186,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 553
+          "line": 554
         },
         {
           "name": "selected",
@@ -31203,7 +31203,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 256
+          "line": 257
         },
         {
           "name": "selection_mode",
@@ -31220,7 +31220,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 246
+          "line": 247
         },
         {
           "name": "selection_name",
@@ -31237,7 +31237,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 251
+          "line": 252
         },
         {
           "name": "toggle_position",
@@ -31254,7 +31254,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 261
+          "line": 262
         },
         {
           "name": "with_group",
@@ -31271,7 +31271,7 @@
             }
           ],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 440
+          "line": 441
         },
         {
           "name": "with_item",
@@ -31288,7 +31288,7 @@
             }
           ],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 423
+          "line": 424
         }
       ],
       "constants": [
@@ -31347,7 +31347,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/tree/component.rb",
-          "line": 820
+          "line": 821
         }
       ],
       "constants": []

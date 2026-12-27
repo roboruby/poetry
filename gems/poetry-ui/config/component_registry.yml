@@ -9470,7 +9470,7 @@ components:
         targets:
         - name: button
         actions:
-        - method: scrollToEnd
+        - method: jump
   poetry/ui/metadata_list:
     class_name: Poetry::Ui::MetadataList::Component
     identifier: poetry--ui--metadata_list
@@ -13382,7 +13382,7 @@ components:
         "Resize" and its column. aria-valuenow is the column''s width in pixels and
         aria-valuetext the same in words, both written by the controller (the server
         renders the floor until it has read the column); aria-valuemin and aria-valuemax
-        are the bounds'
+        are the bounds, or the width itself while the column is drawn outside them'
       states:
       - attr: data-resizing
         condition: the handle is held by a pointer (from the press to the release)

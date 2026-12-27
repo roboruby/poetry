@@ -1390,7 +1390,7 @@
               "types": [
                 "boolean"
               ],
-              "text": "after a press outside closed the popup, follow the press to its end and give focus found on nothing, or still in the closed popup, to the trigger"
+              "text": "after a press outside closed the popup, follow the press to its end and give focus found on nothing, or still in the closed popup, to the trigger, or to the expander where there is no trigger"
             },
             {
               "name": "[options.onDismissElsewhere]",
@@ -1408,7 +1408,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/behaviors/overlay.js",
-          "line": 78
+          "line": 79
         }
       ],
       "constants": []
@@ -2817,6 +2817,33 @@
           "line": 72
         },
         {
+          "name": "releaseAttributes",
+          "scope": "class",
+          "group": null,
+          "signature": "releaseAttributes(element, names)",
+          "docstring": "Gives attributes on `element` back to the server, whoever wrote them\nlast: the counterpart of claimAttributes, for a state the server has\ntaken away for good. A folder that lost its last child has nothing to\nbe open or closed; kept, its aria-expanded would say it has. Called as\nthe morph reaches the element (turbo:before-morph-element), before its\nattributes are synced, the same morph writes the server's.",
+          "params": [
+            {
+              "name": "element",
+              "types": [
+                "Element"
+              ],
+              "text": "the element the morph has reached"
+            },
+            {
+              "name": "names",
+              "types": [
+                "string[]"
+              ],
+              "text": "the attribute names the server takes back"
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/morph_guard.js",
+          "line": 94
+        },
+        {
           "name": "isDirtyControl",
           "scope": "class",
           "group": null,
@@ -2846,7 +2873,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/morph_guard.js",
-          "line": 93
+          "line": 111
         },
         {
           "name": "keepsAttribute",
@@ -2878,7 +2905,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/morph_guard.js",
-          "line": 115
+          "line": 133
         },
         {
           "name": "installMorphGuard",
@@ -2903,7 +2930,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/morph_guard.js",
-          "line": 153
+          "line": 171
         }
       ],
       "constants": [
@@ -5570,7 +5597,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 168
+          "line": 171
         },
         {
           "name": "openValueChanged",
@@ -5590,7 +5617,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 180
+          "line": 183
         },
         {
           "name": "valueValueChanged",
@@ -5610,7 +5637,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 193
+          "line": 196
         },
         {
           "name": "toggle",
@@ -5622,7 +5649,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 213
+          "line": 216
         },
         {
           "name": "triggerKeydown",
@@ -5642,7 +5669,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 228
+          "line": 231
         },
         {
           "name": "chipsPointerdown",
@@ -5662,7 +5689,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 253
+          "line": 256
         },
         {
           "name": "inputKeydown",
@@ -5682,7 +5709,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 278
+          "line": 281
         },
         {
           "name": "chipKeydown",
@@ -5702,7 +5729,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 334
+          "line": 337
         },
         {
           "name": "removeChip",
@@ -5722,7 +5749,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 387
+          "line": 390
         },
         {
           "name": "clear",
@@ -5739,7 +5766,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 416
+          "line": 419
         },
         {
           "name": "open",
@@ -5773,7 +5800,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 438
+          "line": 441
         },
         {
           "name": "close",
@@ -5793,7 +5820,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 448
+          "line": 451
         },
         {
           "name": "setValue",
@@ -5818,7 +5845,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 460
+          "line": 463
         },
         {
           "name": "nativeChanged",
@@ -5830,7 +5857,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 490
+          "line": 493
         }
       ],
       "constants": []
@@ -6664,12 +6691,12 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Builds the locale-driven segment row from formatToParts, marks the\nfield enhanced, retires the native input from the tab order (it stays\nthe form value and the constraint-validation carrier), and routes\nnative invalid to the first empty segment.",
+          "docstring": "Builds the locale-driven segment row from formatToParts, marks the\nfield enhanced, retires the native input from the tab order (it stays\nthe form value and the constraint-validation carrier), routes\nnative invalid to the first empty segment, and hands focus given to\nthe input on to the first segment.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_field_controller.js",
-          "line": 86
+          "line": 87
         },
         {
           "name": "disconnect",
@@ -6681,7 +6708,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_field_controller.js",
-          "line": 108
+          "line": 110
         },
         {
           "name": "focusGap",
@@ -6701,7 +6728,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_field_controller.js",
-          "line": 124
+          "line": 126
         },
         {
           "name": "settle",
@@ -6721,7 +6748,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_field_controller.js",
-          "line": 610
+          "line": 612
         }
       ],
       "constants": []
@@ -6860,7 +6887,7 @@
       "path": "poetry--core--dialog",
       "type": "controller",
       "superclass": null,
-      "docstring": "The native-dialog primitive: borrow the PLATFORM overlay -\nshowModal() gives the focus trap, Esc handling, top-layer stacking, and\nfocus return for free; this controller adds what the platform doesn't:\nthe data-open/data-closed pair for CSS variants, backdrop-click\ndismissal, a body scroll-lock, and the presence-hold close - exit flips\nthe pair to data-closed and HOLDS the dialog through its CSS exit\nanimation before the native close() (synchronous when no exit animation\napplies, so reduced-motion and unthemed hosts close instantly).\nConsumed by Dialog (and AlertDialog / CommandDialog / Sheet).\n\nThe serverOpen value is the server's word, and only the server writes\nit: a dialog rendered with it true opens when it arrives on the page,\nand a server render that changes it opens or closes the dialog. What a\nperson does is never written back, so a dialog they closed stays closed\nunder a render that still says open - nothing changed. It is not named\nopen because it is not the dialog's state: the other controllers keep a\nvalue of that name true to the screen, and this one would read false on\na dialog a click opened. The state is the open attribute and the\ndata-open/data-closed pair on the <dialog>.\n\n**Targets**: `dialog`\n\n**Values**:\n- `dismissible` (Boolean, default: true): Set false for AlertDialog-style confirmations: backdrop clicks stop dismissing.\n- `hotkey` (String, default: \"\"): OPT-IN global shortcut (\"meta+k\") toggling the dialog - the command-palette ⌘K affordance, shipped here because every consumer would otherwise write the same ten lines. \"meta\" matches metaKey OR ctrlKey (⌘K on mac, ^K elsewhere - the command-palette convention).\n- `serverOpen` (Boolean, default: false): Whether the server rendered the dialog open. Read when the dialog arrives and when a server render changes it; never written here, so it is not the dialog's state (that is the <dialog>'s open attribute).",
+      "docstring": "The native-dialog primitive: borrow the PLATFORM overlay -\nshowModal() gives the focus trap, Esc handling, top-layer stacking, and\nfocus return for free; this controller adds what the platform doesn't:\nthe data-open/data-closed pair for CSS variants, backdrop-click\ndismissal, a body scroll-lock, and the presence-hold close - exit flips\nthe pair to data-closed and HOLDS the dialog through its CSS exit\nanimation before the native close() (synchronous when no exit animation\napplies, so reduced-motion and unthemed hosts close instantly). Escape\ntakes that same way out on a page no one has touched yet, where the\nbrowser would close the dialog at once (#firstEscape).\nConsumed by Dialog (and AlertDialog / CommandDialog / Sheet).\n\nThe serverOpen value is the server's word, and only the server writes\nit: a dialog rendered with it true opens when it arrives on the page,\nand a server render that changes it opens or closes the dialog. What a\nperson does is never written back, so a dialog they closed stays closed\nunder a render that still says open - nothing changed. It is not named\nopen because it is not the dialog's state: the other controllers keep a\nvalue of that name true to the screen, and this one would read false on\na dialog a click opened. The state is the open attribute and the\ndata-open/data-closed pair on the <dialog>.\n\n**Targets**: `dialog`\n\n**Values**:\n- `dismissible` (Boolean, default: true): Set false for AlertDialog-style confirmations: backdrop clicks stop dismissing.\n- `hotkey` (String, default: \"\"): OPT-IN global shortcut (\"meta+k\") toggling the dialog - the command-palette ⌘K affordance, shipped here because every consumer would otherwise write the same ten lines. \"meta\" matches metaKey OR ctrlKey (⌘K on mac, ^K elsewhere - the command-palette convention).\n- `serverOpen` (Boolean, default: false): Whether the server rendered the dialog open. Read when the dialog arrives and when a server render changes it; never written here, so it is not the dialog's state (that is the <dialog>'s open attribute).",
       "examples": [],
       "file": "app/javascript/poetry/core/dialog_controller.js",
       "methods": [
@@ -6869,12 +6896,12 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Heals a restored zombie snapshot, subscribes the before-cache close\nand the close on the dialog's own successful form submission, arms\nthe opt-in global hotkey, and opens a dialog the server rendered\nopen.",
+          "docstring": "Heals a restored zombie snapshot, subscribes the before-cache close\nand the close on the dialog's own successful form submission, arms\nthe opt-in global hotkey, answers the Escape a browser would not\nleave to the dialog, and opens a dialog the server rendered open.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/dialog_controller.js",
-          "line": 69
+          "line": 72
         },
         {
           "name": "disconnect",
@@ -6886,7 +6913,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/dialog_controller.js",
-          "line": 113
+          "line": 118
         },
         {
           "name": "serverOpenValueChanged",
@@ -6906,7 +6933,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/dialog_controller.js",
-          "line": 126
+          "line": 131
         },
         {
           "name": "toggle",
@@ -6918,7 +6945,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/dialog_controller.js",
-          "line": 190
+          "line": 217
         },
         {
           "name": "open",
@@ -6935,7 +6962,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/dialog_controller.js",
-          "line": 202
+          "line": 229
         },
         {
           "name": "close",
@@ -6960,7 +6987,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/dialog_controller.js",
-          "line": 222
+          "line": 249
         },
         {
           "name": "backdropClose",
@@ -6980,7 +7007,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/dialog_controller.js",
-          "line": 248
+          "line": 275
         },
         {
           "name": "lockScroll",
@@ -6992,7 +7019,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/dialog_controller.js",
-          "line": 270
+          "line": 297
         },
         {
           "name": "unlockScroll",
@@ -7004,7 +7031,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/dialog_controller.js",
-          "line": 275
+          "line": 302
         }
       ],
       "constants": []
@@ -7887,7 +7914,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 115
+          "line": 121
         },
         {
           "name": "disconnect",
@@ -7899,7 +7926,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 158
+          "line": 164
         },
         {
           "name": "openValueChanged",
@@ -7919,7 +7946,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 181
+          "line": 187
         },
         {
           "name": "toggle",
@@ -7931,7 +7958,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 191
+          "line": 197
         },
         {
           "name": "triggerKeydown",
@@ -7951,7 +7978,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 204
+          "line": 210
         },
         {
           "name": "open",
@@ -7992,7 +8019,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 231
+          "line": 237
         },
         {
           "name": "close",
@@ -8026,7 +8053,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 245
+          "line": 251
         },
         {
           "name": "activate",
@@ -8046,7 +8073,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 259
+          "line": 265
         },
         {
           "name": "keydown",
@@ -8066,14 +8093,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 282
+          "line": 288
         },
         {
           "name": "subEnter",
           "scope": "instance",
           "group": null,
           "signature": "subEnter(event)",
-          "docstring": "Each sub-trigger's pointerenter action: hover intent toward opening\nits sub level.",
+          "docstring": "Each sub-trigger's pointerenter action: hover intent toward opening\nits sub level. A pointer at rest has no intent: its first movement\nopens the level (#onPointermove).",
           "params": [
             {
               "name": "event",
@@ -8086,7 +8113,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 335
+          "line": 346
         },
         {
           "name": "subLeave",
@@ -8106,7 +8133,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 349
+          "line": 361
         },
         {
           "name": "openSub",
@@ -8126,7 +8153,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 364
+          "line": 376
         },
         {
           "name": "closeSub",
@@ -8146,7 +8173,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 377
+          "line": 389
         }
       ],
       "constants": []
@@ -8536,7 +8563,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 59
+          "line": 61
         },
         {
           "name": "disconnect",
@@ -8548,14 +8575,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 89
+          "line": 91
         },
         {
           "name": "toggle",
           "scope": "instance",
           "group": null,
           "signature": "toggle(event)",
-          "docstring": "Each trigger's click action - immediate, cancels hover intent.",
+          "docstring": "Each trigger's click action - immediate, cancels hover intent. A\npointer that presses a trigger has arrived on it first, and its\narrival may have opened the panel already: that press agrees with it\nand leaves the panel open, and the next one closes it. A click with no\npointer behind it (a key, a script) says what it wants by itself.",
           "params": [
             {
               "name": "event",
@@ -8568,7 +8595,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 100
+          "line": 106
         },
         {
           "name": "scheduleOpen",
@@ -8588,7 +8615,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 117
+          "line": 128
         },
         {
           "name": "scheduleClose",
@@ -8608,7 +8635,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 137
+          "line": 151
         },
         {
           "name": "cancelClose",
@@ -8620,7 +8647,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 149
+          "line": 163
         },
         {
           "name": "keydown",
@@ -8640,7 +8667,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 160
+          "line": 174
         },
         {
           "name": "focusLeft",
@@ -8660,7 +8687,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 205
+          "line": 219
         }
       ],
       "constants": []
@@ -10734,7 +10761,7 @@
       "path": "poetry--core--table-resize",
       "type": "controller",
       "superclass": null,
-      "docstring": "Columns a person sizes, on the Table. A header cell holds a handle at\nits end edge: a focusable separator. Dragging it, or pressing the arrow\nkeys on it, widens or narrows its column, and the table grows or\nshrinks with it, scrolling sideways in its container once it is wider\nthan the container. The next column never gives up its width.\n\n- Until a handle is first used, the table is laid out as the server\n  rendered it. The first press or key reads every column's drawn width\n  and writes it down: each header cell but the last gets its width, the\n  table gets their sum, and the table's layout is fixed from then on.\n  The last column is whatever the table's width leaves it, so while the\n  table is narrower than its container (it keeps a minimum width of the\n  container's), the last column takes the slack and no gap opens.\n- Widths are written through the style object, never as a style\n  attribute's text, which a Content Security Policy refuses.\n- The arrow keys move the edge 10 pixels (Left and Right swap where\n  text runs right to left), Home and End go to the column's narrowest\n  and widest, and Enter or a double click puts back the width the\n  server's layout gives the column. A pointer that cannot drag has the\n  keys.\n- A handle names its bounds in data-min-size and data-max-size (48 and\n  800 pixels when it names none), and says its column's width in\n  aria-valuenow and, in words, in aria-valuetext. While it is held it\n  wears data-resizing. A column the page drew outside its bounds is\n  not pulled in until a person moves it: it can come in, never go\n  further out.\n- The width a handle says is the width its column is drawn at, used\n  or not. Each header cell that holds a handle is watched for its\n  size, so a window that narrows, a column beside it that a person\n  sizes, and the room the last column is left all reach the handle\n  in the frame that draws them. Nothing is measured between two such\n  frames, and a screen reader that reads a handle without giving it\n  focus hears the same width as one that does.\n- Each change sends poetry:table:resize from the header cell, with the\n  column's name (the handle's data-column), its width, and the widths\n  of every named column, for a host that keeps them.\n- A Turbo morph would take the widths away with the style attributes\n  the server never rendered. The keep action, wired on the root, has\n  the morph leave those attributes alone once the table is sized, and\n  the refresh action writes each handle's width again afterwards.\n\n**Values**:\n- `text` (String, default: \"%{width} pixels\"): What a handle says of its column's width, with %{width} replaced by the width in pixels.\n\n**Events**: `poetry:table:resize`",
+      "docstring": "Columns a person sizes, on the Table. A header cell holds a handle at\nits end edge: a focusable separator. Dragging it, or pressing the arrow\nkeys on it, widens or narrows its column, and the table grows or\nshrinks with it, scrolling sideways in its container once it is wider\nthan the container. The next column never gives up its width.\n\n- Until a handle is first used, the table is laid out as the server\n  rendered it. The first press or key reads every column's drawn width\n  and writes it down: each header cell but the last gets its width, the\n  table gets their sum, and the table's layout is fixed from then on.\n  The last column is whatever the table's width leaves it, so while the\n  table is narrower than its container (it keeps a minimum width of the\n  container's), the last column takes the slack and no gap opens. A\n  gesture on the last column starts from the width it is drawn at,\n  slack and all: wider, it takes the table past its container; narrower\n  than the container leaves it, it cannot be drawn, so nothing is\n  written and nothing is told.\n- Widths are written through the style object, never as a style\n  attribute's text, which a Content Security Policy refuses.\n- The arrow keys move the edge 10 pixels (Left and Right swap where\n  text runs right to left), Home and End go to the column's narrowest\n  and widest, and Enter or a double click puts back the width the\n  server's layout gives the column. A pointer that cannot drag has the\n  keys.\n- A handle names its bounds in data-min-size and data-max-size (48 and\n  800 pixels when it names none), and says its column's width in\n  aria-valuenow and, in words, in aria-valuetext. While it is held it\n  wears data-resizing. A column the page drew outside its bounds is\n  not pulled in until a person moves it: it can come in, never go\n  further out. Until it comes in, aria-valuemax (or aria-valuemin)\n  says the width it is drawn at, since a browser tells a screen reader\n  no number outside the two.\n- The width a handle says is the width its column is drawn at, used\n  or not. Each header cell that holds a handle is watched for its\n  size, so a window that narrows, a column beside it that a person\n  sizes, and the room the last column is left all reach the handle\n  in the frame that draws them. Nothing is measured between two such\n  frames, and a screen reader that reads a handle without giving it\n  focus hears the same width as one that does.\n- Each change sends poetry:table:resize from the header cell, with the\n  column's name (the handle's data-column), its width, and the widths\n  of every named column, for a host that keeps them.\n- A Turbo morph would take the widths away with the style attributes\n  the server never rendered. The keep action, wired on the root, has\n  the morph leave those attributes alone once the table is sized, and\n  the refresh action writes each handle's width again afterwards.\n\n**Values**:\n- `text` (String, default: \"%{width} pixels\"): What a handle says of its column's width, with %{width} replaced by the width in pixels.\n\n**Events**: `poetry:table:resize`",
       "examples": [],
       "file": "app/javascript/poetry/core/table_resize_controller.js",
       "methods": [
@@ -10748,7 +10775,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_resize_controller.js",
-          "line": 76
+          "line": 82
         },
         {
           "name": "disconnect",
@@ -10760,7 +10787,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_resize_controller.js",
-          "line": 81
+          "line": 87
         },
         {
           "name": "dragStart",
@@ -10780,7 +10807,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_resize_controller.js",
-          "line": 91
+          "line": 97
         },
         {
           "name": "dragMove",
@@ -10800,7 +10827,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_resize_controller.js",
-          "line": 113
+          "line": 119
         },
         {
           "name": "dragEnd",
@@ -10820,7 +10847,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_resize_controller.js",
-          "line": 127
+          "line": 133
         },
         {
           "name": "keydown",
@@ -10840,7 +10867,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_resize_controller.js",
-          "line": 145
+          "line": 151
         },
         {
           "name": "reset",
@@ -10860,7 +10887,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_resize_controller.js",
-          "line": 173
+          "line": 179
         },
         {
           "name": "keep",
@@ -10880,7 +10907,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_resize_controller.js",
-          "line": 189
+          "line": 195
         },
         {
           "name": "refresh",
@@ -10892,7 +10919,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_resize_controller.js",
-          "line": 205
+          "line": 211
         }
       ],
       "constants": []
@@ -11633,7 +11660,7 @@
       "path": "poetry--core--tree",
       "type": "controller",
       "superclass": null,
-      "docstring": "The Tree engine (the flat-treegrid contract): the\nserver renders a FLAT list of role=row siblings - hierarchy lives\nentirely in aria-level/posinset/setsize (static per render) - so this\ncontroller owns only what HTML cannot: roving focus over VISIBLE rows,\nthe four-branch ArrowLeft/Right expansion logic (including\nfocus-to-parent), Enter-toggles-expandable (the no-action default),\ntypeahead, and subtree show/hide that preserves nested collapsed state\n(a row is visible iff every ancestor is expanded).\n\nA disabled row is no stop: the arrow keys, Home, End and typing pass\nover it, the walk to a parent goes on to the nearest row above that is\nnot disabled, and the tab stop never rests on one while another row\ncan take it.\n\nA chord is not the bare key: with Alt, Ctrl or Meta held an arrow\nmoves no focus and opens or closes nothing, and is left to the\nbrowser, since the chord belongs to the platform and to assistive\ntechnology (Alt with ArrowLeft is a browser's Back). The four chords\nof a reorderable tree are the one exception.\n\nExpansion state IS the DOM (aria-expanded + hidden); the host persists\nit by listening for poetry:tree:toggle.\n\nA tree whose root says data-selection-mode (single or multiple) also\nselects. Each row then holds a Poetry Checkbox, a button[role=checkbox]\nrun by its own checked controller, whose native input is the form\nvalue and the store. This controller adds what a lone box cannot: a\npress on a row, Space, or Enter on a row that is no link, presses the\nrow's box; one row at a time in single mode; in multiple mode Shift\nwith a press or an arrow selects a run of showing rows from the\nanchor (the row last toggled), giving up the run the last Shift\ngesture reached from it, and Ctrl or Cmd with A selects every row\nthat is not disabled. Each box is mirrored onto its row\n(aria-selected, data-selected), a selected row that shows directly\nabove or below another is marked (data-selected-below,\ndata-selected-above), the count is announced in multiple mode and\npoetry:tree:selection-change carries the selected values. In a\nselecting tree a press on a row no longer opens or closes it: the\nchevron and the arrow keys do. Every state it writes goes through the\nbox's checked controller, so the form hears a native change, and the\nechoes of its own writes are muted while it applies them.\n\nA tree whose root says data-reorderable lets a person move a row,\nthe rows under it going with it: among its siblings, and to another\nparent. Each row holds forms whose buttons each send one move and\nwork with no JavaScript: Up and Down for its place among its\nsiblings, Outdent and Indent for its level. Alt with Up or Down, and\nAlt and Shift with the arrow that points out of or into the tree's\nindent, press the focused row's buttons. A grip drags the row to a\nline between two rows, at the level the pointer's sideways travel\nchooses where the line could stand at several, or onto a row, to go\nunder it. A move names records, never an index: the position is\n\"first\", \"last\", or JSON {\"before\": value} / {\"after\": value}, always\na sibling under the new parent, and a second field names that parent\n(empty at the top level). No row moves on the page until the server\nanswers: while a row is held it is only marked (data-dragging on it\nand on the root), and the row the drop is drawn at says\ndata-drop-position (before or after for the line, with its depth in\n--poetry-tree-drop-level on the root; on for the row it would go\nunder). A row cannot land under itself, and stays in its group. The\nsaving half is the moves behavior: one move at a time (aria-busy and\ndata-busy on the root), the server's answer decides what the page\nshows, a refused move says so on the status row, and the move is\nannounced from the rows the server rendered. A row keeps focus\nthrough its own move, and a closed row it went under by a button or\na key is opened so the row still shows.\n\n**Targets**: `status`\n\n**Values**:\n- `selectedLabel` (String, default: \"%{count} selected\"): The selection announcement of a tree that takes several rows, with %{count} replaced by the number of selected rows.\n- `messages` (Object, default: {}): The announcements of a reorderable tree, with {label}, {other} and {parent} filled in: before, after, first, last, into, unmoved and failed.\n\n**Events**: `poetry:tree:selection-change`, `poetry:tree:toggle`",
+      "docstring": "The Tree engine (the flat-treegrid contract): the\nserver renders a FLAT list of role=row siblings - hierarchy lives\nentirely in aria-level/posinset/setsize (static per render) - so this\ncontroller owns only what HTML cannot: roving focus over VISIBLE rows,\nthe ArrowLeft/Right expansion logic (open, then on to the first row\ninside; close, then out to the parent), Enter-toggles-expandable (the no-action default),\ntypeahead, and subtree show/hide that preserves nested collapsed state\n(a row is visible iff every ancestor is expanded).\n\nA disabled row is no stop: the arrow keys, Home, End and typing pass\nover it, the walk to a parent goes on to the nearest row above that is\nnot disabled, and the tab stop never rests on one while another row\ncan take it.\n\nA chord is not the bare key: with Alt, Ctrl or Meta held an arrow\nmoves no focus and opens or closes nothing, and is left to the\nbrowser, since the chord belongs to the platform and to assistive\ntechnology (Alt with ArrowLeft is a browser's Back). The four chords\nof a reorderable tree are the one exception.\n\nExpansion state IS the DOM (aria-expanded + hidden); the host persists\nit by listening for poetry:tree:toggle.\n\nA tree whose root says data-selection-mode (single or multiple) also\nselects. Each row then holds a Poetry Checkbox, a button[role=checkbox]\nrun by its own checked controller, whose native input is the form\nvalue and the store. This controller adds what a lone box cannot: a\npress on a row, Space, or Enter on a row that is no link, presses the\nrow's box; one row at a time in single mode; in multiple mode Shift\nwith a press or an arrow selects a run of showing rows from the\nanchor (the row last toggled), giving up the run the last Shift\ngesture reached from it, and Ctrl or Cmd with A selects every row\nthat is not disabled. Each box is mirrored onto its row\n(aria-selected, data-selected), a selected row that shows directly\nabove or below another is marked (data-selected-below,\ndata-selected-above), the count is announced in multiple mode and\npoetry:tree:selection-change carries the selected values. In a\nselecting tree a press on a row no longer opens or closes it: the\nchevron and the arrow keys do. Every state it writes goes through the\nbox's checked controller, so the form hears a native change, and the\nechoes of its own writes are muted while it applies them.\n\nA tree whose root says data-reorderable lets a person move a row,\nthe rows under it going with it: among its siblings, and to another\nparent. Each row holds forms whose buttons each send one move and\nwork with no JavaScript: Up and Down for its place among its\nsiblings, Outdent and Indent for its level. Alt with Up or Down, and\nAlt and Shift with the arrow that points out of or into the tree's\nindent, press the focused row's buttons. A grip drags the row to a\nline between two rows, at the level the pointer's sideways travel\nchooses where the line could stand at several, or onto a row, to go\nunder it. A move names records, never an index: the position is\n\"first\", \"last\", or JSON {\"before\": value} / {\"after\": value}, always\na sibling under the new parent, and a second field names that parent\n(empty at the top level). No row moves on the page until the server\nanswers: while a row is held it is only marked (data-dragging on it\nand on the root), and the row the drop is drawn at says\ndata-drop-position (before or after for the line, with its depth in\n--poetry-tree-drop-level on the root; on for the row it would go\nunder). A row cannot land under itself, and stays in its group. The\nsaving half is the moves behavior: one move at a time (aria-busy and\ndata-busy on the root), the server's answer decides what the page\nshows, a refused move says so on the status row, and the move is\nannounced from the rows the server rendered. A row keeps focus\nthrough its own move, and a closed row it went under by a button or\na key is opened so the row still shows.\n\n**Targets**: `status`\n\n**Values**:\n- `selectedLabel` (String, default: \"%{count} selected\"): The selection announcement of a tree that takes several rows, with %{count} replaced by the number of selected rows.\n- `messages` (Object, default: {}): The announcements of a reorderable tree, with {label}, {other} and {parent} filled in: before, after, first, last, into, unmoved and failed.\n\n**Events**: `poetry:tree:selection-change`, `poetry:tree:toggle`",
       "examples": [],
       "file": "app/javascript/poetry/core/tree_controller.js",
       "methods": [
@@ -11642,12 +11669,12 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Applies ancestor-expansion visibility and settles the single tab\nstop. A reorderable tree also takes up the saving half of its moves\nand the scrolling at an edge.",
+          "docstring": "Applies ancestor-expansion visibility, settles the single tab stop\nand listens for the rows a morph makes leaves. A reorderable tree also takes up the saving half of its moves\nand the scrolling at an edge.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 136
+          "line": 137
         },
         {
           "name": "disconnect",
@@ -11659,14 +11686,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 148
+          "line": 150
         },
         {
           "name": "keydown",
           "scope": "instance",
           "group": null,
           "signature": "keydown(event)",
-          "docstring": "The treegrid container's keydown action (row-origin keys only):\narrows rove the visible rows that are not disabled, the\ndirection-aware expand/collapse pair runs the four-branch logic\n(collapse on a leaf focuses the parent), Home/End jump to the first\nand last of those rows, Enter follows a link row's link\nand toggles any other expandable, and printable keys run typeahead.\nIn a selecting tree Space and Enter (on a row that is no link) press\nthe row's box, and in multiple mode Shift with Up or Down extends\nthe selection to the row moved onto and Ctrl or Cmd with A selects\nevery row that is not disabled. In a reorderable tree Alt with Up or\nDown presses the row's own Up or Down button, Alt and Shift with the\nexpand or the collapse arrow its Indent or its Outdent, and none of\nthe four moves focus. Any other arrow with Alt, Ctrl or Meta held is\nleft alone, in every tree.",
+          "docstring": "The treegrid container's keydown action (row-origin keys only):\narrows rove the visible rows that are not disabled, the\ndirection-aware expand/collapse pair opens a closed parent and moves\nto the first row inside an open one, and closes an open parent and\nmoves from any other row to its parent, Home/End jump to the first\nand last of those rows, Enter follows a link row's link\nand toggles any other expandable, and printable keys run typeahead.\nIn a selecting tree Space and Enter (on a row that is no link) press\nthe row's box, and in multiple mode Shift with Up or Down extends\nthe selection to the row moved onto and Ctrl or Cmd with A selects\nevery row that is not disabled. In a reorderable tree Alt with Up or\nDown presses the row's own Up or Down button, Alt and Shift with the\nexpand or the collapse arrow its Indent or its Outdent, and none of\nthe four moves focus. Any other arrow with Alt, Ctrl or Meta held is\nleft alone, in every tree.",
           "params": [
             {
               "name": "event",
@@ -11679,7 +11706,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 171
+          "line": 174
         },
         {
           "name": "press",
@@ -11699,7 +11726,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 207
+          "line": 210
         },
         {
           "name": "toggle",
@@ -11719,7 +11746,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 229
+          "line": 232
         },
         {
           "name": "pressStart",
@@ -11739,7 +11766,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 245
+          "line": 248
         },
         {
           "name": "selectStart",
@@ -11759,7 +11786,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 257
+          "line": 260
         },
         {
           "name": "selected",
@@ -11779,7 +11806,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 272
+          "line": 275
         },
         {
           "name": "refresh",
@@ -11791,7 +11818,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 303
+          "line": 306
         },
         {
           "name": "grab",
@@ -11811,7 +11838,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 322
+          "line": 325
         },
         {
           "name": "drag",
@@ -11831,7 +11858,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 349
+          "line": 352
         },
         {
           "name": "drop",
@@ -11851,7 +11878,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 366
+          "line": 369
         },
         {
           "name": "cancel",
@@ -11871,7 +11898,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 388
+          "line": 391
         },
         {
           "name": "submit",
@@ -11891,7 +11918,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 402
+          "line": 405
         },
         {
           "name": "submitEnd",
@@ -11911,7 +11938,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 416
+          "line": 419
         }
       ],
       "constants": []

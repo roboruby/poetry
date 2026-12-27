@@ -25,7 +25,7 @@ In blocks: `chat` - for a screen, start from the block (MCP compose/describe_blo
 - WIRING viewport: `poetry--core--message-scroller` targets viewport
 - WIRING content: `poetry--core--message-scroller` targets content | `poetry--core--reply-announcer` registers; values replying
 - WIRING spacer: `poetry--core--message-scroller` targets spacer
-- WIRING jump_button: `poetry--core--message-scroller` actions scrollToEnd; targets button
+- WIRING jump_button: `poetry--core--message-scroller` actions jump; targets button
 - RULE: Stream by drawing the reply's ROW again with more of its text (a replace or a morph of the row), never by appending a node per token.
 - RULE: While a reply is being written, render its row with streaming: true (poetry_message_scroller_item(id:, streaming: true)), and render it once more without it when the reply ends or is stopped. A row drawn many times without it is read to a screen reader on every drawing; with it the transcript says once that a reply is being written and says the reply once, whole, when it is finished.
 - RULE: Rows are poetry_message_scroller_item(id: message.id) - the id is how anchoring and Streams find them; dom_id: gives the row a DOM id (dom_id(message)) for replace/morph streams.

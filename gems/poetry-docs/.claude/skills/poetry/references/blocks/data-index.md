@@ -28,7 +28,7 @@ Source (adapt freely - the sample content is meant to be replaced):
     <%= poetry_native_select(name: "status", id: "orders-status",
                              options: [["All statuses", "all"], ["Fulfilled", "fulfilled"],
                                        ["Processing", "processing"], ["Refunded", "refunded"]]) %>
-    <%= poetry_button_group("aria-label": "Layout", class: "ml-auto") do %>
+    <%= poetry_button_group("aria-label": "Layout", class: "ms-auto") do %>
       <%= poetry_button(variant: :outline, size: :sm, "aria-pressed": "true") { "List" } %>
       <%= poetry_button(variant: :outline, size: :sm, "aria-pressed": "false") { "Board" } %>
     <% end %>
@@ -41,7 +41,7 @@ Source (adapt freely - the sample content is meant to be replaced):
           <%= poetry_table_head { "Order" } %>
           <%= poetry_table_head { "Customer" } %>
           <%= poetry_table_head { "Status" } %>
-          <%= poetry_table_head(class: "text-right") { "Total" } %>
+          <%= poetry_table_head(class: "text-end") { "Total" } %>
         <% end %>
       <% end %>
       <%= poetry_table_body do %>
@@ -49,37 +49,37 @@ Source (adapt freely - the sample content is meant to be replaced):
           <%= poetry_table_cell(class: "font-medium") { "ORD-1042" } %>
           <%= poetry_table_cell { "Northwind Traders" } %>
           <%= poetry_table_cell { poetry_badge(variant: :success) { "Fulfilled" } } %>
-          <%= poetry_table_cell(class: "text-right tabular-nums") { "$1,250.00" } %>
+          <%= poetry_table_cell(class: "text-end tabular-nums") { "$1,250.00" } %>
         <% end %>
         <%= poetry_table_row do %>
           <%= poetry_table_cell(class: "font-medium") { "ORD-1041" } %>
           <%= poetry_table_cell { "Lumen Labs" } %>
           <%= poetry_table_cell { poetry_badge(variant: :warning) { "Processing" } } %>
-          <%= poetry_table_cell(class: "text-right tabular-nums") { "$482.50" } %>
+          <%= poetry_table_cell(class: "text-end tabular-nums") { "$482.50" } %>
         <% end %>
         <%= poetry_table_row do %>
           <%= poetry_table_cell(class: "font-medium") { "ORD-1040" } %>
           <%= poetry_table_cell { "Aperture Optics" } %>
           <%= poetry_table_cell { poetry_badge(variant: :outline) { "Refunded" } } %>
-          <%= poetry_table_cell(class: "text-right tabular-nums") { "$96.00" } %>
+          <%= poetry_table_cell(class: "text-end tabular-nums") { "$96.00" } %>
         <% end %>
         <%= poetry_table_row do %>
           <%= poetry_table_cell(class: "font-medium") { "ORD-1039" } %>
           <%= poetry_table_cell { "Gable & Sons" } %>
           <%= poetry_table_cell { poetry_badge(variant: :warning) { "Processing" } } %>
-          <%= poetry_table_cell(class: "text-right tabular-nums") { "$2,040.00" } %>
+          <%= poetry_table_cell(class: "text-end tabular-nums") { "$2,040.00" } %>
         <% end %>
         <%= poetry_table_row do %>
           <%= poetry_table_cell(class: "font-medium") { "ORD-1038" } %>
           <%= poetry_table_cell { "Fern & Field" } %>
           <%= poetry_table_cell { poetry_badge(variant: :success) { "Fulfilled" } } %>
-          <%= poetry_table_cell(class: "text-right tabular-nums") { "$318.75" } %>
+          <%= poetry_table_cell(class: "text-end tabular-nums") { "$318.75" } %>
         <% end %>
       <% end %>
       <%= poetry_table_footer do %>
         <%= poetry_table_row do %>
           <%= poetry_table_cell(colspan: 3) { "Total" } %>
-          <%= poetry_table_cell(class: "text-right tabular-nums") { "$4,187.25" } %>
+          <%= poetry_table_cell(class: "text-end tabular-nums") { "$4,187.25" } %>
         <% end %>
       <% end %>
     <% end %>

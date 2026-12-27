@@ -28,7 +28,7 @@ Source (adapt freely - the sample content is meant to be replaced):
                         selectable: ->(row) { row.id }) do |table| %>
     <% table.with_column("Invoice", key: :number, sortable: true) { |row| row.number } %>
     <% table.with_column("Customer", key: :customer, sortable: true) { |row| row.customer } %>
-    <% table.with_column("Amount", classes: "text-right") { |row| row.amount } %>
+    <% table.with_column("Amount", classes: "text-end") { |row| row.amount } %>
   <% end %>
   <div hidden
        data-controller="poetry--core--action-bar"
