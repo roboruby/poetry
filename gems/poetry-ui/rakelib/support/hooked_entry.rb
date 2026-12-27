@@ -61,9 +61,10 @@ class PoetryHookedEntry
 
   # Visits the page with motion on and the gate's watch in place, runs the
   # block (the dressing and the press), waits for the dialog to be open
-  # and at rest, and returns what the page kept. The rig is put back as it
-  # was: reduced motion, and its own window.
-  def watched(url, part, window)
+  # and at rest, and returns what the page kept. ended: what the page
+  # says once the visit has got where it goes, where that is not open. The
+  # rig is put back as it was: reduced motion, and its own window.
+  def watched(url, part, window, ended: PoetryMotionGate::OPEN_JS)
     page = @session.driver.browser.page
     @session.current_window.resize_to(*window) if window
     prefer("no-preference")
@@ -73,8 +74,8 @@ class PoetryHookedEntry
     network = @session.driver.browser.network
     network.respond_to?(:wait_idle) ? network.wait_idle : network.wait_for_idle
     yield
-    wait("#{part} never came to rest open") do
-      @session.evaluate_script(PoetryMotionGate::OPEN_JS) && @session.evaluate_script(PoetryMotionGate::SETTLED_JS)
+    wait("#{part} never came to rest") do
+      @session.evaluate_script(ended) && @session.evaluate_script(PoetryMotionGate::SETTLED_JS)
     end
     2.times { @session.evaluate_async_script("requestAnimationFrame(() => arguments[0](true))") }
     @session.evaluate_script("window.__motionWatch").tap { |watch| free!(watch, url) }

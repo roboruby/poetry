@@ -3,34 +3,37 @@
 require_relative "hooked_entry"
 
 # The popup of a Navigation Menu's viewport, seen in a real browser with
-# motion on: how it comes in on a cold open, and what size it is drawn at
-# while one panel takes another's place. Both are visited and watched as a
+# motion on: how it comes in on a cold open, what size it is drawn at
+# while one panel takes another's place, and how it leaves when the menu
+# closes. Each is visited and watched as a
 # hooked entry is (motion on, the motion gate's own watch from before the
 # page's first script, on a page free to move) and judged from the
 # page's frames and transition events, never from a clock.
 #
-# The entry is the theme's to give. The eight ported themes start the
-# popup at nine tenths of its size and transparent; the default theme
-# gives it no starting style, and there nothing moves. The dictionary says
+# The entry and the exit are the theme's to give. The eight ported themes
+# start the popup at nine tenths of its size and transparent, and end it
+# there; the default theme gives it neither style, and there nothing moves. The dictionary says
 # which properties ease, so one stylesheet can show both: in a theme that
 # gives the popup no starting style the proof first holds that it is at
 # rest from its first frame, then dresses the page with the ported themes'
-# starting style, in the layer a theme is in, and holds the entry. In a
+# starting style, in the layer a theme is in, and holds the entry. The
+# exit is held the same way: gone at once first, then dressed. In a
 # ported theme (POETRY_THEME=luma, with the assets built for it) nothing
-# is dressed and the entry held is the theme's own.
+# is dressed and what is held is the theme's own.
 class PoetryViewportPopup < PoetryHookedEntry
   PAGE = "/previews/poetry/ui/navigation_menu/viewport"
   POPUP = '[data-slot="navigation-menu-popup"]'
   FIRST = '[aria-controls$="panel-products"]'
   SECOND = '[aria-controls$="panel-company"]'
-  # What the popup's starting style changes, which its transition has to name.
+  # What the popup's starting and ending styles change, which its transition has to name.
   EASED = %w[opacity scale].freeze
   # The two sides of a size.
   SIDES = %w[width height].freeze
 
-  # The starting style the eight ported themes give the popup.
+  # The starting and the ending style the eight ported themes give the popup.
   THEMED_CSS = <<~CSS
     @layer base {
+      [data-slot="navigation-menu-popup"][data-ending-style] { scale: 0.9; opacity: 0; }
       [data-slot="navigation-menu-popup"][data-starting-style] { scale: 0.9; opacity: 0; }
     }
   CSS
@@ -50,6 +53,9 @@ class PoetryViewportPopup < PoetryHookedEntry
   # Whether the second panel has been told to open.
   SECOND_OPEN_JS = %(document.querySelector('[id$="panel-company"]').hasAttribute("data-open"))
 
+  # Whether the menu has closed and its popup with it.
+  SHUT_JS = %(document.querySelector('[data-slot="navigation-menu-positioner"]').hidden)
+
   # Opens the menu cold and raises with everything that was wrong with the
   # popup's way in.
   def enters
@@ -61,6 +67,25 @@ class PoetryViewportPopup < PoetryHookedEntry
       watch = cold_open { @session.execute_script(DRESS_JS, THEMED_CSS) }
     end
     complaints.concat(eased(watch))
+    return if complaints.empty?
+
+    how = themed ? "in the theme's own style" : "dressed as a ported theme dresses it"
+    raise "#{complaints.join(", and ")} (#{how})"
+  end
+
+  # Opens the menu, closes it with Escape and raises with everything that
+  # was wrong with the popup's way out.
+  def leaves
+    themed = nil
+    watch = shut { themed = @session.evaluate_script(THEMED_JS, POPUP) }
+    complaints = []
+    unless themed
+      held = watch.fetch("frames").count { |frame| frame["closed"] }
+      complaints << "#{held} frames drew it after it was told to close, in a theme that ends it nowhere" if
+        held.positive?
+      watch = shut { @session.execute_script(DRESS_JS, THEMED_CSS) }
+    end
+    complaints.concat(faded(watch))
     return if complaints.empty?
 
     how = themed ? "in the theme's own style" : "dressed as a ported theme dresses it"
@@ -90,6 +115,18 @@ class PoetryViewportPopup < PoetryHookedEntry
     watched(PAGE, POPUP, nil) do
       yield if block_given?
       @session.find(FIRST, match: :first).click
+    end
+  end
+
+  # A visit that opens the first panel, lets it rest and closes the menu;
+  # the block runs on the page before the press. Returns what the page kept.
+  def shut
+    watched(PAGE, POPUP, nil, ended: SHUT_JS) do
+      yield
+      @session.find(FIRST, match: :first).click
+      rest
+      @session.execute_script("window.__motionWatch.phase = 'close'")
+      @session.send_keys(:escape)
     end
   end
 
@@ -133,6 +170,27 @@ class PoetryViewportPopup < PoetryHookedEntry
     end
     complaints << "#{back} of its frames drew it fainter or smaller than the frame before" if back.positive?
     complaints + EASED.flat_map { |property| PoetryMotion::Verdict.moved(watch, entry: { transition: property }, exit: nil) }
+  end
+
+  # A popup that has an ending style: it is drawn after it was told to
+  # close, no frame draws it stronger or larger than the one before, none
+  # smaller than the ending style's nine tenths, the last hardly shows it,
+  # and each property the ending style changes runs one transition, whole.
+  def faded(watch)
+    at_rest = watch.fetch("frames").reverse.find { |frame| frame["open"] }
+    leaving = watch.fetch("frames").select { |frame| frame["closed"] && frame["phase"] == "close" }
+    return ["no frame drew it after it was told to close"] if leaving.empty?
+
+    complaints = []
+    back = [at_rest, *leaving].each_cons(2).count do |before, after|
+      after["opacity"] > before["opacity"] + 0.01 || after["width"] > before["width"] + 0.5
+    end
+    complaints << "#{back} of its frames drew it stronger or larger than the frame before" if back.positive?
+    least = SIDES.find { |side| leaving.any? { |frame| frame[side] < (at_rest[side] * 0.9) - 1 } }
+    complaints << "a frame drew it under nine tenths of its #{least}" if least
+    complaints << "it was gone at #{leaving.last["opacity"].round(2)} of its opacity" if leaving.last["opacity"] > 0.05
+    own = watch.fetch("events").select { |event| event["own"] && event["pseudo"].empty? && event["phase"] == "close" }
+    complaints + EASED.flat_map { |property| PoetryMotion::Verdict.ran(own, { transition: property }, "exit") }
   end
 
   # The frames of a change of panel against the two sizes it goes between:

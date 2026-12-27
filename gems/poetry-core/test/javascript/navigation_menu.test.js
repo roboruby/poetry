@@ -492,6 +492,136 @@ describe("poetry--core--navigation-menu viewport mode", () => {
     })
   })
 
+  // The exit. The popup leaves in the ending style its theme gives it, so
+  // it is held in the page until that has run, at the size it was drawn
+  // at: the panel in it is lifted out of flow as its own exit begins.
+  // jsdom runs no transition, so what the presence helper and the
+  // controller ask of the page is given; the exit itself is held in a
+  // browser, with motion on, by poetry-ui's rake test:testers.
+  describe("exit", () => {
+    const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()))
+    const escape = () => el("root").dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })
+    )
+    const ends = (element) => element.dispatchEvent(new Event("transitionend"))
+    const popupWidth = () => el("popup").style.getPropertyValue("--popup-width")
+    let lasting
+
+    // A menu open at its first panel, in a page where every exit lasts.
+    // running: the properties the popup says it is easing, undefined for a
+    // browser that cannot say.
+    const opened = async (running) => {
+      application = await mountViewport()
+      Object.defineProperty(el("popup"), "offsetWidth", { configurable: true, get: () => 274 })
+      Object.defineProperty(el("popup"), "offsetHeight", { configurable: true, get: () => 132 })
+      el("trigger-products").click()
+      await frame()
+      await frame()
+      if (running) {
+        el("popup").getAnimations = () => running.map((transitionProperty) => (
+          { transitionProperty, finished: new Promise(() => {}) }
+        ))
+      }
+      lasting = vi.spyOn(window, "getComputedStyle").mockReturnValue({
+        animationName: "none", animationDuration: "0s", animationDelay: "0s",
+        transitionDuration: "0.35s", transitionDelay: "0s"
+      })
+    }
+
+    beforeEach(() => () => lasting?.mockRestore())
+
+    it.each([
+      ["says it is easing", ["opacity", "scale"]],
+      ["cannot say, and declares a transition", undefined]
+    ])("a popup that %s is held in its ending style, at its size, until that has run", async (_name, running) => {
+      await opened(running)
+      const popup = el("popup")
+
+      escape()
+
+      expect(el("trigger-products").getAttribute("aria-expanded"), "the menu is closed at once").toBe("false")
+      expect(el("positioner").hidden, "the popup is still drawn").toBe(false)
+      expect(popup.hasAttribute("data-ending-style")).toBe(true)
+      expect(popup.hasAttribute("data-closed")).toBe(true)
+      expect(popupWidth(), "at the size it had with its panel in flow").toBe("274px")
+      expect(popup.style.getPropertyValue("--popup-height")).toBe("132px")
+      expect(el("positioner").style.getPropertyValue("--positioner-width")).toBe("274px")
+
+      ends(popup)
+
+      expect(el("positioner").hidden).toBe(true)
+      expect(popup.hasAttribute("data-ending-style")).toBe(false)
+      expect(popupWidth(), "sized by its panel again").toBe("auto")
+    })
+
+    it.each([
+      ["nothing: its theme gives it no ending style", []],
+      ["a change of size alone, left by a change of panel", ["width", "height"]]
+    ])("a popup that eases %s is gone at once", async (_name, running) => {
+      await opened(running)
+
+      escape()
+
+      expect(el("positioner").hidden).toBe(true)
+      expect(el("popup").hasAttribute("data-ending-style")).toBe(false)
+      expect(el("popup").hasAttribute("data-closed")).toBe(true)
+      expect(popupWidth()).toBe("auto")
+    })
+
+    it.each([["the same panel", "products"], ["another", "solutions"]])(
+      "a menu opened again at %s while its popup leaves comes back from where it is", async (_name, value) => {
+        await opened(["opacity"])
+        const popup = el("popup")
+        escape()
+
+        el(`trigger-${value}`).click()
+
+        expect(popup.hasAttribute("data-open")).toBe(true)
+        expect(popup.hasAttribute("data-ending-style")).toBe(false)
+        expect(popup.hasAttribute("data-starting-style"), "it is drawn already: no step back to the start").toBe(false)
+        expect(popup.hasAttribute("data-instant"), "and what it eases is not cut").toBe(false)
+        expect(popupWidth(), "from the size it is drawn at").toBe("274px")
+
+        ends(popup)
+
+        expect(el("positioner").hidden, "the exit it left behind hides nothing").toBe(false)
+        expect(el(`panel-${value}`).hidden).toBe(false)
+      }
+    )
+
+    it("a close in the first frames of a change of panel keeps the popup's size", async () => {
+      await opened(["opacity"])
+      el("trigger-solutions").click()
+
+      escape()
+      await frame()
+      await frame()
+      await frame()
+
+      expect(popupWidth(), "neither the size of the panel that came nor auto").toBe("274px")
+    })
+
+    it("a panel that closes with its popup slides nowhere of its own", async () => {
+      await opened(["opacity"])
+      el("trigger-solutions").click()
+      expect(el("panel-solutions").getAttribute("data-activation-direction")).toBe("right")
+
+      escape()
+
+      expect(el("panel-solutions").hasAttribute("data-activation-direction")).toBe(false)
+      expect(el("panel-solutions").hasAttribute("data-ending-style")).toBe(true)
+    })
+
+    it("a popup whose panel left the page with its trigger is gone at once", async () => {
+      await opened(["opacity"])
+
+      el("item-products").remove()
+      await nextFrame() // MutationObserver delivery
+
+      expect(el("positioner").hidden).toBe(true)
+    })
+  })
+
   // The size the popup changes from. The popup is as large as the panel in
   // it, and the panel that is leaving is lifted out of flow as its exit
   // begins: a popup sized by its panel then measures nothing. Its size is

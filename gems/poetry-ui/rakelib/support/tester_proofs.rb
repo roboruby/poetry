@@ -212,6 +212,9 @@ class PoetryTesterProofs
                                                               "had to the size of the panel that takes the " \
                                                               "first one's place, and is never drawn smaller " \
                                                               "than both",
+    navigation_menus_ease_their_popup_out: "navigation menu's popup leaves in the ending style a theme gives it, " \
+                                           "at the size it had, by one whole transition of its opacity and one " \
+                                           "of its scale, and is gone at once where a theme gives it none",
     registration_guard_passes: "registration guard finds every poetry controller registered",
     registration_guard_names_the_stray: "registration guard names an unregistered poetry controller"
   }.freeze
@@ -622,6 +625,20 @@ class PoetryTesterProofs
   # the two sizes or shorter than the shorter.
   def navigation_menus_keep_their_popup_drawn_through_a_change
     PoetryViewportPopup.new(@session).keeps_its_size_through_a_change
+  end
+
+  # The popup of a navigation menu's viewport as the menu closes. The
+  # eight ported themes end it at nine tenths of its size and transparent,
+  # and its positioner was hidden in the same breath as it was told to
+  # close, so no frame ever drew that. The proof holds, with motion on,
+  # that the popup is drawn on its way out, fainter and smaller with every
+  # frame and never fallen in on itself as the panel in it is lifted out
+  # of flow, and that its opacity and its scale each run one transition,
+  # whole. In a theme that gives the popup no ending style it holds first
+  # that the popup is gone at once, and then the exit on a page dressed as
+  # a ported theme dresses it (rakelib/support/viewport_popup.rb).
+  def navigation_menus_ease_their_popup_out
+    PoetryViewportPopup.new(@session).leaves
   end
 
   # Where focus is once a press outside has closed a popover. A popover is

@@ -7,9 +7,12 @@
 # starting style has to be on it before it is unhidden and measured, or it
 # is drawn at rest, dips toward that style and is back, its transition cut
 # short. A panel in the viewport fades out when another takes its place.
-# Escape closes the viewport at once, with its panel in it, so the row
-# closed by Escape is held under the preference alone (motion: false) and
-# the rows with motion close a panel by opening the other.
+# Escape closes the viewport with its panel in it: at once in the default
+# theme, and in the ending style of a theme that gives the popup one. So
+# the row closed by Escape is held under the preference alone (motion:
+# false), the rows with motion close a panel by opening the other, and the
+# popup's own way in and out is a proof in rake test:testers
+# (support/viewport_popup.rb).
 #
 # A second panel is opened as a pointer opens it, by arriving. A press on
 # its trigger arrives too, and then closes what its own arrival opened.

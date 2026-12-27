@@ -49,6 +49,7 @@ export default class NavigationMenuController extends Controller {
   #openValue = null
   #timer = null
   #cancelExit = new Map() // value -> abandon-this-panel's-exit (per panel, not global)
+  #cancelPopupExit = null // abandon the shared popup's exit, while one runs
   #unlistenOutsidePress = null
   #sizeGeneration = 0
 
@@ -216,8 +217,10 @@ export default class NavigationMenuController extends Controller {
 
     const previous = this.#openValue
     let from = null
-    if (this.#viewport() && previous !== null) {
-      this.#stampDirection(previous, value)
+    // A popup still on its way out is drawn already: it changes its panel as
+    // an open one does, and comes back from where it is.
+    if (this.#viewport() && (previous !== null || this.#cancelPopupExit)) {
+      if (previous !== null) this.#stampDirection(previous, value)
       // The popup is as large as the panel in it, and a panel is lifted out
       // of flow as its exit begins: the size the popup changes from is read
       // while the panel that is leaving still gives it one. Read after, an
@@ -275,10 +278,12 @@ export default class NavigationMenuController extends Controller {
   #close() {
     if (this.#openValue === null) return
 
+    const panel = this.#panelFor(this.#openValue)
+    if (panel && this.#viewport()) this.#holdPopup(panel)
     this.#hidePanel(this.#openValue)
     this.#openValue = null
     this.#unbindOutsidePress()
-    this.#closeViewport()
+    this.#closeViewport(panel)
   }
 
   // -- the morphing viewport -----------------------------------------------
@@ -287,13 +292,15 @@ export default class NavigationMenuController extends Controller {
     return this.element.querySelector(VIEWPORT_SELECTOR)
   }
 
-  // from: the popup's size with the panel that is leaving, null on a cold
-  // open.
+  // from: the size the popup is drawn at, with the panel that is leaving
+  // or on its own way out; null on a cold open.
   #showInViewport(panel, trigger, from) {
     const viewport = this.#viewport()
     const positioner = this.element.querySelector(POSITIONER_SELECTOR)
     const popup = this.element.querySelector(POPUP_SELECTOR)
     const cold = from === null
+    this.#cancelPopupExit?.()
+    this.#cancelPopupExit = null
 
     // Lazy adoption: the server-rendered panel moves from its item into
     // the shared viewport on FIRST activation (the portal's Rails
@@ -328,10 +335,16 @@ export default class NavigationMenuController extends Controller {
       // samples getAnimations before the transition exists, resets to auto
       // synchronously, and the late new-size pin sticks forever (the D3
       // Chrome-proof catch: the morph never ran).
+      // A close, or a newer change, in those two frames has the last word.
+      const generation = ++this.#sizeGeneration
       this.#pinSize(positioner, popup, from.width, from.height)
       this.#nextFrame(() => {
+        if (generation !== this.#sizeGeneration) return
+
         this.#pinSize(positioner, popup, nextWidth, nextHeight)
-        this.#nextFrame(() => this.#scheduleSizeReset(positioner, popup))
+        this.#nextFrame(() => {
+          if (generation === this.#sizeGeneration) this.#scheduleSizeReset(positioner, popup)
+        })
       })
     }
 
@@ -353,13 +366,53 @@ export default class NavigationMenuController extends Controller {
     return { width: popup.offsetWidth, height: popup.offsetHeight }
   }
 
-  #closeViewport() {
+  // Holds the popup as it is drawn, before the panel in it begins to
+  // leave. A panel that leaves is lifted out of flow, and a popup sized by
+  // it would fall to nothing with its exit still to run. The way the last
+  // change of panel traveled is over: a panel that closes with its popup
+  // goes with it, and slides nowhere of its own.
+  #holdPopup(panel) {
+    const { width, height } = this.#popupSize()
+    this.#sizeGeneration += 1 // a reset still to come would let go of it
+    this.#pinSize(
+      this.element.querySelector(POSITIONER_SELECTOR), this.element.querySelector(POPUP_SELECTOR), width, height
+    )
+    panel.removeAttribute("data-activation-direction")
+  }
+
+  // The popup leaves through the presence helper, in the ending style its
+  // theme gives it, and the positioner is hidden once it has. A theme that
+  // gives it none has nothing to run, though the dictionary declares a
+  // transition that would be waited for, and the positioner is hidden at
+  // once; so is one whose panel left the page with its trigger.
+  #closeViewport(panel) {
     const positioner = this.element.querySelector(POSITIONER_SELECTOR)
     const popup = this.element.querySelector(POPUP_SELECTOR)
     if (!positioner || positioner.hidden) return
 
-    setState(popup, "closed")
-    positioner.hidden = true
+    const hide = () => {
+      this.#cancelPopupExit = null
+      positioner.hidden = true
+      this.#pinAuto(positioner, popup)
+    }
+    const cancel = exitPresence(popup, { onRemove: hide })
+    if (positioner.hidden) return
+
+    if (panel && this.#leaves(popup)) {
+      this.#cancelPopupExit = cancel
+    } else {
+      cancel()
+      hide()
+    }
+  }
+
+  // Whether the popup runs anything on its way out but a change of size,
+  // which a change of panel may have left behind. Where the browser cannot
+  // say, what the styles declare is waited for.
+  #leaves(popup) {
+    if (typeof popup.getAnimations !== "function") return true
+
+    return popup.getAnimations().some((animation) => !["width", "height"].includes(animation.transitionProperty))
   }
 
   // The popper (full floating-ui) re-anchors to the active
