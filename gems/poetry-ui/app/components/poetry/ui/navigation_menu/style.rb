@@ -57,11 +57,17 @@ module Poetry
         # and a theme's own transition-property loses to this one, so a
         # property left out here is never eased. A theme that gives the popup
         # no starting style changes neither, and nothing moves.
+        #
+        # Its length is the theme's to say. A duration-* class here would
+        # beat every one a theme gives, so 0.35s is only what is used where
+        # none is given: duration-*, behind any variant, in a theme's rule
+        # sets the variable this reads.
         element :positioner, "absolute isolate z-50 w-(--positioner-width) h-(--positioner-height) " \
                              "transition-[top,left,right,bottom] duration-[0.35s] " \
                              "ease-[cubic-bezier(0.22,1,0.36,1)] data-instant:transition-none"
         element :popup, "cn-navigation-menu-popup relative h-(--popup-height) w-(--popup-width) " \
-                        "overflow-hidden transition-[width,height,opacity,scale] duration-[0.35s] " \
+                        "overflow-hidden transition-[width,height,opacity,scale] " \
+                        "[transition-duration:var(--tw-duration,0.35s)] " \
                         "ease-[cubic-bezier(0.22,1,0.36,1)] data-instant:transition-none"
         # The ACTIVE panel sits in flow - after the settle reset returns the
         # size vars to auto, IT is what sizes the popup (all-absolute panels

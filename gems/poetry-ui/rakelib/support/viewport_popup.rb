@@ -30,10 +30,17 @@ class PoetryViewportPopup < PoetryHookedEntry
   # The two sides of a size.
   SIDES = %w[width height].freeze
 
-  # The starting and the ending style the eight ported themes give the popup.
+  # How long the eight ported themes take over the exit, in seconds, where
+  # the dictionary's own length is 0.35.
+  EXIT_SECONDS = 0.15
+
+  # The starting and the ending style the eight ported themes give the
+  # popup, the length written as duration-150 compiles.
   THEMED_CSS = <<~CSS
     @layer base {
-      [data-slot="navigation-menu-popup"][data-ending-style] { scale: 0.9; opacity: 0; }
+      [data-slot="navigation-menu-popup"][data-ending-style] {
+        scale: 0.9; opacity: 0; --tw-duration: 150ms; transition-duration: 150ms;
+      }
       [data-slot="navigation-menu-popup"][data-starting-style] { scale: 0.9; opacity: 0; }
     }
   CSS
@@ -175,7 +182,8 @@ class PoetryViewportPopup < PoetryHookedEntry
   # A popup that has an ending style: it is drawn after it was told to
   # close, no frame draws it stronger or larger than the one before, none
   # smaller than the ending style's nine tenths, the last hardly shows it,
-  # and each property the ending style changes runs one transition, whole.
+  # and each property the ending style changes runs one transition, whole
+  # and as long as the theme says.
   def faded(watch)
     at_rest = watch.fetch("frames").reverse.find { |frame| frame["open"] }
     leaving = watch.fetch("frames").select { |frame| frame["closed"] && frame["phase"] == "close" }
@@ -190,7 +198,13 @@ class PoetryViewportPopup < PoetryHookedEntry
     complaints << "a frame drew it under nine tenths of its #{least}" if least
     complaints << "it was gone at #{leaving.last["opacity"].round(2)} of its opacity" if leaving.last["opacity"] > 0.05
     own = watch.fetch("events").select { |event| event["own"] && event["pseudo"].empty? && event["phase"] == "close" }
-    complaints + EASED.flat_map { |property| PoetryMotion::Verdict.ran(own, { transition: property }, "exit") }
+    complaints.concat(EASED.flat_map { |property| PoetryMotion::Verdict.ran(own, { transition: property }, "exit") })
+    ended = own.select { |event| event["type"] == "transitionend" && EASED.include?(event["what"]) }
+    long = ended.find { |event| (event["elapsed"] - EXIT_SECONDS).abs > 0.002 }
+    if long
+      complaints << "its #{long["what"]} took #{long["elapsed"].round(3)}s to leave, not the theme's #{EXIT_SECONDS}s"
+    end
+    complaints
   end
 
   # The frames of a change of panel against the two sizes it goes between:

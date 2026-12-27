@@ -231,7 +231,8 @@ class PoetryTesterProofs
                                                               "than both",
     navigation_menus_ease_their_popup_out: "navigation menu's popup leaves in the ending style a theme gives it, " \
                                            "at the size it had, by one whole transition of its opacity and one " \
-                                           "of its scale, and is gone at once where a theme gives it none",
+                                           "of its scale as long as the theme says, and is gone at once " \
+                                           "where a theme gives it none",
     navigation_menus_stay_open_through_a_press: "navigation menu stays open at a trigger pressed by the pointer " \
                                                 "that came to it, from another panel or from none, in the " \
                                                 "viewport and under each trigger, and the next press closes it",
@@ -654,9 +655,10 @@ class PoetryTesterProofs
   # that the popup is drawn on its way out, fainter and smaller with every
   # frame and never fallen in on itself as the panel in it is lifted out
   # of flow, and that its opacity and its scale each run one transition,
-  # whole. In a theme that gives the popup no ending style it holds first
-  # that the popup is gone at once, and then the exit on a page dressed as
-  # a ported theme dresses it (rakelib/support/viewport_popup.rb).
+  # whole, over the theme's own 0.15 s and not the dictionary's 0.35. In a
+  # theme that gives the popup no ending style it holds first that the
+  # popup is gone at once, and then the exit on a page dressed as a ported
+  # theme dresses it (rakelib/support/viewport_popup.rb).
   def navigation_menus_ease_their_popup_out
     PoetryViewportPopup.new(@session).leaves
   end
