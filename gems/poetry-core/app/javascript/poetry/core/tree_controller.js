@@ -39,8 +39,8 @@ const EDGE_BAND = 0.25
  * server renders a FLAT list of role=row siblings - hierarchy lives
  * entirely in aria-level/posinset/setsize (static per render) - so this
  * controller owns only what HTML cannot: roving focus over VISIBLE rows,
- * the four-branch ArrowLeft/Right expansion logic (including
- * focus-to-parent), Enter-toggles-expandable (the no-action default),
+ * the ArrowLeft/Right expansion logic (open, then on to the first row
+ * inside; close, then out to the parent), Enter-toggles-expandable (the no-action default),
  * typeahead, and subtree show/hide that preserves nested collapsed state
  * (a row is visible iff every ancestor is expanded).
  *
@@ -155,8 +155,9 @@ export default class TreeController extends Controller {
   /**
    * The treegrid container's keydown action (row-origin keys only):
    * arrows rove the visible rows that are not disabled, the
-   * direction-aware expand/collapse pair runs the four-branch logic
-   * (collapse on a leaf focuses the parent), Home/End jump to the first
+   * direction-aware expand/collapse pair opens a closed parent and moves
+   * to the first row inside an open one, and closes an open parent and
+   * moves from any other row to its parent, Home/End jump to the first
    * and last of those rows, Enter follows a link row's link
    * and toggles any other expandable, and printable keys run typeahead.
    * In a selecting tree Space and Enter (on a row that is no link) press
@@ -427,8 +428,18 @@ export default class TreeController extends Controller {
     if (row.getAttribute("aria-expanded") === "false") {
       event.preventDefault()
       this.#toggle(row)
+      return
     }
-    // Expanded parent / leaf: no-op v1 (focus-into-row-children deferred).
+
+    // Already open: on to the first row directly under it that is not
+    // disabled.
+    const child = this.#blockOf(row).find((each) =>
+      this.#levelOf(each) === this.#levelOf(row) + 1 && !each.hasAttribute("data-disabled"))
+
+    if (child) {
+      event.preventDefault()
+      this.#focusRow(child)
+    }
   }
 
   #collapseKey(event, row) {

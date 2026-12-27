@@ -10,8 +10,9 @@ module Poetry
       # aria-level/posinset/setsize, so no nested markup is needed and
       # the whole tree server-renders. Rows under a collapsed ancestor
       # render hidden. Arrow keys move over visible rows,
-      # ArrowLeft/Right collapse and expand (ArrowLeft on a leaf walks to
-      # the parent), Enter follows a link row's link and toggles any other
+      # ArrowLeft/Right collapse and expand (ArrowRight on an open row
+      # goes to the first row inside it, ArrowLeft on a leaf to its
+      # parent), Enter follows a link row's link and toggles any other
       # parent, a press toggles, and typing jumps to a matching row. A
       # disabled row is no stop: the arrow keys, Home, End and typing pass
       # over it, the walk to a parent goes on to the nearest row above that

@@ -125,6 +125,9 @@ class PoetryTesterProofs
     trees_forget_a_folder_that_lost_its_last_row: "tree row a person closed, or closed and opened again, says " \
                                                   "nothing of open or closed once its last child moved out, and " \
                                                   "is an open folder when a row goes under it again",
+    trees_go_into_an_open_folder: "tree's opening arrow opens a closed row and, on an open one, goes to its first " \
+                                  "child: a plain tree, a reorderable, a selecting and a grouped one, in both " \
+                                  "reading directions",
     trees_leave_a_modified_arrow_to_the_browser: "tree leaves an arrow with Alt, Ctrl or Meta held to the browser: " \
                                                  "no focus moves and nothing opens or closes, in a plain tree and " \
                                                  "a reorderable one, and the arrow alone still does both",
@@ -1994,6 +1997,36 @@ class PoetryTesterProofs
     raise "grips and moves stand differently in the two directions: #{parts.inspect}" unless parts.uniq.size == 1
     raise "a drag's line at level 2 starts and ends #{lines.inspect}px from its row's start and end" unless
       lines.uniq.size == 1 && lines.first.first > lines.first.last
+  end
+
+  # The arrow that opens a row, on a row already open: it goes on to the
+  # row's first child, and stays put on a leaf. It did nothing on an open
+  # row. The arrow is Right where text runs left to right and Left where it
+  # runs right to left. The first press of each pair closes and opens the
+  # row, so both of the key's moves are read.
+  def trees_go_into_an_open_folder
+    %w[default reorderable selection groups].product(%w[ltr rtl]).each do |example, direction|
+      visit("/previews/poetry/ui/tree/#{example}")
+      write_direction(direction)
+      opening, closing = direction == "rtl" ? %i[left right] : %i[right left]
+      keyboard = @session.driver.browser.keyboard
+      parent, child = @session.evaluate_script(<<~JS)
+        (() => {
+          const row = document.querySelector("[data-slot='tree-item'][aria-expanded='true']")
+          return [row.dataset.value, row.nextElementSibling.dataset.value]
+        })()
+      JS
+
+      tree_focus(parent)
+      open = tree_focus_and_open.last
+      keyboard.type(closing, opening)
+      raise "#{example}, #{direction}: closed and opened, #{tree_focus_and_open.inspect}" unless
+        tree_focus_and_open == [parent, open]
+
+      keyboard.type(opening)
+      raise "#{example}, #{direction}: #{opening} on the open row left #{tree_focus_and_open.inspect}" unless
+        tree_focus_and_open == [child, open]
+    end
   end
 
   # A folder a person closed keeps that through the morph a move brings,

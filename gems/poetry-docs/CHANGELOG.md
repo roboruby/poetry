@@ -46,6 +46,7 @@
 
 ### Fixed
 
+- The Accessibility guide says that the arrow that opens a tree's row goes to the first row inside one already open.
 - The Accessibility guide says where a press on a date or time field's label lands: the first segment.
 - The Reorderable List's and the Tree's pages say that any success with nothing to draw makes the list ask for a refresh: a 204, or a 200 with an empty body such as `head :ok` sends.
 - The Accessibility guide says a tree is among the groups that leave an arrow alone when Ctrl, Alt or Meta is held, which is now what a tree does.

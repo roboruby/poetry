@@ -132,6 +132,63 @@ describe("poetry--core--tree", () => {
     expect(document.activeElement).toBe(el("readme"))
   })
 
+  it("ArrowRight on an open parent goes to its first child, one level at a time, and folds nothing", async () => {
+    await mount()
+
+    el("docs").focus()
+    expect(press(el("docs"), "ArrowRight"), "the key is taken").toBe(false)
+    expect(document.activeElement).toBe(el("guides"))
+
+    press(el("guides"), "ArrowRight")
+    expect(document.activeElement).toBe(el("intro"))
+
+    expect(press(el("intro"), "ArrowRight"), "a leaf leaves the key alone").toBe(true)
+    expect(document.activeElement).toBe(el("intro"))
+    expect(el("docs").getAttribute("aria-expanded")).toBe("true")
+    expect(el("guides").getAttribute("aria-expanded")).toBe("true")
+    expect(el("intro").getAttribute("tabindex")).toBe("0")
+  })
+
+  it("on a closed parent it opens first and goes in with the next press", async () => {
+    await mount({ docsExpanded: "false" })
+
+    el("docs").focus()
+    press(el("docs"), "ArrowRight")
+    expect(document.activeElement).toBe(el("docs"))
+
+    press(el("docs"), "ArrowRight")
+    expect(document.activeElement).toBe(el("guides"))
+  })
+
+  it("where text runs right to left ArrowLeft goes in, and ArrowRight folds", async () => {
+    await mount()
+    el("tree").setAttribute("dir", "rtl")
+
+    el("docs").focus()
+    press(el("docs"), "ArrowLeft")
+    expect(document.activeElement).toBe(el("guides"))
+    expect(el("docs").getAttribute("aria-expanded")).toBe("true")
+
+    press(el("guides"), "ArrowRight")
+    expect(document.activeElement).toBe(el("guides"))
+    expect(el("guides").getAttribute("aria-expanded")).toBe("false")
+  })
+
+  it("goes past a disabled first child to the next of the same parent, and nowhere when each is disabled", async () => {
+    await mount()
+
+    el("intro").setAttribute("data-disabled", "")
+    el("guides").focus()
+    press(el("guides"), "ArrowRight")
+    expect(document.activeElement).toBe(el("advanced"))
+
+    // docs holds guides alone; the rows inside guides are not its children.
+    el("guides").setAttribute("data-disabled", "")
+    el("docs").focus()
+    expect(press(el("docs"), "ArrowRight"), "nothing to go to leaves the key alone").toBe(true)
+    expect(document.activeElement).toBe(el("docs"))
+  })
+
   it("ArrowLeft on a leaf focuses the PARENT row", async () => {
     await mount()
 

@@ -441,8 +441,9 @@
           the label, or after it with <code>toggle_position: :end</code>,
           and is read in that order. Where text runs right to left a
           tree indents from the right, a closed parent's chevron points
-          left, and the two arrows change places: ArrowLeft opens a row
-          and ArrowRight closes it or goes to its parent. Enter on a row
+          left, and the two arrows change places: ArrowLeft opens a row,
+          or goes to the first row inside one already open, and
+          ArrowRight closes it or goes to its parent. Enter on a row
           whose label is a link follows the link. A disabled row says
           <code>aria-disabled</code> and is no stop: the arrows, Home,
           End and typing pass over it, and Tab lands on one only in a
