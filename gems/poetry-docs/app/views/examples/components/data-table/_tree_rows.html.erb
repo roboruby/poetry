@@ -23,6 +23,6 @@
                         expanded: ->(file) { file[:name] == "Documents" }) do |table| %>
     <% table.with_column("Name") { |file| file[:name] } %>
     <% table.with_column("Kind") { |file| file[:kind] } %>
-    <% table.with_column("Size", classes: "text-right") { |file| file[:size] } %>
+    <% table.with_column("Size", classes: "text-end") { |file| file[:size] } %>
   <% end %>
 </div>

@@ -13,7 +13,7 @@
         <%= poetry_table_head(class: "w-[100px]") { "Invoice" } %>
         <%= poetry_table_head { "Status" } %>
         <%= poetry_table_head { "Method" } %>
-        <%= poetry_table_head(class: "text-right") { "Amount" } %>
+        <%= poetry_table_head(class: "text-end") { "Amount" } %>
       <% end %>
     <% end %>
     <%= poetry_table_body do %>
@@ -22,14 +22,14 @@
           <%= poetry_table_cell(class: "font-medium") { invoice[:number] } %>
           <%= poetry_table_cell { invoice[:status] } %>
           <%= poetry_table_cell { invoice[:method] } %>
-          <%= poetry_table_cell(class: "text-right") { invoice[:amount] } %>
+          <%= poetry_table_cell(class: "text-end") { invoice[:amount] } %>
         <% end %>
       <% end %>
     <% end %>
     <%= poetry_table_footer do %>
       <%= poetry_table_row do %>
         <%= poetry_table_cell(colspan: 3) { "Total" } %>
-        <%= poetry_table_cell(class: "text-right") { "$750.00" } %>
+        <%= poetry_table_cell(class: "text-end") { "$750.00" } %>
       <% end %>
     <% end %>
   <% end %>

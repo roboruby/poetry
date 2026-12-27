@@ -15,7 +15,7 @@
           Role
           <%= poetry_table_resizer(label: "Role", column: :role) %>
         <% end %>
-        <%= poetry_table_head(class: "text-right") { "Joined" } %>
+        <%= poetry_table_head(class: "text-end") { "Joined" } %>
       <% end %>
     <% end %>
     <%= poetry_table_body do %>
@@ -24,7 +24,7 @@
         <%= poetry_table_row do %>
           <%= poetry_table_cell(class: "font-medium") { name } %>
           <%= poetry_table_cell { role } %>
-          <%= poetry_table_cell(class: "text-right") { joined } %>
+          <%= poetry_table_cell(class: "text-end") { joined } %>
         <% end %>
       <% end %>
     <% end %>

@@ -28,11 +28,11 @@
               <% menu.with_trigger(compose: true) do |wiring| %>
                 <%= poetry_sidebar_menu_button(size: :lg, **wiring) do %>
                   <%= poetry_avatar(label: "Jamie Doyle") { "JD" } %>
-                  <div class="grid flex-1 text-left text-sm leading-tight">
+                  <div class="grid flex-1 text-start text-sm leading-tight">
                     <span class="truncate font-semibold">Jamie Doyle</span>
                     <span class="truncate text-xs text-muted-foreground">jamie@northwind.co</span>
                   </div>
-                  <%= poetry_icon(name: :"chevrons-up-down", class: "ml-auto") %>
+                  <%= poetry_icon(name: :"chevrons-up-down", class: "ms-auto") %>
                 <% end %>
               <% end %>
               <% menu.with_label { "jamie@northwind.co" } %>

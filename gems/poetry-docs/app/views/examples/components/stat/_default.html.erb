@@ -3,10 +3,10 @@
     the dashboard block draws it. Churn falling is the good direction,
     so sentiment: :positive sets its color, whatever the arrow says. %>
 <section class="grid w-full max-w-2xl rounded-xl border bg-card sm:grid-cols-3" aria-label="This month">
-  <div class="border-b p-6 sm:border-r sm:border-b-0">
+  <div class="border-b p-6 sm:border-e sm:border-b-0">
     <%= poetry_stat(label: "Revenue", delta: "+20.1%", trend: :up) { "$45,231" } %>
   </div>
-  <div class="border-b p-6 sm:border-r sm:border-b-0">
+  <div class="border-b p-6 sm:border-e sm:border-b-0">
     <%= poetry_stat(label: "Churn", delta: "-0.8%", trend: :down, sentiment: :positive) { "2.1%" } %>
   </div>
   <div class="p-6">

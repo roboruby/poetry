@@ -291,7 +291,7 @@ module Poetry
           assert_equal ["A list of your recent invoices.", "cn-table-caption"],
                        [fragment.at_css("caption").text, fragment.at_css("caption")["class"]]
           assert_equal(%w[Invoice Status Amount], fragment.css("thead th").map(&:text))
-          assert_equal(["cn-table-head", "cn-table-head", "cn-table-head text-right"],
+          assert_equal(["cn-table-head", "cn-table-head", "cn-table-head text-end"],
                        fragment.css("thead th").map { |head| head["class"] })
           assert_equal([%w[INV001 Paid $250.00], %w[INV002 Pending $150.00], %w[INV003 Unpaid $350.00],
                         %w[INV004 Paid $500.00]], rows.map { |row| row.css("td").map(&:text) })
@@ -328,7 +328,7 @@ module Poetry
                        [table["data-controller"], fragment.at_css("caption").text.strip]
           assert_includes table["class"].split, "min-w-full"
           assert_equal(%w[Invoice Status Amount], fragment.css("thead th").map { |head| head.text.strip })
-          assert_includes fragment.css("thead th").last["class"].split, "text-right"
+          assert_includes fragment.css("thead th").last["class"].split, "text-end"
           assert_equal [["Resize Invoice", "invoice", "96", "480", "96", "480"],
                         ["Resize Status", "status", nil, nil, "48", "800"],
                         ["Resize Amount", "amount", nil, nil, "48", "800"]],

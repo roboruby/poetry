@@ -3,7 +3,7 @@
     <%= poetry_table_row do %>
       <%= poetry_table_head { "Invoice" } %>
       <%= poetry_table_head { "Status" } %>
-      <%= poetry_table_head(class: "text-right") { "Amount" } %>
+      <%= poetry_table_head(class: "text-end") { "Amount" } %>
     <% end %>
   <% end %>
   <%= poetry_table_body do %>
@@ -11,7 +11,7 @@
       <%= poetry_table_row do %>
         <%= poetry_table_cell(class: "font-medium") { format("INV%03d", i) } %>
         <%= poetry_table_cell { %w[Paid Pending Unpaid][i % 3] } %>
-        <%= poetry_table_cell(class: "text-right") { format("$%d50.00", i) } %>
+        <%= poetry_table_cell(class: "text-end") { format("$%d50.00", i) } %>
       <% end %>
     <% end %>
   <% end %>

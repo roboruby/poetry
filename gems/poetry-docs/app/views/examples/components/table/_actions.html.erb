@@ -26,7 +26,7 @@
           <%= poetry_table_cell(class: "font-medium") { deployment[:project] } %>
           <%= poetry_table_cell { deployment[:environment] } %>
           <%= poetry_table_cell { deployment[:status] } %>
-          <%= poetry_table_cell(class: "text-right") do %>
+          <%= poetry_table_cell(class: "text-end") do %>
             <%= poetry_dropdown_menu(align: :end) do |menu| %>
               <% menu.with_trigger(variant: :ghost, size: :icon, label: "Open actions for #{deployment[:project]}") do %>
                 <%= poetry_icon(name: :ellipsis) %>

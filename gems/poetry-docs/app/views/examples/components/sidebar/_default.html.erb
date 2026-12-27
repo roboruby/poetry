@@ -15,11 +15,11 @@
                   <div class="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
                     <%= poetry_icon(name: :"gallery-vertical-end", class: "size-4") %>
                   </div>
-                  <div class="grid flex-1 text-left text-sm leading-tight">
+                  <div class="grid flex-1 text-start text-sm leading-tight">
                     <span class="truncate font-semibold">Acme Inc</span>
                     <span class="truncate text-xs">Enterprise</span>
                   </div>
-                  <%= poetry_icon(name: :"chevrons-up-down", class: "ml-auto") %>
+                  <%= poetry_icon(name: :"chevrons-up-down", class: "ms-auto") %>
                 <% end %>
               <% end %>
               <% menu.with_label(class: "text-xs text-muted-foreground") { "Teams" } %>
@@ -58,7 +58,7 @@
                     <%= poetry_sidebar_menu_button(active: active, **wiring) do %>
                       <%= poetry_icon(name: icon) %><span><%= title %></span>
                       <%= poetry_icon(name: :"chevron-right",
-                                      class: "ml-auto transition-transform in-data-open:rotate-90") %>
+                                      class: "ms-auto transition-transform in-data-open:rotate-90") %>
                     <% end %>
                   <% end %>
                   <%= poetry_sidebar_menu_sub do %>
@@ -113,11 +113,11 @@
             <% menu.with_trigger(compose: true) do |wiring| %>
                 <%= poetry_sidebar_menu_button(size: :lg, **wiring) do %>
                   <%= poetry_avatar(src: profile, label: "poetry", class: "size-8 rounded-lg") { "PO" } %>
-                  <div class="grid flex-1 text-left text-sm leading-tight">
+                  <div class="grid flex-1 text-start text-sm leading-tight">
                     <span class="truncate font-semibold">poetry</span>
                     <span class="truncate text-xs">p@example.com</span>
                   </div>
-                  <%= poetry_icon(name: :settings, class: "ml-auto") %>
+                  <%= poetry_icon(name: :settings, class: "ms-auto") %>
                 <% end %>
               <% end %>
               <% menu.with_label { "poetry — p@example.com" } %>
@@ -138,7 +138,7 @@
     <% shell.with_inset do %>
       <header class="flex h-14 shrink-0 items-center gap-2 border-b px-4">
         <%= poetry_sidebar_trigger %>
-        <%= poetry_separator(orientation: :vertical, class: "mr-2 h-4") %>
+        <%= poetry_separator(orientation: :vertical, class: "me-2 h-4") %>
         <%= poetry_breadcrumb do |crumb| %>
           <% crumb.with_item("Building Your Application", href: "#") %>
           <% crumb.with_item("Data Fetching") %>

@@ -17,6 +17,6 @@
                         resizable: true) do |table| %>
     <% table.with_column("Invoice", key: :number, sortable: true, min_size: 120, max_size: 480) { |row| row[:number] } %>
     <% table.with_column("Customer", key: :customer, sortable: true) { |row| row[:customer] } %>
-    <% table.with_column("Amount", classes: "text-right", resizable: false) { |row| row[:amount] } %>
+    <% table.with_column("Amount", classes: "text-end", resizable: false) { |row| row[:amount] } %>
   <% end %>
 </div>

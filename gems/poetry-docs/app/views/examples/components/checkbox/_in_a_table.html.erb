@@ -12,12 +12,12 @@
   <table class="w-full text-sm">
     <thead>
       <tr class="border-b">
-        <th class="w-10 p-3 text-left">
+        <th class="w-10 p-3 text-start">
           <%= poetry_checkbox(checked: :indeterminate, label: "Select all invoices",
                               data: { "poetry--core--checkbox-group-target": "all" }) %>
         </th>
-        <th class="p-3 text-left font-medium text-muted-foreground">Invoice</th>
-        <th class="p-3 text-right font-medium text-muted-foreground">Amount</th>
+        <th class="p-3 text-start font-medium text-muted-foreground">Invoice</th>
+        <th class="p-3 text-end font-medium text-muted-foreground">Amount</th>
       </tr>
     </thead>
     <tbody>
@@ -25,19 +25,19 @@
         <td class="p-3"><%= poetry_checkbox(checked: true, label: "Select INV-1001",
                                             data: { "poetry--core--checkbox-group-target": "item" }) %></td>
         <td class="p-3">INV-1001</td>
-        <td class="p-3 text-right">$1,250.00</td>
+        <td class="p-3 text-end">$1,250.00</td>
       </tr>
       <tr class="border-b">
         <td class="p-3"><%= poetry_checkbox(label: "Select INV-1002",
                                             data: { "poetry--core--checkbox-group-target": "item" }) %></td>
         <td class="p-3">INV-1002</td>
-        <td class="p-3 text-right">$340.00</td>
+        <td class="p-3 text-end">$340.00</td>
       </tr>
       <tr>
         <td class="p-3"><%= poetry_checkbox(checked: true, label: "Select INV-1003",
                                             data: { "poetry--core--checkbox-group-target": "item" }) %></td>
         <td class="p-3">INV-1003</td>
-        <td class="p-3 text-right">$780.00</td>
+        <td class="p-3 text-end">$780.00</td>
       </tr>
     </tbody>
   </table>

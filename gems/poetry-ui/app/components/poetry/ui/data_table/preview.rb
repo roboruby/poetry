@@ -93,7 +93,7 @@ module Poetry
                            caption: "A list of recent invoices.", filter: false, resizable: true) do |table|
             table.with_column("Invoice", key: :number, sortable: true, min_size: 120, max_size: 480, &:number)
             table.with_column("Customer", key: :customer, sortable: true, &:customer)
-            table.with_column("Amount", classes: "text-right", resizable: false, &:amount)
+            table.with_column("Amount", classes: "text-end", resizable: false, &:amount)
           end
         end
 
@@ -117,13 +117,13 @@ module Poetry
         def columns(table)
           table.with_column("Invoice", key: :number, sortable: true, &:number)
           table.with_column("Customer", key: :customer, sortable: true, &:customer)
-          table.with_column("Amount", classes: "text-right", &:amount)
+          table.with_column("Amount", classes: "text-end", &:amount)
         end
 
         def file_columns(table)
           table.with_column("Name", &:name)
           table.with_column("Kind", &:kind)
-          table.with_column("Size", classes: "text-right", &:weight)
+          table.with_column("Size", classes: "text-end", &:weight)
         end
 
         def state(**params)

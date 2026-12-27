@@ -50,7 +50,7 @@ module Poetry
         def header
           part(:thead, :header, "table-header") do
             row do
-              safe_join([head { "Invoice" }, head { "Status" }, head(class: "text-right") { "Amount" }])
+              safe_join([head { "Invoice" }, head { "Status" }, head(class: "text-end") { "Amount" }])
             end
           end
         end
@@ -61,7 +61,7 @@ module Poetry
               safe_join([
                           head { sized("Invoice", column: "invoice", min_size: 96, max_size: 480) },
                           head { sized("Status", column: "status") },
-                          head(class: "text-right") { sized("Amount", column: "amount") }
+                          head(class: "text-end") { sized("Amount", column: "amount") }
                         ])
             end
           end
@@ -74,7 +74,7 @@ module Poetry
                 safe_join([
                             cell(class: "font-medium") { invoice },
                             cell { status },
-                            cell(class: "text-right") { amount }
+                            cell(class: "text-end") { amount }
                           ])
               end
             end)
@@ -83,7 +83,7 @@ module Poetry
 
         def footer
           part(:tfoot, :footer, "table-footer") do
-            row { safe_join([cell(colspan: 2) { "Total" }, cell(class: "text-right") { "$1,250.00" }]) }
+            row { safe_join([cell(colspan: 2) { "Total" }, cell(class: "text-end") { "$1,250.00" }]) }
           end
         end
 
@@ -94,7 +94,7 @@ module Poetry
                 safe_join([
                             cell(class: "font-medium") { format("INV%03d", i) },
                             cell { STATUSES[i % 3] },
-                            cell(class: "text-right") { format("$%d50.00", i) }
+                            cell(class: "text-end") { format("$%d50.00", i) }
                           ])
               end
             end)

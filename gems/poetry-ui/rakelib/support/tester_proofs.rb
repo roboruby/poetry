@@ -163,7 +163,8 @@ class PoetryTesterProofs
                                           "once it is pressed",
     tables_headings_start_where_their_cells_do: "table headings start on the side their cells start from, " \
                                                 "left to right and right to left: a plain table's, a data " \
-                                                "table's sort links and a resizable table's",
+                                                "table's sort links and a resizable table's, and the " \
+                                                "amounts end where text ends",
     tables_select_column_keeps_its_side: "table's select column keeps its boxes as far from the side a row " \
                                          "starts from, the header's in line with the rows', left to right " \
                                          "and right to left",
@@ -2476,8 +2477,8 @@ class PoetryTesterProofs
   # Here each page is read left to right and then right to left: the
   # words of every heading sit on the side of the column the words of
   # its first cell sit on, and the first column's are on the side text
-  # starts from. A column the page aligns itself (an amount, to the
-  # right) keeps that side in its heading and its cells alike.
+  # starts from. The amounts, which each page aligns itself, sit on the
+  # side text ends on, heading and cells alike.
   def tables_headings_start_where_their_cells_do
     starts = { "ltr" => "left", "rtl" => "right" }
     %w[table/default data_table/default table/resizable].each do |page|
@@ -2495,6 +2496,8 @@ class PoetryTesterProofs
         end
         raise "#{page}, #{direction}: the first column's heading sits on the #{columns.first[1]}" unless
           columns.first[1] == start
+        raise "#{page}, #{direction}: the amounts sit on the #{columns.last[2]}, the side text starts from" if
+          columns.last[2] == start
       end
     end
   end

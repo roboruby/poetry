@@ -17,6 +17,6 @@
          link_to(row[:name], "#select-on-row-click", class: "font-medium underline-offset-4 hover:underline")
        end %>
     <% table.with_column("Role", key: :role, sortable: true, classes: "text-center") { |row| row[:role] } %>
-    <% table.with_column("ID", classes: "text-right") { |row| row[:id] } %>
+    <% table.with_column("ID", classes: "text-end") { |row| row[:id] } %>
   <% end %>
 </div>

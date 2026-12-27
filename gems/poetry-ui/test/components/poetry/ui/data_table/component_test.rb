@@ -778,7 +778,7 @@ module Poetry
                        sized(fragment)
           assert_equal 2, fragment.css('thead [data-slot="data-table-sort"]').size
           assert_equal "ascending", fragment.at_css("thead th")["aria-sort"]
-          assert_includes fragment.css("thead th").last["class"].split, "text-right"
+          assert_includes fragment.css("thead th").last["class"].split, "text-end"
           assert_empty fragment.css("thead th").last.css("[data-slot]")
           assert_equal([%w[INV-001 Acme $250.00], %w[INV-002 Globex $1,150.00], %w[INV-003 Initech $420.00]],
                        fragment.css("tbody tr").map { |row| row.css("td").map(&:text) })
@@ -802,7 +802,7 @@ module Poetry
           assert_equal(%w[Invoice Customer],
                        fragment.css('thead [data-slot="data-table-sort"]').map { |link| link.text.strip })
           assert_equal(sorted, heads.map { |head| head["aria-sort"] })
-          assert_includes heads.last["class"].split, "text-right"
+          assert_includes heads.last["class"].split, "text-end"
           assert_equal "A list of recent invoices.", fragment.at_css("caption").text.strip
         end
 
@@ -811,7 +811,7 @@ module Poetry
 
           assert_equal INVOICES, invoices(fragment)
           assert_the_invoice_columns(fragment, sorted: ["ascending", nil, nil])
-          assert_includes fragment.css("tbody td").last["class"].split, "text-right"
+          assert_includes fragment.css("tbody td").last["class"].split, "text-end"
           assert_empty fragment.css('[data-slot="data-table-select-row"]')
           assert_empty fragment.css('[data-slot="pagination"]')
         end
@@ -870,7 +870,7 @@ module Poetry
           assert_equal(%w[Name Kind Size], fragment.css("th").map { |head| head.text.strip })
           assert_equal PREVIEW_ROWS, shown(fragment)
           assert_equal(PREVIEW_FACTS, body(fragment).map { |row| row.css("td").to_a.last(2).map(&:text) })
-          assert_includes body(fragment).first.css("td").last["class"].split, "text-right"
+          assert_includes body(fragment).first.css("td").last["class"].split, "text-end"
           assert_equal(%w[1 1-1 1-1-1 1-2 1-3 2 2-1 3], body(fragment).map { |row| row["data-value"] })
           assert_empty fragment.css('[data-slot="data-table-select-row"]')
           assert_equal "poetry--core--table-tree", fragment.at_css('[data-slot="data-table"]')["data-controller"]
@@ -884,7 +884,7 @@ module Poetry
           assert_equal(["", "Name", "Kind", "Size"], fragment.css("th").map { |head| head.text.strip })
           assert_equal PREVIEW_ROWS, shown(fragment)
           assert_equal(PREVIEW_FACTS, body(fragment).map { |row| row.css("td").to_a.last(2).map(&:text) })
-          assert_includes body(fragment).first.css("td").last["class"].split, "text-right"
+          assert_includes body(fragment).first.css("td").last["class"].split, "text-end"
           values = %w[documents contracts lease.pdf budget.xlsx notes.txt photos harbour.jpg readme.md]
 
           assert_equal(values, body(fragment).map { |row| row["data-value"] })
