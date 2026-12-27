@@ -691,6 +691,7 @@ module Poetry
           assert_equal closed, closed.map(&:close), "#{given}: a closed one is left alone"
           assert_empty open.reject(&:open?), given
           assert_equal [%w[Free], %w[Free]], [open.first.options, open.last.items], given
+          assert_same open.second, open.second.select_option("Free"), "#{given}: an option is found and pressed"
         end
       end
 
@@ -830,6 +831,7 @@ module Poetry
         assert_equal [true], [poetry_dropdown_menu(root.call("dropdown_menu", "open"), session: other).open?]
         assert_equal "", poetry_combobox(root.call("combobox"), session: other).value
         assert_equal :idle, poetry_composer(root.call("composer"), session: other).status
+        assert_equal [false], [poetry_reorderable_list(root.call("reorderable_list"), session: other).busy?]
       end
 
       test "each of those testers reads the test's own page when it is given no session" do
@@ -838,6 +840,7 @@ module Poetry
         assert_equal [false], [poetry_dropdown_menu(visit("dropdown_menu")).open?]
         assert_equal "", poetry_combobox(visit("combobox")).value
         assert_equal :idle, poetry_composer(visit("composer")).status
+        assert_equal [false], [poetry_reorderable_list(visit("reorderable_list")).busy?]
       end
 
       test "a host with no page of its own is read through Capybara's current session" do

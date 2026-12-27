@@ -142,7 +142,7 @@ guarded:
 floor:
   files: 131
   mutants: 10330
-  ignores: 161
+  ignores: 156
 
 # What the generators copy into an app: an app's code, not the gem's. The
 # gem's own process cannot load it (a recipe's job inherits from the app's
@@ -448,43 +448,15 @@ ignore:
     reason: >-
       testing/tester.rb, keys types each key on the driver's keyboard with map
       in place of each: nothing reads what the walk hands back.
-  - id: 86820bf6bf2a
-    reason: >-
-      testing/select.rb, open without its wait for the popup to be open and
-      placed. This and the waits named after it are judged only by the proofs
-      in Chrome (test/browser/testers): on every page they reach, the page
-      has settled by the time the driver's press or key returns, or what the
-      tester asks next waits for the same thing itself. The wait is there for
-      a page that settles later.
-  - id: 6a973196a3b3
-    reason: >-
-      testing/select.rb, close without its wait for the popup to have closed:
-      it passes at once on every page the Chrome proofs reach.
-  - id: 5ed3ddabc20d
-    reason: >-
-      testing/select.rb, select_option without its wait for the popup to have
-      closed: it passes at once on every page the Chrome proofs reach.
-  - id: b15567a7e08b
-    reason: >-
-      testing/menu.rb, open without its wait for the menu to be open and
-      placed: it passes at once on every page the Chrome proofs reach.
-  - id: 39db843b7134
-    reason: >-
-      testing/menu.rb, close without its wait for the menu to have closed: it
-      passes at once on every page the Chrome proofs reach.
-  - id: 701a2bcf2a5d
-    reason: >-
-      testing/combobox.rb, open without its wait for the popup to be open and
-      placed: it passes at once on every page the Chrome proofs reach.
-  - id: 1cb61c91da2b
-    reason: >-
-      testing/combobox.rb, close without its wait for the popup to have
-      closed: it passes at once on every page the Chrome proofs reach.
   - id: 4ae70861a51f
     reason: >-
       testing/composer.rb, attach without its wait for a chip: the chip is on
       the page by the time the attachments are read on every page the Chrome
-      proofs reach.
+      proofs reach. This and the waits named after it are judged only by the
+      proofs in Chrome (test/browser/testers): on every page they reach, the
+      page has settled by the time the driver's press or key returns, or
+      what the tester asks next waits for the same thing itself. The wait is
+      there for a page that settles later.
   - id: 772d0f927ea2
     reason: >-
       testing/composer.rb, attach waits for as many chips as before in place
@@ -548,6 +520,16 @@ ignore:
       testing/menu.rb, highlighted_text answers true in place of nil while a
       row that is no item has focus: the walk looks the answer up among the
       items' texts, where neither is found.
+  - id: 0f45c99132a1
+    reason: >-
+      testing/select.rb, highlighted_text answers true in place of nil while
+      no option has focus: the walk looks the answer up among the options'
+      texts, where neither is found, and presses the same key.
+  - id: 8a49c9b292e4
+    reason: >-
+      testing/combobox.rb, highlighted_text answers true in place of nil while
+      no option is highlighted: neither is among the options' texts, as for
+      the Select's.
   - id: 1b4ac404c164
     reason: >-
       testing/tester.rb, walk_highlight goes up when the highlight stands at
