@@ -66,7 +66,7 @@
 }
 
 .cn-accordion-trigger {
-  @apply gap-6 p-4 text-left text-sm font-medium hover:underline focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30;
+  @apply gap-6 p-4 text-start text-sm font-medium hover:underline focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30;
 }
 
 .cn-accordion-trigger-icon {
@@ -713,7 +713,7 @@
 }
 
 .cn-drawer-header {
-  @apply gap-0.5 p-4 pb-0 md:gap-1.5 md:text-left;
+  @apply gap-0.5 p-4 pb-0 md:gap-1.5 md:text-start;
 }
 
 .cn-drawer-footer {
@@ -951,7 +951,7 @@
 }
 
 .cn-item-description {
-  @apply text-muted-foreground text-left text-sm;
+  @apply text-muted-foreground text-start text-sm;
 }
 
 .cn-item-actions {
@@ -1031,7 +1031,7 @@
 
 /* MARK: Marker */
 .cn-marker {
-  @apply min-h-4 gap-2 text-left text-sm text-muted-foreground [&_svg:not([class*='size-'])]:size-4 [a]:underline [a]:underline-offset-3 [a]:hover:text-foreground;
+  @apply min-h-4 gap-2 text-start text-sm text-muted-foreground [&_svg:not([class*='size-'])]:size-4 [a]:underline [a]:underline-offset-3 [a]:hover:text-foreground;
 }
 
 .cn-marker-variant-separator {
@@ -1271,7 +1271,7 @@
 }
 
 .cn-select-value {
-  @apply flex flex-1 text-left;
+  @apply flex flex-1 text-start;
 }
 
 .cn-select-item-text {

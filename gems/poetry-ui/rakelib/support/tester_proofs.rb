@@ -168,6 +168,9 @@ class PoetryTesterProofs
     tables_select_column_keeps_its_side: "table's select column keeps its boxes as far from the side a row " \
                                          "starts from, the header's in line with the rows', left to right " \
                                          "and right to left",
+    text_sides_follow_the_direction: "words start on the side text starts from, left to right and right to " \
+                                     "left: an accordion's trigger, the headers of a dialog and of a drawer, " \
+                                     "an item's description, a marker and a select's value",
     reorderable_list_moves_by_button_and_keyboard: "reorderable list moves a row by button and by keyboard, " \
                                                    "keeps focus, and the order on the page is the server's",
     reorderable_list_drags_and_refuses: "reorderable list drags a row by its grip, and puts back a move the " \
@@ -211,6 +214,13 @@ class PoetryTesterProofs
                                                               "than both",
     registration_guard_passes: "registration guard finds every poetry controller registered",
     registration_guard_names_the_stray: "registration guard names an unregistered poetry controller"
+  }.freeze
+
+  # The parts whose words a theme places, each with a page that shows it.
+  TEXT_PARTS = {
+    "accordion/default" => ".cn-accordion-trigger", "dialog/default" => ".cn-dialog-header",
+    "drawer/default" => ".cn-drawer-header", "item/default" => ".cn-item-description",
+    "marker/default" => ".cn-marker", "select/default" => ".cn-select-value"
   }.freeze
 
   # A point of the previews' window that no preview draws on.
@@ -2522,6 +2532,27 @@ class PoetryTesterProofs
 
     raise "the select column's boxes, the header's and then a row's, in pixels from the edge of their cell a " \
           "row starts from: #{gaps["ltr"].inspect} left to right and #{gaps["rtl"].inspect} right to left"
+  end
+
+  # The side a part's words start from. Six theme rules named the left,
+  # which left to right is the side text starts from, so no picture saw
+  # them; right to left the words stood on the far side of their part.
+  # Each part is read as the browser computed it, both ways round, in the
+  # window the previews are drawn in, which is wide enough for the two
+  # headers to leave the middle.
+  def text_sides_follow_the_direction
+    far = { "ltr" => %w[right end center], "rtl" => %w[left end center] }
+    TEXT_PARTS.each do |page, part|
+      visit("/previews/poetry/ui/#{page}")
+      far.each do |direction, sides|
+        write_direction(direction)
+        side = @session.evaluate_script(<<~JS, part)
+          (() => { const found = document.querySelector(arguments[0]); return found && getComputedStyle(found).textAlign })()
+        JS
+        raise "#{page} has no #{part}" unless side
+        raise "#{page}, #{direction}: the words of #{part} stand at the #{side}" if sides.include?(side)
+      end
+    end
   end
 
   # The registration guard finds nothing missing on a healthy page.

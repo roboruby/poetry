@@ -163,10 +163,16 @@ vega:
       reason: The chevron renders with explicit classes on its own cn-accordion-trigger-icon
         element; the source's data-slot descendant selectors have no target in poetry
         markup.
+        The source's text-left keeps a trigger's words on the left where text runs
+        right to left; text-start is the same left to right, and follows the
+        direction.
       dropped:
       - "**:data-[slot=accordion-trigger-icon]:ml-auto"
       - "**:data-[slot=accordion-trigger-icon]:size-4"
       - "**:data-[slot=accordion-trigger-icon]:text-muted-foreground"
+      - text-left
+      added:
+      - text-start
     ".cn-alert":
       reason: The source's row-span icon skeleton is re-expressed as a phantom-column
         grid (grid-cols-[0_1fr] + unconditional col-start-2); the gap is y-only against
@@ -628,9 +634,15 @@ vega:
     ".cn-drawer-header":
       reason: 'Poetry''s drawer anatomy: per-direction rules, no separate popup/handle
         parts, y-only handle geometry; the source''s floating pseudo-frame values
-        are carried directly on the content panel.'
+        are carried directly on the content panel.
+        The source''s md:text-left keeps a drawer''s title and description on the left
+        where text runs right to left; md:text-start is the same left to right, and
+        follows the direction.'
+      dropped:
+      - md:text-left
       added:
       - pb-0
+      - md:text-start
     ".cn-drawer-swipe-handle":
       reason: 'Poetry''s drawer anatomy: per-direction rules, no separate popup/handle
         parts, y-only handle geometry; the source''s floating pseudo-frame values
@@ -725,6 +737,22 @@ vega:
       dropped:
       - animate-caret-blink
       - duration-1000
+    ".cn-item-description":
+      reason: The source's text-left keeps an item's description on the left where
+        text runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
+    ".cn-marker":
+      reason: The source's text-left keeps a marker's words on the left where text
+        runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
     ".cn-menu-translucent":
       reason: A destructive item keeps its red on poetry's menus. Every poetry menu wears
         the translucent panel, where the source turns a destructive item's text and icon
@@ -814,6 +842,14 @@ vega:
       - data-invalid:border-destructive
       added:
       - in-data-invalid:border-destructive
+    ".cn-select-value":
+      reason: The source's text-left keeps a select's value on the left where text
+        runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
     ".cn-sheet-content":
       reason: Side branches ride the cn-sheet-side-* rules; native-dialog positioning
         is re-expressed through top-layer margins.
@@ -1167,10 +1203,16 @@ nova:
       reason: The chevron renders with explicit classes on its own cn-accordion-trigger-icon
         element; the source's data-slot descendant selectors have no target in poetry
         markup.
+        The source's text-left keeps a trigger's words on the left where text runs
+        right to left; text-start is the same left to right, and follows the
+        direction.
       dropped:
       - "**:data-[slot=accordion-trigger-icon]:ml-auto"
       - "**:data-[slot=accordion-trigger-icon]:size-4"
       - "**:data-[slot=accordion-trigger-icon]:text-muted-foreground"
+      - text-left
+      added:
+      - text-start
     ".cn-alert":
       reason: The source's row-span icon skeleton is re-expressed as a phantom-column
         grid (grid-cols-[0_1fr] + unconditional col-start-2); the gap is y-only against
@@ -1644,6 +1686,14 @@ nova:
         are carried directly on the content panel.'
       added:
       - pt-0
+    ".cn-drawer-header":
+      reason: The source's md:text-left keeps a drawer's title and description on the
+        left where text runs right to left; md:text-start is the same left to right,
+        and follows the direction.
+      dropped:
+      - md:text-left
+      added:
+      - md:text-start
     ".cn-drawer-swipe-handle":
       reason: 'Poetry''s drawer anatomy: per-direction rules, no separate popup/handle
         parts, y-only handle geometry; the source''s floating pseudo-frame values
@@ -1732,6 +1782,22 @@ nova:
       dropped:
       - animate-caret-blink
       - duration-1000
+    ".cn-item-description":
+      reason: The source's text-left keeps an item's description on the left where
+        text runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
+    ".cn-marker":
+      reason: The source's text-left keeps a marker's words on the left where text
+        runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
     ".cn-menu-translucent":
       reason: A destructive item keeps its red on poetry's menus. Every poetry menu wears
         the translucent panel, where the source turns a destructive item's text and icon
@@ -1821,6 +1887,14 @@ nova:
       - data-invalid:border-destructive
       added:
       - in-data-invalid:border-destructive
+    ".cn-select-value":
+      reason: The source's text-left keeps a select's value on the left where text
+        runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
     ".cn-sheet-content":
       reason: Side branches ride the cn-sheet-side-* rules; native-dialog positioning
         is re-expressed through top-layer margins.
@@ -2183,14 +2257,19 @@ mira:
       reason: The chevron renders with explicit classes on its own cn-accordion-trigger-icon
         element; the source's data-slot descendant selectors have no target in poetry
         markup.
+        The source's text-left keeps a trigger's words on the left where text runs
+        right to left; text-start is the same left to right, and follows the
+        direction.
       dropped:
       - "**:data-[slot=accordion-trigger-icon]:ml-auto"
       - "**:data-[slot=accordion-trigger-icon]:size-4"
       - "**:data-[slot=accordion-trigger-icon]:text-muted-foreground"
+      - text-left
       added:
       - focus-visible:border-ring
       - focus-visible:ring-3
       - focus-visible:ring-ring/50
+      - text-start
     ".cn-alert":
       reason: The source's row-span icon skeleton is re-expressed as a phantom-column
         grid (grid-cols-[0_1fr] + unconditional col-start-2); the gap is y-only against
@@ -2646,9 +2725,15 @@ mira:
     ".cn-drawer-header":
       reason: 'Poetry''s drawer anatomy: per-direction rules, no separate popup/handle
         parts, y-only handle geometry; the source''s floating pseudo-frame values
-        are carried directly on the content panel.'
+        are carried directly on the content panel.
+        The source''s md:text-left keeps a drawer''s title and description on the left
+        where text runs right to left; md:text-start is the same left to right, and
+        follows the direction.'
+      dropped:
+      - md:text-left
       added:
       - pb-0
+      - md:text-start
     ".cn-drawer-swipe-handle":
       reason: 'Poetry''s drawer anatomy: per-direction rules, no separate popup/handle
         parts, y-only handle geometry; the source''s floating pseudo-frame values
@@ -2743,6 +2828,22 @@ mira:
       dropped:
       - animate-caret-blink
       - duration-1000
+    ".cn-item-description":
+      reason: The source's text-left keeps an item's description on the left where
+        text runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
+    ".cn-marker":
+      reason: The source's text-left keeps a marker's words on the left where text
+        runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
     ".cn-menu-translucent":
       reason: A destructive item keeps its red on poetry's menus. Every poetry menu wears
         the translucent panel, where the source turns a destructive item's text and icon
@@ -2831,6 +2932,14 @@ mira:
       dropped:
       - group-has-data-[slot=questionnaire-choice-description]/questionnaire-choice:translate-y-0.5
       - translate-y-[--spacing(0.45)]
+    ".cn-select-value":
+      reason: The source's text-left keeps a select's value on the left where text
+        runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
     ".cn-sheet-content":
       reason: Side branches ride the cn-sheet-side-* rules; native-dialog positioning
         is re-expressed through top-layer margins.
@@ -3200,14 +3309,19 @@ rhea:
       reason: The chevron renders with explicit classes on its own cn-accordion-trigger-icon
         element; the source's data-slot descendant selectors have no target in poetry
         markup.
+        The source's text-left keeps a trigger's words on the left where text runs
+        right to left; text-start is the same left to right, and follows the
+        direction.
       dropped:
       - "**:data-[slot=accordion-trigger-icon]:ml-auto"
       - "**:data-[slot=accordion-trigger-icon]:size-4"
       - "**:data-[slot=accordion-trigger-icon]:text-muted-foreground"
+      - text-left
       added:
       - focus-visible:border-ring
       - focus-visible:ring-3
       - focus-visible:ring-ring/50
+      - text-start
     ".cn-alert":
       reason: The source's row-span icon skeleton is re-expressed as a phantom-column
         grid (grid-cols-[0_1fr] + unconditional col-start-2); the gap is y-only against
@@ -3681,9 +3795,15 @@ rhea:
     ".cn-drawer-header":
       reason: 'Poetry''s drawer anatomy: per-direction rules, no separate popup/handle
         parts, y-only handle geometry; the source''s floating pseudo-frame values
-        are carried directly on the content panel.'
+        are carried directly on the content panel.
+        The source''s md:text-left keeps a drawer''s title and description on the left
+        where text runs right to left; md:text-start is the same left to right, and
+        follows the direction.'
+      dropped:
+      - md:text-left
       added:
       - pb-0
+      - md:text-start
     ".cn-drawer-swipe-handle":
       reason: 'Poetry''s drawer anatomy: per-direction rules, no separate popup/handle
         parts, y-only handle geometry; the source''s floating pseudo-frame values
@@ -3793,6 +3913,22 @@ rhea:
       dropped:
       - animate-caret-blink
       - duration-1000
+    ".cn-item-description":
+      reason: The source's text-left keeps an item's description on the left where
+        text runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
+    ".cn-marker":
+      reason: The source's text-left keeps a marker's words on the left where text
+        runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
     ".cn-menu-translucent":
       reason: A destructive item keeps its red on poetry's menus. Every poetry menu wears
         the translucent panel, where the source turns a destructive item's text and icon
@@ -3894,6 +4030,14 @@ rhea:
       added:
       - dark:data-placeholder:text-muted-foreground
       - data-placeholder:text-[oklch(from_var(--muted-foreground)_calc(l*0.85)_c_h)]
+    ".cn-select-value":
+      reason: The source's text-left keeps a select's value on the left where text
+        runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
     ".cn-sheet-content":
       reason: Side branches ride the cn-sheet-side-* rules; native-dialog positioning
         is re-expressed through top-layer margins.
@@ -4269,14 +4413,19 @@ maia:
       reason: The chevron renders with explicit classes on its own cn-accordion-trigger-icon
         element; the source's data-slot descendant selectors have no target in poetry
         markup.
+        The source's text-left keeps a trigger's words on the left where text runs
+        right to left; text-start is the same left to right, and follows the
+        direction.
       dropped:
       - "**:data-[slot=accordion-trigger-icon]:ml-auto"
       - "**:data-[slot=accordion-trigger-icon]:size-4"
       - "**:data-[slot=accordion-trigger-icon]:text-muted-foreground"
+      - text-left
       added:
       - focus-visible:border-ring
       - focus-visible:ring-[3px]
       - focus-visible:ring-ring/50
+      - text-start
     ".cn-alert":
       reason: The source's row-span icon skeleton is re-expressed as a phantom-column
         grid (grid-cols-[0_1fr] + unconditional col-start-2); the gap is y-only against
@@ -4737,9 +4886,15 @@ maia:
     ".cn-drawer-header":
       reason: 'Poetry''s drawer anatomy: per-direction rules, no separate popup/handle
         parts, y-only handle geometry; the source''s floating pseudo-frame values
-        are carried directly on the content panel.'
+        are carried directly on the content panel.
+        The source''s md:text-left keeps a drawer''s title and description on the left
+        where text runs right to left; md:text-start is the same left to right, and
+        follows the direction.'
+      dropped:
+      - md:text-left
       added:
       - pb-0
+      - md:text-start
     ".cn-drawer-swipe-handle":
       reason: 'Poetry''s drawer anatomy: per-direction rules, no separate popup/handle
         parts, y-only handle geometry; the source''s floating pseudo-frame values
@@ -4834,6 +4989,22 @@ maia:
       dropped:
       - animate-caret-blink
       - duration-1000
+    ".cn-item-description":
+      reason: The source's text-left keeps an item's description on the left where
+        text runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
+    ".cn-marker":
+      reason: The source's text-left keeps a marker's words on the left where text
+        runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
     ".cn-menu-translucent":
       reason: A destructive item keeps its red on poetry's menus. Every poetry menu wears
         the translucent panel, where the source turns a destructive item's text and icon
@@ -4923,6 +5094,14 @@ maia:
       - data-invalid:border-destructive
       added:
       - in-data-invalid:border-destructive
+    ".cn-select-value":
+      reason: The source's text-left keeps a select's value on the left where text
+        runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
     ".cn-sheet-content":
       reason: Side branches ride the cn-sheet-side-* rules; native-dialog positioning
         is re-expressed through top-layer margins.
@@ -5281,14 +5460,19 @@ luma:
       reason: The chevron renders with explicit classes on its own cn-accordion-trigger-icon
         element; the source's data-slot descendant selectors have no target in poetry
         markup.
+        The source's text-left keeps a trigger's words on the left where text runs
+        right to left; text-start is the same left to right, and follows the
+        direction.
       dropped:
       - "**:data-[slot=accordion-trigger-icon]:ml-auto"
       - "**:data-[slot=accordion-trigger-icon]:size-4"
       - "**:data-[slot=accordion-trigger-icon]:text-muted-foreground"
+      - text-left
       added:
       - focus-visible:border-ring
       - focus-visible:ring-3
       - focus-visible:ring-ring/30
+      - text-start
     ".cn-alert":
       reason: The source's row-span icon skeleton is re-expressed as a phantom-column
         grid (grid-cols-[0_1fr] + unconditional col-start-2); the gap is y-only against
@@ -5752,9 +5936,15 @@ luma:
     ".cn-drawer-header":
       reason: 'Poetry''s drawer anatomy: per-direction rules, no separate popup/handle
         parts, y-only handle geometry; the source''s floating pseudo-frame values
-        are carried directly on the content panel.'
+        are carried directly on the content panel.
+        The source''s md:text-left keeps a drawer''s title and description on the left
+        where text runs right to left; md:text-start is the same left to right, and
+        follows the direction.'
+      dropped:
+      - md:text-left
       added:
       - pb-0
+      - md:text-start
     ".cn-drawer-swipe-handle":
       reason: 'Poetry''s drawer anatomy: per-direction rules, no separate popup/handle
         parts, y-only handle geometry; the source''s floating pseudo-frame values
@@ -5864,6 +6054,22 @@ luma:
       dropped:
       - animate-caret-blink
       - duration-1000
+    ".cn-item-description":
+      reason: The source's text-left keeps an item's description on the left where
+        text runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
+    ".cn-marker":
+      reason: The source's text-left keeps a marker's words on the left where text
+        runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
     ".cn-menu-translucent":
       reason: A destructive item keeps its red on poetry's menus. Every poetry menu wears
         the translucent panel, where the source turns a destructive item's text and icon
@@ -5965,6 +6171,14 @@ luma:
       added:
       - dark:data-placeholder:text-muted-foreground
       - data-placeholder:text-[oklch(from_var(--muted-foreground)_calc(l*0.85)_c_h)]
+    ".cn-select-value":
+      reason: The source's text-left keeps a select's value on the left where text
+        runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
     ".cn-sheet-content":
       reason: Side branches ride the cn-sheet-side-* rules; native-dialog positioning
         is re-expressed through top-layer margins.
@@ -6328,10 +6542,16 @@ lyra:
       reason: The chevron renders with explicit classes on its own cn-accordion-trigger-icon
         element; the source's data-slot descendant selectors have no target in poetry
         markup.
+        The source's text-left keeps a trigger's words on the left where text runs
+        right to left; text-start is the same left to right, and follows the
+        direction.
       dropped:
       - "**:data-[slot=accordion-trigger-icon]:ml-auto"
       - "**:data-[slot=accordion-trigger-icon]:size-4"
       - "**:data-[slot=accordion-trigger-icon]:text-muted-foreground"
+      - text-left
+      added:
+      - text-start
     ".cn-alert":
       reason: The source's row-span icon skeleton is re-expressed as a phantom-column
         grid (grid-cols-[0_1fr] + unconditional col-start-2); the gap is y-only against
@@ -6723,6 +6943,14 @@ lyra:
       - backdrop:bg-black/10
       - supports-backdrop-filter:backdrop:backdrop-blur-xs
       - w-full
+    ".cn-dialog-header":
+      reason: The source's text-left keeps a dialog's title and description on the
+        left where text runs right to left; text-start is the same left to right, and
+        follows the direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
     ".cn-drawer-content":
       reason: 'Poetry''s drawer anatomy: per-direction rules, no separate popup/handle
         parts, y-only handle geometry; the source''s floating pseudo-frame values
@@ -6744,6 +6972,14 @@ lyra:
       - "[--drawer-inset:0px]"
       - backdrop:bg-black/10
       - supports-backdrop-filter:backdrop:backdrop-blur-xs
+    ".cn-drawer-header":
+      reason: The source's md:text-left keeps a drawer's title and description on the
+        left where text runs right to left; md:text-start is the same left to right,
+        and follows the direction.
+      dropped:
+      - md:text-left
+      added:
+      - md:text-start
     ".cn-drawer-swipe-handle":
       reason: 'Poetry''s drawer anatomy: per-direction rules, no separate popup/handle
         parts, y-only handle geometry; the source''s floating pseudo-frame values
@@ -6832,6 +7068,22 @@ lyra:
       dropped:
       - animate-caret-blink
       - duration-1000
+    ".cn-item-description":
+      reason: The source's text-left keeps an item's description on the left where
+        text runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
+    ".cn-marker":
+      reason: The source's text-left keeps a marker's words on the left where text
+        runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
     ".cn-menubar-item":
       reason: >-
         A destructive row in focus holds 4.5:1 in light mode. On the fill a row in focus
@@ -6917,6 +7169,14 @@ lyra:
       dropped:
       - group-has-data-[slot=questionnaire-choice-description]/questionnaire-choice:translate-y-0.5
       - translate-y-[--spacing(0.45)]
+    ".cn-select-value":
+      reason: The source's text-left keeps a select's value on the left where text
+        runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
     ".cn-sheet-content":
       reason: Side branches ride the cn-sheet-side-* rules; native-dialog positioning
         is re-expressed through top-layer margins.
@@ -7267,10 +7527,16 @@ sera:
       reason: The chevron renders with explicit classes on its own cn-accordion-trigger-icon
         element; the source's data-slot descendant selectors have no target in poetry
         markup.
+        The source's text-left keeps a trigger's words on the left where text runs
+        right to left; text-start is the same left to right, and follows the
+        direction.
       dropped:
       - "**:data-[slot=accordion-trigger-icon]:ml-auto"
       - "**:data-[slot=accordion-trigger-icon]:size-3.5"
       - "**:data-[slot=accordion-trigger-icon]:text-muted-foreground"
+      - text-left
+      added:
+      - text-start
     ".cn-alert":
       reason: The source's row-span icon skeleton is re-expressed as a phantom-column
         grid (grid-cols-[0_1fr] + unconditional col-start-2); the gap is y-only against
@@ -7708,6 +7974,14 @@ sera:
       - "[--drawer-inset:0px]"
       - backdrop:bg-black/20
       - supports-backdrop-filter:backdrop:backdrop-blur-sm
+    ".cn-drawer-header":
+      reason: The source's md:text-left keeps a drawer's title and description on the
+        left where text runs right to left; md:text-start is the same left to right,
+        and follows the direction.
+      dropped:
+      - md:text-left
+      added:
+      - md:text-start
     ".cn-drawer-swipe-handle":
       reason: 'Poetry''s drawer anatomy: per-direction rules, no separate popup/handle
         parts, y-only handle geometry; the source''s floating pseudo-frame values
@@ -7808,6 +8082,22 @@ sera:
         members ride the dictionary.
       added:
       - not-first:ml-1
+    ".cn-item-description":
+      reason: The source's text-left keeps an item's description on the left where
+        text runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
+    ".cn-marker":
+      reason: The source's text-left keeps a marker's words on the left where text
+        runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
     ".cn-menu-translucent":
       reason: A destructive item keeps its red on poetry's menus. Every poetry menu wears
         the translucent panel, where the source turns a destructive item's text and icon
@@ -7889,6 +8179,14 @@ sera:
       - data-invalid:border-destructive
       added:
       - in-data-invalid:border-destructive
+    ".cn-select-value":
+      reason: The source's text-left keeps a select's value on the left where text
+        runs right to left; text-start is the same left to right, and follows the
+        direction.
+      dropped:
+      - text-left
+      added:
+      - text-start
     ".cn-sheet-content":
       reason: Side branches ride the cn-sheet-side-* rules; native-dialog positioning
         is re-expressed through top-layer margins.
