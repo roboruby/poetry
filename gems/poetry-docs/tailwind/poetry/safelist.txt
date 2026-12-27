@@ -1288,10 +1288,10 @@ leading-tight
 left-0
 left-1/2
 lg:border-b-0
-lg:border-r
+lg:border-e
 lg:grid-cols-3
 lg:grid-cols-4
-lg:last:border-r-0
+lg:last:border-e-0
 line-clamp-1
 line-clamp-2
 list-none
@@ -1531,7 +1531,7 @@ sm:justify-between
 sm:justify-end
 sm:max-w-sm
 sm:min-h-0
-sm:odd:border-r
+sm:odd:border-e
 sm:place-items-start
 sm:row-span-2
 sm:text-left
