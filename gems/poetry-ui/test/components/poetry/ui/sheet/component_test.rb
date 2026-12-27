@@ -86,7 +86,8 @@ module Poetry
         # installed theme gives it, and states none of its own.
         def test_the_backdrop_fades_with_the_sheet_and_takes_its_time_from_it
           names = sheet_dialog(render_sheet)["class"].split
-          fade = %w[data-open:backdrop:[animation-name:enter] data-open:backdrop:fade-in-0 data-closed:backdrop:[animation-name:exit]
+          fade = %w[data-open:backdrop:[animation-name:enter] data-open:backdrop:fade-in-0
+                    data-closed:backdrop:[animation-name:exit]
                     data-closed:backdrop:fade-out-0 backdrop:[animation-duration:inherit]
                     backdrop:[animation-timing-function:inherit]]
 

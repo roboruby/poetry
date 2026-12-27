@@ -44,7 +44,8 @@ module Poetry
         # installed theme gives it, and states none of its own.
         def test_the_backdrop_fades_with_the_panel_and_takes_its_time_from_it
           names = Nokogiri::HTML5.fragment(render_dialog).at_css("dialog")["class"].split
-          fade = %w[data-open:backdrop:[animation-name:enter] data-open:backdrop:fade-in-0 data-closed:backdrop:[animation-name:exit]
+          fade = %w[data-open:backdrop:[animation-name:enter] data-open:backdrop:fade-in-0
+                    data-closed:backdrop:[animation-name:exit]
                     data-closed:backdrop:fade-out-0 backdrop:[animation-duration:inherit]
                     backdrop:[animation-timing-function:inherit]]
 
