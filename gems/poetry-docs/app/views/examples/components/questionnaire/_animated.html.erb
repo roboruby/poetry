@@ -1,10 +1,9 @@
 <%# Entrance animation per question: with_item(class:) merges onto the
     item fieldset, and data-active:animate-in runs each time an item
     becomes the visible one (hidden -> shown restarts the animation).
-    motion-reduce:animate-none respects the OS setting. %>
+    Poetry stills it for a person who asked for less motion. %>
 <% item_class = "data-active:animate-in data-active:fade-in-0 " \
-                "data-active:slide-in-from-bottom-2 data-active:duration-300 " \
-                "motion-reduce:animate-none" %>
+                "data-active:slide-in-from-bottom-2 data-active:duration-300" %>
 <%= poetry_questionnaire(url: "#", http_method: :get, class: "w-full max-w-md") do |q| %>
   <% q.with_progress %>
   <% q.with_item(name: "task", title: "What should the agent do?",

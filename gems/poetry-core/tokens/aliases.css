@@ -184,3 +184,36 @@
     @slot;
   }
 }
+
+/* motion-off: and motion-on:, for the classes of an element of your own.
+   They read what the rule above and prefersReducedMotion() read:
+   data-motion on <html> first ("reduce" or "full"), then the system's
+   preference. Tailwind's motion-reduce: and motion-safe: read the system
+   alone and are left as they are.
+
+   The condition is a :where(), so a class weighs what it would without
+   it, and it is written against the front of the class (:where(...)&),
+   which reaches <html> itself and still holds where a pseudo-element
+   follows. It cannot stand behind one: Tailwind writes before: and
+   after: around whatever comes after them, so motion-off:before:hidden
+   compiles and before:motion-off:hidden does nothing. */
+@custom-variant motion-off {
+  @media (prefers-reduced-motion: reduce) {
+    :where(:root:not([data-motion="full"]), :root:not([data-motion="full"]) *)& {
+      @slot;
+    }
+  }
+  :where(:root[data-motion="reduce"], :root[data-motion="reduce"] *)& {
+    @slot;
+  }
+}
+@custom-variant motion-on {
+  @media (prefers-reduced-motion: no-preference) {
+    :where(:root:not([data-motion="reduce"]), :root:not([data-motion="reduce"]) *)& {
+      @slot;
+    }
+  }
+  :where(:root[data-motion="full"], :root[data-motion="full"] *)& {
+    @slot;
+  }
+}

@@ -1761,10 +1761,8 @@ progress:
       - group-data-[variant=info]/progress:bg-info
       - group-data-[variant=success]/progress:bg-success
       - group-data-[variant=warning]/progress:bg-warning
-      - in-data-[motion=reduce]:animate-pulse
-      - in-data-[motion=reduce]:start-[30%]
-      - motion-reduce:animate-pulse
-      - motion-reduce:start-[30%]
+      - motion-off:animate-pulse
+      - motion-off:start-[30%]
       - repeat-infinite
       - rounded-[inherit]
       - rtl:slide-in-from-right-[350%]

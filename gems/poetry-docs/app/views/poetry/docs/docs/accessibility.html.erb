@@ -149,11 +149,10 @@
         Poetry whatever the system says, and
         <code>data-motion="full"</code> keeps its motion for a person whose
         system asks for less. It is the same attribute the motion gem's
-        effects read. Two things stay as the system asks where the
-        attribute says <code>"full"</code>, each by a class written for
-        the system's setting itself: an indeterminate progress bar goes on
-        pulsing in place, and the shimmer on text that is loading stays
-        stopped. The charts gem reads the system's setting alone.
+        effects read. One thing stays as the system asks where the attribute
+        says <code>"full"</code>: the shimmer on text that is loading stays
+        stopped, by a class written for the system's setting itself. The
+        charts gem reads the system's setting alone.
       </p>
     <% end %>
     <%= poetry_code_block(code: motion_setting_source, language: "html", label: "Reduced motion for this page, whatever the system says") %>
@@ -174,8 +173,15 @@
       <p>
         The rule finds a part by its name. An element of your own that
         moves, inside a Poetry component or beside one, is not Poetry's to
-        still: give it Tailwind's <code>motion-reduce:</code> variants, or
-        a media query as below.
+        still: give it a class with Poetry's <code>motion-off:</code>, such
+        as <code>motion-off:transition-none</code>, or write a rule as
+        below. <code>motion-off:</code> applies where motion is reduced and
+        <code>motion-on:</code> where it is allowed, and both read
+        <code>data-motion</code> before the system. Tailwind's
+        <code>motion-reduce:</code> and <code>motion-safe:</code> read the
+        system alone. On a pseudo-element the motion prefix goes first:
+        <code>motion-off:before:hidden</code> works and
+        <code>before:motion-off:hidden</code> does nothing.
       </p>
     <% end %>
     <%= poetry_code_block(code: own_motion_source, language: "css", label: "An animation of your own on a Poetry part, and its stop") %>

@@ -184,7 +184,7 @@ module Poetry
         assert_empty indicator.inner_html, "the segment is drawn, it carries no text"
         assert_nil indicator["style"]
         %w[absolute start-full w-2/5 animate-in slide-in-from-left-[350%] rtl:slide-in-from-right-[350%]
-           repeat-infinite motion-reduce:start-[30%] motion-reduce:animate-pulse].each do |token|
+           repeat-infinite motion-off:start-[30%] motion-off:animate-pulse].each do |token|
           assert_includes indicator["class"].split, token
         end
       end
@@ -198,8 +198,7 @@ module Poetry
           render_inline(Progress::Component.new(label: "Sync", **options))
             .css('[data-slot="progress-indicator"]').first["class"].split
         end
-        still = %w[motion-reduce:start-[30%] motion-reduce:animate-pulse in-data-[motion=reduce]:start-[30%]
-                   in-data-[motion=reduce]:animate-pulse]
+        still = %w[motion-off:start-[30%] motion-off:animate-pulse]
 
         assert_empty still - indicator.call(indeterminate: true)
         assert_equal still, still - indicator.call(value: 40)

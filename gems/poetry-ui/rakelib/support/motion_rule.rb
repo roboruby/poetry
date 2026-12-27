@@ -34,6 +34,11 @@ module PoetryMotion
       'under data-motion="reduce"' => [":where(:root[data-motion=reduce])", []]
     }.freeze
 
+    # Poetry's own variants for motion: the preference each is for, the
+    # page's word that switches the system's form off, and the word that
+    # switches the variant on by itself.
+    VARIANTS = { "motion-off" => %w[reduce full reduce], "motion-on" => %w[no-preference reduce full] }.freeze
+
     module_function
 
     # What is missing of the rule in a stylesheet: empty when it is whole,
@@ -53,6 +58,24 @@ module PoetryMotion
           wanted = PSEUDOS.map { |pseudo| "#{scope}#{part}#{pseudo}" }
           whole = found.any? { |at, list, said| at == around && said == declarations && (wanted - list).empty? }
           "#{what} #{form}" unless whole
+        end
+      end
+    end
+
+    # What is missing of the motion variants tokens/aliases.css defines: empty
+    # when a compiled build of {VARIANTS} holds each in both its forms, the
+    # system's under a page that does not say otherwise and the page's own,
+    # whatever the system says.
+    def variants_missing(css)
+      found = rules(css).flat_map do |around, selector, _|
+        media = around.map { |rule| squeeze(rule) }.grep(/\A@media/)
+        selectors(squeeze(selector)).map { |one| [media, one] }
+      end
+      VARIANTS.flat_map do |name, (preference, unless_page, page)|
+        { "the system's" => [["@media(prefers-reduced-motion:#{preference})"],
+                             ":root:not([data-motion=#{unless_page}])"],
+          "the page's" => [[], ":root[data-motion=#{page}]"] }.filter_map do |form, (media, scope)|
+          "#{name}: in #{form} form" unless found.include?([media, ":where(#{scope},#{scope}*).#{name}\\:hidden"])
         end
       end
     end

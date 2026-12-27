@@ -388,13 +388,18 @@ namespace :css do
     require "tailwindcss/ruby"
     require "tmpdir"
 
+    require_relative "support/motion_rule"
+
     # The variant form is Attachment's own: the kill must ride the utility
     # into its variants, not only match a bare .shimmer class.
     variant = "group-data-[upload-state=uploading]/attachment:shimmer"
 
+    # An app's own classes, in both of Poetry's variants for motion.
+    own = PoetryMotion::Rule::VARIANTS.keys.map { |name| "#{name}:hidden" }
+
     compile = lambda do |*flags|
       Dir.mktmpdir("poetry-motion-probe") do |dir|
-        File.write(File.join(dir, "probe.txt"), "shimmer #{variant}\n")
+        File.write(File.join(dir, "probe.txt"), "shimmer #{variant} #{own.join(" ")}\n")
         File.write(File.join(dir, "entry.css"), <<~CSS)
           @import "tailwindcss";
           @import "#{Poetry::Core.root.join("vendor/shadcn-tailwind/tailwind.css")}";
@@ -425,8 +430,13 @@ namespace :css do
 
     # The rule that stills every named part: whole in a plain build and in
     # a minified one, as a host's production build is.
-    require_relative "support/motion_rule"
     { "a plain build" => compiled, "a minified build" => compile.call("--minify") }.each do |build, css|
+      unheard = PoetryMotion::Rule.variants_missing(css)
+      unless unheard.empty?
+        abort "reduced-motion probe FAILED: in #{build} an app's own classes do not follow data-motion on <html> " \
+              "(#{unheard.join("; ")}) - tokens/aliases.css defines motion-off: and motion-on:, each in two forms"
+      end
+
       missing = PoetryMotion::Rule.missing(css)
       next if missing.empty?
 
@@ -444,6 +454,7 @@ namespace :css do
     end
 
     puts "reduced-motion contract verified in the compiled artifact (shimmer kill present, variants included; " \
-         "the rule that stills named parts whole in both forms, plain and minified, outside every layer)"
+         "the rule that stills named parts whole in both forms, plain and minified, outside every layer; " \
+         "motion-off: and motion-on: follow data-motion)"
   end
 end

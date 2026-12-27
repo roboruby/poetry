@@ -25,15 +25,13 @@ module Poetry
         # start and the travel follow the writing direction. It takes the
         # track's own rounding, whatever the theme draws. Under reduced
         # motion it stands in the middle and pulses instead: under the
-        # system's preference, and inside a page that says
-        # data-motion="reduce", an app's own setting for the same.
+        # system's preference or the page's own data-motion, which
+        # motion-off: reads first.
         element :indicator_indeterminate, "absolute top-0 start-full w-2/5 rounded-[inherit] " \
                                           "animate-in slide-in-from-left-[350%] " \
                                           "rtl:slide-in-from-right-[350%] animation-duration-1000 " \
                                           "ease-out repeat-infinite " \
-                                          "motion-reduce:start-[30%] motion-reduce:animate-pulse " \
-                                          "in-data-[motion=reduce]:start-[30%] " \
-                                          "in-data-[motion=reduce]:animate-pulse"
+                                          "motion-off:start-[30%] motion-off:animate-pulse"
         element :label, "cn-progress-label"
         element :value, "cn-progress-value"
       end

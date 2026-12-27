@@ -231,6 +231,9 @@ class PoetryTesterProofs
                                               "reduced, by the system or by data-motion on <html>",
     motion_drawer_does_not_give: "drawer pulled up against its open edge gives where motion is allowed and stays " \
                                  "where it is where motion is reduced, by the system or by data-motion on <html>",
+    motion_variants_follow_the_page: "motion variants follow the page: an app's own element wearing motion-off: " \
+                                     "is stilled where motion is reduced and nowhere else, by the system or by " \
+                                     "data-motion on <html>",
     sheets_enter_from_their_starting_style: "sheet styled through the starting-style hook comes in from where " \
                                             "that style puts it, and never steps away from rest on the way",
     sidebars_enter_from_their_starting_style: "sidebar's dialog for a narrow window, styled through the " \
@@ -1854,6 +1857,26 @@ class PoetryTesterProofs
       came!(facts, "the carousel did not go to its next slide") do
         @session.evaluate_script("document.querySelector(\"[data-slot='carousel-content']\").scrollLeft").positive?
       end
+    end
+  end
+
+  # An element of the app's own, with no part name, so Poetry's rule never
+  # reaches it: only the variant says where it stands. The class is one
+  # the progress bar wears, so the previews' stylesheet holds it, and it
+  # is a place and not a movement, which the previews' layout would switch off.
+  def motion_variants_follow_the_page
+    in_each_motion_state("/previews/poetry/ui/progress/indeterminate") do |facts|
+      left = @session.evaluate_script(<<~JS)
+        (() => {
+          const box = document.createElement("div");
+          box.style.cssText = "position: relative; width: 200px";
+          box.innerHTML = '<div class="absolute start-full motion-off:start-[30%]"></div>';
+          document.body.append(box);
+          return getComputedStyle(box.firstElementChild).left;
+        })()
+      JS
+      wanted = facts[:still] ? "60px" : "200px"
+      raise "#{facts[:label]}, motion-off: put it at #{left}, not #{wanted}" unless left == wanted
     end
   end
 

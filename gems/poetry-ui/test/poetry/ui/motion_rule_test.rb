@@ -31,6 +31,45 @@ module Poetry
         assert_empty Rule.missing(rule)
       end
 
+      # A build of motion-off:hidden and motion-on:hidden, one form of each to
+      # a line, as a compile writes them.
+      def variants
+        Rule::VARIANTS.flat_map do |name, (preference, unless_page, page)|
+          system = ":root:not([data-motion=\"#{unless_page}\"])"
+          query = "@media (prefers-reduced-motion: #{preference})"
+          said = ":root[data-motion=\"#{page}\"]"
+          ["#{query} { :where(#{system}, #{system} *).#{name}\\:hidden { a: b } }",
+           ":where(#{said}, #{said} *).#{name}\\:hidden { a: b }"]
+        end
+      end
+
+      def test_the_motion_variants_are_whole_when_each_has_both_forms
+        assert_empty Rule.variants_missing(variants.join("\n"))
+        assert_empty Rule.variants_missing("@layer utilities {\n#{variants.join("\n")}\n}")
+      end
+
+      def test_a_motion_variant_with_a_form_gone_is_missed_by_name
+        names = Rule::VARIANTS.keys.flat_map { |name| ["#{name}: in the system's form", "#{name}: in the page's form"] }
+
+        variants.each_index do |at|
+          rest = variants.reject.with_index { |_, index| index == at }
+
+          assert_equal [names[at]], Rule.variants_missing(rest.join("\n"))
+        end
+        assert_equal names, Rule.variants_missing(".motion-off\\:hidden { a: b }")
+      end
+
+      def test_a_motion_variants_page_form_inside_a_media_query_is_missed
+        assert_equal ["motion-off: in the page's form"],
+                     Rule.variants_missing(variants.tap { |all| all[1] = "@media print { #{all[1]} }" }.join("\n"))
+      end
+
+      def test_a_motion_variant_a_minifier_wrote_into_one_rule_with_another_is_found
+        merged = variants.map { |rule| rule.sub("{ a: b }") { ", .other { a: b }" } }
+
+        assert_empty Rule.variants_missing(merged.join("\n"))
+      end
+
       def test_a_stylesheet_without_the_rule_lacks_all_of_it
         assert_equal ["transitions under the system's preference", "animations under the system's preference",
                       'transitions under data-motion="reduce"', 'animations under data-motion="reduce"'],

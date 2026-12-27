@@ -46,10 +46,14 @@ module Poetry
         assert_empty(missing.map { |row| "#{row.title} (#{row.page})" })
       end
 
-      def test_a_row_is_held_in_states_the_gate_knows_and_under_the_preference_first
+      # A part that runs one thing with motion and another without takes two
+      # rows, and one of them holds it under the preference.
+      def test_a_row_is_held_in_states_the_gate_knows_and_its_part_under_the_preference
+        held = rows.select { |row| row.states.include?(:preference) }.map { |row| [row.page, row.part] }
+
         rows.each do |row|
           assert_empty row.states - PoetryMotion::STATES.keys, row.title
-          assert_includes row.states, :preference, row.title
+          assert_includes held, [row.page, row.part], row.title
         end
       end
 

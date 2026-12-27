@@ -36,7 +36,7 @@ visual fragments under `themes/`.
   emulates but a spinner, a pulse, the caret's blink or a scroll fade
   (`tools/visual/running.rb`). An element that moves and is none of
   these fails the walk with its page: give it a part name, so Poetry's
-  rule reaches it, or `motion-reduce:` classes of its own.
+  rule reaches it, or `motion-off:` classes of its own.
 - `bundle exec rake test:content_security_policy` — every preview page
   and block again (Chrome), in a host that sends the Content Security
   Policy the docs tell an app to set (`test/dummy/config/content_security_policy.rb`:

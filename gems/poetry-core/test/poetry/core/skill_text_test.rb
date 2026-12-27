@@ -88,8 +88,8 @@ module Poetry
 
         assert_includes text, "Reduced motion is honoured for you: every component is stilled for a person who asked"
         assert_includes text, "(the system's setting, or `data-motion=\"reduce\"` on `<html>`)"
-        assert_includes text, "never add `motion-reduce:` to a Poetry helper"
-        assert_includes text, "Motion on an element of your own is yours to still"
+        assert_includes text, "never add a motion class to a Poetry helper"
+        assert_includes text, "Motion on an element of your own is yours to still with `motion-off:`"
       end
 
       def test_app_components_get_their_own_index_and_files
