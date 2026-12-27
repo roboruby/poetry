@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
+import { morphChildren } from "./support/morph"
 
 // poetry--core--checked JS-unit: the toggle family's shared checked machine
 // (Checkbox tri-state + Switch binary, one controller, zero fork). What
@@ -212,5 +213,160 @@ describe("poetry--core--checked", () => {
     await nextFrame()
 
     expect(el("box-input").checked).toBe(true) // the checked attribute pair (server truth) won
+  })
+
+  // What the server rendered and what a person did meet under a morph.
+  // Everything that says the state has to say the same one: the control,
+  // its aria, its indicator and the input that posts.
+  const says = () => ({
+    aria: el("box").getAttribute("aria-checked"),
+    control: checkedAttrs(el("box")),
+    part: checkedAttrs(el("indicator")),
+    checked: el("box-input").checked,
+    mixed: el("box-input").indeterminate,
+    posts: new FormData(el("form")).getAll("pref").sort()
+  })
+  const saying = (state) => ({
+    aria: { checked: "true", unchecked: "false", indeterminate: "mixed" }[state],
+    control: [`data-${state}`],
+    part: [`data-${state}`],
+    checked: state === "checked",
+    mixed: state === "indeterminate",
+    posts: state === "checked" ? ["0", "1"] : ["0"]
+  })
+  // The input stands after its control, and a page may put it before.
+  const pages = {
+    "the input after its control": (state) => markup({ state }),
+    "the input before its control": (state) => {
+      const template = document.createElement("template")
+      template.innerHTML = markup({ state })
+      const form = template.content.firstElementChild
+      form.prepend(form.querySelector("#box-input"))
+      return template.innerHTML
+    }
+  }
+
+  describe.each(Object.entries(pages))("under a morph, %s", (_, page) => {
+    const start = async (state) => {
+      application.stop()
+      document.body.innerHTML = page(state)
+      application = Application.start()
+      registerPoetryControllers(application)
+      await nextFrame()
+    }
+    const serve = (state) => morphChildren(document.body, page(state))
+    const press = async () => {
+      click(el("box"))
+      await nextFrame()
+    }
+    const reset = async () => {
+      el("form").reset()
+      await nextAnimationFrame()
+    }
+    const states = ["checked", "unchecked", "indeterminate"]
+    const changes = states.flatMap((from) => states.filter((to) => to !== from).map((to) => [from, to]))
+
+    it.each(changes)("a box no one touched goes from %s to the server's %s, and a reset leaves it there", async (from, to) => {
+      await start(from)
+      const heard = []
+      el("form").addEventListener("change", () => heard.push("change"))
+
+      await serve(to)
+      expect(says()).toEqual(saying(to))
+      expect(heard, "no one pressed anything").toEqual([])
+
+      await reset()
+      expect(says()).toEqual(saying(to))
+    })
+
+    it.each(states)("a box a person checked stays so when the server says %s, and a reset gives the server's", async (served) => {
+      await start("unchecked")
+      await press()
+
+      await serve("unchecked")
+      expect(says()).toEqual(saying("checked"))
+
+      await serve(served)
+      expect(says()).toEqual(saying("checked"))
+
+      await reset()
+      expect(says()).toEqual(saying(served))
+    })
+
+    it("a mixed box a person cleared stays clear, though its input is as the server rendered it", async () => {
+      await start("indeterminate")
+      await press()
+      await press()
+
+      await serve("checked")
+      expect(says()).toEqual(saying("unchecked"))
+
+      await reset()
+      expect(says()).toEqual(saying("checked"))
+    })
+
+    it("a box changed and changed back is the server's", async () => {
+      await start("checked")
+      await press()
+      await press()
+
+      await serve("unchecked")
+
+      expect(says()).toEqual(saying("unchecked"))
+    })
+
+    it.each(["unchecked", "indeterminate"])("a box the server came to agree with is the server's, which then says %s", async (next) => {
+      await start("unchecked")
+      await press()
+
+      await serve("checked")
+      expect(says()).toEqual(saying("checked"))
+
+      await serve(next)
+      expect(says()).toEqual(saying(next))
+    })
+  })
+
+  it("a box restored with a person's state still knows the server's", async () => {
+    application.stop()
+    document.body.innerHTML = markup({ state: "checked" })
+    el("box-input").defaultChecked = false
+    application = Application.start()
+    registerPoetryControllers(application)
+    await nextFrame()
+
+    await morphChildren(document.body, markup({ state: "unchecked" }))
+
+    expect(says()).toEqual(saying("checked"))
+  })
+
+  it("a box with no input follows the same rule", async () => {
+    application.stop()
+    application = await mount({ inputId: null })
+    click(el("box"))
+    await nextFrame()
+
+    await morphChildren(document.body, markup({ inputId: null }))
+    expect(checkedAttrs(el("box"))).toEqual(["data-checked"])
+
+    click(el("box"))
+    await nextFrame()
+    await morphChildren(document.body, markup({ inputId: null, state: "checked" }))
+    expect(checkedAttrs(el("box"))).toEqual(["data-checked"])
+    expect(el("box").getAttribute("aria-checked")).toBe("true")
+
+    await morphChildren(document.body, markup({ inputId: null }))
+    expect(checkedAttrs(el("box")), "the server's again").toEqual(["data-unchecked"])
+  })
+
+  it("set() with silent writes the state everywhere and dispatches nothing", () => {
+    const heard = []
+    for (const type of ["change", "poetry:checkbox:change"]) el("form").addEventListener(type, () => heard.push(type))
+
+    for (const [state, name] of [["indeterminate", "indeterminate"], [true, "checked"], [false, "unchecked"]]) {
+      controllerFor(application, el("box")).set(state, { silent: true })
+      expect(says()).toEqual(saying(name))
+    }
+    expect(heard).toEqual([])
   })
 })

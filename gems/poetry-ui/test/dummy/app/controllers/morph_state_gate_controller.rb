@@ -10,7 +10,9 @@
 # server opens it and closes it. The region cookie puts a deferred region
 # on the page and takes it off again. The files_open cookie names the
 # folders the server renders open in a table whose rows open, and the
-# files_extra cookie adds a file to the first of them.
+# files_extra cookie adds a file to the first of them. The picks cookie
+# (a, b or c) is what the server has chosen in a form of boxes, tags and
+# native controls.
 class MorphStateGateController < ApplicationController
   layout "stable_id_gate"
 
@@ -20,6 +22,7 @@ class MorphStateGateController < ApplicationController
     @region = cookies[:region] == "1"
     @files_state = Poetry::Ui::DataTable::State.from_params({}, sortable: [])
     @files_open = cookies[:files_open].to_s.split(",")
+    @picks = cookies[:picks].presence || "a"
     @files = gate_files(extra: cookies[:files_extra] == "1")
   end
 

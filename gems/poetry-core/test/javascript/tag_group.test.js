@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
+import { morphChildren } from "./support/morph"
 
 // The TagGroup removal engine: Delete/
 // Backspace removes the focused tag (row-origin keys only) when it carries
@@ -894,5 +895,83 @@ describe("poetry--core--tag-group", () => {
     expect(morphKeeps("alpha-selection", "checked")).toBe(true)
     expect(["data-selected", "aria-selected"].map((name) => morphKeeps("beta", name))).toEqual([false, false])
     expect(morphKeeps("beta-selection", "checked")).toBe(false)
+  })
+
+  describe("a selection that posts, under a morph", () => {
+    const page = (mode, ...selected) =>
+      groupMarkup(["alpha", "beta", "gamma"].map((id) => tag(id, { selected: selected.includes(id), posts: "picked[]" })), { mode })
+    const start = async (mode, ...selected) => {
+      el("host").innerHTML = `<form id="form">${page(mode, ...selected)}</form>`
+      await nextFrame()
+    }
+    const serve = (mode, ...selected) => morphChildren(el("form"), page(mode, ...selected))
+    const press = async (id) => {
+      el(`${id}-text`).click()
+      await nextFrame()
+    }
+    const drawn = () => ["alpha", "beta", "gamma"].filter((id) => {
+      expect(el(id).getAttribute("aria-selected")).toBe(String(el(id).hasAttribute("data-selected")))
+      return el(id).hasAttribute("data-selected")
+    })
+    const posts = () => new FormData(el("form")).getAll("picked[]")
+    const expectBoth = (...ids) => {
+      expect(drawn()).toEqual(ids)
+      expect(posts()).toEqual(ids)
+    }
+
+    it("no one touched is the server's, drawn and posted", async () => {
+      await start("multiple", "alpha")
+
+      await serve("multiple", "beta", "gamma")
+
+      expectBoth("beta", "gamma")
+    })
+
+    it("keeps each tag a person toggled, and takes the server's for the rest", async () => {
+      await start("multiple", "alpha")
+      await press("beta")
+
+      await serve("multiple", "gamma")
+
+      expectBoth("beta", "gamma")
+    })
+
+    it("follows the server where a person changed and changed back, or it came to agree", async () => {
+      await start("multiple")
+      await press("alpha")
+      await press("alpha")
+      await press("beta")
+
+      await serve("multiple", "alpha", "beta")
+      expectBoth("alpha", "beta")
+
+      await serve("multiple", "gamma")
+      expectBoth("gamma")
+    })
+
+    it("single stays one tag: the person's while it differs, then the server's", async () => {
+      await start("single", "alpha")
+      await press("beta")
+
+      await serve("single", "gamma")
+      expectBoth("beta")
+
+      await serve("single", "beta")
+      expectBoth("beta")
+
+      await serve("single", "alpha")
+      expectBoth("alpha")
+    })
+
+    it("a reset after a morph gives what the server rendered last", async () => {
+      await start("single", "alpha")
+      await press("beta")
+      await serve("single", "gamma")
+
+      el("form").reset()
+      await new Promise((resolve) => requestAnimationFrame(() => resolve()))
+
+      expectBoth("gamma")
+    })
   })
 })

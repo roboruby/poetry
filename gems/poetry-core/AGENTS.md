@@ -203,7 +203,11 @@ files against the manifest stamped at last bless.
   (`helpers/morph_guard.js`, installed once by `registerPoetryControllers`)
   keeps what the client changed across a Turbo morph: per element and
   attribute, by observation, with form controls judged against their
-  defaults. A change the server made on purpose still lands on anything
+  defaults as the morph reaches them, before it writes any. What mirrors
+  a control that posts follows the control's rule and not its own
+  (`checked`, `tag-group`: `releaseAttributes` or `claimAttributes` as
+  the morph reaches it, the input written again once it has passed). A
+  change the server made on purpose still lands on anything
   the client never touched; a controller never patches a morph itself.
   Overlays still close before Turbo caches a restoration snapshot, and a
   dialog closes on its own form's successful submission.

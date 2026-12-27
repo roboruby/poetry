@@ -1,0 +1,83 @@
+// A morph as Turbo runs one, for a test with no Turbo in it: the same
+// events, asked in the same order, with the same writes between them. The
+// order is the point. An element's attributes are written first, each
+// after its turbo:before-morph-attribute; only then is the live value of
+// a form control compared and asked about, when the attribute that is its
+// default has already changed. Children are paired by their place: what
+// moves and what is added is the browser gates' to prove.
+
+const ask = (element, attributeName, mutationType) =>
+  element.dispatchEvent(new CustomEvent("turbo:before-morph-attribute", {
+    bubbles: true, cancelable: true, detail: { attributeName, mutationType }
+  }))
+
+function syncAttributes(current, served) {
+  for (const { name, value } of [...served.attributes]) {
+    if (ask(current, name, "update") && current.getAttribute(name) !== value) current.setAttribute(name, value)
+  }
+  for (const { name } of [...current.attributes].reverse()) {
+    if (!served.hasAttribute(name) && ask(current, name, "remove")) current.removeAttribute(name)
+  }
+}
+
+function syncLive(current, served, name) {
+  const wanted = served[name]
+  if (wanted === current[name]) return
+
+  const written = ask(current, name, "update")
+  if (written) current[name] = wanted
+  if (wanted && written) current.setAttribute(name, "")
+  if (!wanted && ask(current, name, "remove")) current.removeAttribute(name)
+}
+
+function syncControl(current, served) {
+  if (current instanceof HTMLInputElement) {
+    const [live, wanted] = [current.value, served.value]
+
+    syncLive(current, served, "checked")
+    syncLive(current, served, "disabled")
+    if (!served.hasAttribute("value")) {
+      if (!ask(current, "value", "remove")) return
+      current.value = ""
+      current.removeAttribute("value")
+    } else if (live !== wanted && ask(current, "value", "update")) {
+      current.setAttribute("value", wanted)
+      current.value = wanted
+    }
+  } else if (current instanceof HTMLOptionElement) {
+    syncLive(current, served, "selected")
+  } else if (current instanceof HTMLTextAreaElement) {
+    if (ask(current, "value", "update") && current.value !== served.value) current.value = served.value
+  }
+}
+
+function morphElement(current, served) {
+  const detail = { currentElement: current, newElement: served }
+
+  if (!current.dispatchEvent(new CustomEvent("turbo:before-morph-element", { bubbles: true, cancelable: true, detail }))) return
+
+  syncAttributes(current, served)
+  syncControl(current, served)
+  if (current.children.length === 0) {
+    if (current.textContent !== served.textContent) current.textContent = served.textContent
+  } else {
+    [...current.children].forEach((child, index) => morphElement(child, served.children[index]))
+  }
+  current.dispatchEvent(new CustomEvent("turbo:morph-element", { bubbles: true, detail }))
+}
+
+/**
+ * Morphs an element's children to the ones in `html`, then waits until
+ * what a morph leaves for after itself has run.
+ *
+ * @param {Element} element
+ * @param {string} html - the same tree, as the server renders it now
+ * @returns {Promise<void>}
+ */
+export async function morphChildren(element, html) {
+  const template = document.createElement("template")
+
+  template.innerHTML = html
+  ;[...element.children].forEach((child, index) => morphElement(child, template.content.children[index]))
+  await new Promise((resolve) => setTimeout(resolve, 0))
+}

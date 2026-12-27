@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { useAnnounce } from "@poetry/controllers/behaviors/announce"
 import { useListen } from "@poetry/controllers/behaviors/listen"
+import { claimAttributes, releaseAttributes } from "@poetry/controllers/helpers/morph_guard"
 import { teardown } from "@poetry/controllers/helpers/scope"
 import { setState } from "@poetry/controllers/helpers/state"
 
@@ -10,6 +11,7 @@ const ROW = "[data-slot='tag-group-tag']"
 const LINK = "a[data-slot='tag-group-link'][href]"
 const REMOVE = "[data-slot='tag-group-remove']"
 const SELECTION_INPUT = "[data-slot='tag-group-selection-input']"
+const SELECTION_MARKS = ["data-selected", "aria-selected"]
 
 // What in a tag keeps a click to itself: the remove button, a link tag's
 // link, and anything else a person operates that a tag's content holds,
@@ -62,7 +64,11 @@ const TAG_CONTROLS = [
  * from the pressed tag's checkbox, says the count through the shared live
  * region, and dispatches poetry:tag-group:selection-change with every
  * selected value in tag order and the values the gesture added and
- * dropped; removing a selected tag dispatches it too.
+ * dropped; removing a selected tag dispatches it too. Under a Turbo
+ * morph a tag that posts and its checkbox are one: both keep what the
+ * person chose while the checkbox differs from the one the server
+ * rendered last, and both follow the server when it does not. In single
+ * the group is one choice, kept or not as a whole.
  */
 export default class TagGroupController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -79,6 +85,9 @@ export default class TagGroupController extends Controller {
   }
 
   #announce = null
+  // The tags whose selection the morph under way leaves to the person;
+  // null between morphs.
+  #kept = null
   #onFocusin = () => this.element.setAttribute("aria-live", "polite")
   #onFocusout = (event) => {
     if (this.element.contains(event.relatedTarget)) return
@@ -102,6 +111,7 @@ export default class TagGroupController extends Controller {
     this.#announce = useAnnounce(this)
     this.#reconcile()
     this.#followReset()
+    useListen(this, this.element, "turbo:before-morph-element", this.#morphReaches)
   }
 
   /** Unwires the listeners and lets go of the shared live region. */
@@ -303,6 +313,55 @@ export default class TagGroupController extends Controller {
         if (input) this.#write(row, input.checked)
       }
     }))
+  }
+
+  // Hears a morph reach a tag (turbo:before-morph-element), before it
+  // writes anything there. At the first one no tag has changed yet, so
+  // that is when what the person chose is read off the checkboxes; once
+  // the morph has passed, each checkbox says what its tag says. A tag
+  // with no checkbox is left to the morph guard.
+  #morphReaches = ({ target, detail }) => {
+    if (!target.matches(ROW) || !detail?.newElement || !target.querySelector(SELECTION_INPUT)) return
+
+    if (!this.#kept) {
+      const posting = this.#postingRows()
+      const changed = posting.filter((row) => {
+        const input = row.querySelector(SELECTION_INPUT)
+
+        return input.checked !== input.defaultChecked
+      })
+
+      this.#kept = new Set(changed.length > 0 && this.selectionModeValue === "single" ? posting : changed)
+      queueMicrotask(() => this.#settle())
+    }
+
+    const settle = this.#kept.has(target) ? claimAttributes : releaseAttributes
+
+    settle(target, SELECTION_MARKS)
+  }
+
+  /**
+   * Once a morph has passed: each checkbox says what its tag says, and in
+   * single a selection the person made is the only one.
+   */
+  #settle() {
+    const kept = this.#kept
+    const whole = this.selectionModeValue === "single" && kept.size > 0
+
+    this.#kept = null
+    // A tag the morph added can come selected beside the person's.
+    for (const row of this.#postingRows()) {
+      this.#write(row, row.hasAttribute("data-selected") && (!whole || kept.has(row)))
+    }
+  }
+
+  /**
+   * The tags whose selection posts.
+   *
+   * @returns {HTMLElement[]}
+   */
+  #postingRows() {
+    return this.#selectableRows().filter((row) => row.querySelector(SELECTION_INPUT))
   }
 
   #remove(row) {

@@ -57,6 +57,34 @@
     <% table.with_column("Kind") { |file| file[:children] ? "Folder" : "File" } %>
   <% end %>
 
+  <%# Controls that post, each rendered by the picks cookie: a box that
+      takes all three states, a switch, a select-all box over its rows, a
+      choice of one among tags, and the browser's own. %>
+  <form id="gate-picks" class="flex flex-col gap-3">
+    <%= poetry_checkbox(id: "gate-box", name: "box", checked: { "a" => false, "b" => true, "c" => :indeterminate }[@picks],
+                        "aria-label" => "Box") %>
+    <%= poetry_switch(id: "gate-switch", name: "switch", checked: @picks != "b", "aria-label" => "Switch") %>
+    <div data-controller="poetry--core--checkbox-group"
+         data-action="poetry:checkbox:change->poetry--core--checkbox-group#changed">
+      <%= poetry_checkbox(id: "gate-all", name: "all", checked: { "a" => false, "b" => :indeterminate, "c" => true }[@picks],
+                          "aria-label" => "All", "data-poetry--core--checkbox-group-target" => "all") %>
+      <% %w[one two three].each do |row| %>
+        <%= poetry_checkbox(id: "gate-#{row}", name: row, checked: @picks == "c" || (@picks == "b" && row == "one"),
+                            "aria-label" => row, "data-poetry--core--checkbox-group-target" => "item") %>
+      <% end %>
+    </div>
+    <%= poetry_tag_group(id: "gate-tags", label: "Tags", selection_mode: :single, selection_name: "tag",
+                         selected: [@picks]) do |group| %>
+      <% %w[a b c].each { |value| group.with_tag(value: value, label: value) } %>
+    <% end %>
+    <% %w[a b c].each do |value| %>
+      <%= radio_button_tag :radio, value, value == @picks, "aria-label" => value %>
+    <% end %>
+    <%= select_tag :select, options_for_select(%w[a b c], @picks), "aria-label" => "Select" %>
+    <%= text_field_tag :text, @picks, "aria-label" => "Text" %>
+    <%= text_area_tag :area, @picks, "aria-label" => "Area" %>
+  </form>
+
   <%# Two deferred regions the region cookie puts on the page. What the
       first loads stays through a morph, and it goes when the cookie says
       so. The second sits two screens down, so a refresh finds it not yet

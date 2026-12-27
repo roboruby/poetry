@@ -1,4 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
+import { useListen } from "@poetry/controllers/behaviors/listen"
+import { ownsAttribute } from "@poetry/controllers/helpers/morph_guard"
+import { teardown } from "@poetry/controllers/helpers/scope"
 import { stateOf } from "@poetry/controllers/helpers/state"
 
 const EVENT_PREFIX = "poetry:checkbox-group"
@@ -22,6 +25,11 @@ const EVENT_PREFIX = "poetry:checkbox-group"
  * (the DataTable disabledBehavior 'selection' doctrine;
  * table_selection_controller runs this same recipe over the DataTable's
  * row boxes, adding Shift ranges, the row click and the announcements).
+ *
+ * After a Turbo morph that left any box to the person, the parent is
+ * derived again, with no event: its rows are then part the person's and
+ * part the server's, which the server's parent knows nothing of. A morph
+ * that found every box untouched leaves the parent as rendered.
  */
 export default class CheckboxGroupController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -31,6 +39,28 @@ export default class CheckboxGroupController extends Controller {
   static targets = ["all", "item"]
 
   #applying = false
+  #morphing = false
+
+  /** Hears a morph reach anything in the group. */
+  connect() {
+    useListen(this, this.element, "turbo:before-morph-element", () => {
+      if (this.#morphing) return
+
+      this.#morphing = true
+      // A morph is synchronous: a microtask runs once it has passed.
+      queueMicrotask(() => {
+        this.#morphing = false
+        if (this.hasAllTarget && [this.allTarget, ...this.itemTargets].some((box) => ownsAttribute(box, "aria-checked"))) {
+          this.#reflectParent({ silent: true })
+        }
+      })
+    })
+  }
+
+  /** Unwires the morph listener. */
+  disconnect() {
+    teardown(this)
+  }
 
   /**
    * The wrapper's data-action route for every bubbling checkbox change: a
@@ -68,7 +98,7 @@ export default class CheckboxGroupController extends Controller {
     this.#applying = false
   }
 
-  #reflectParent() {
+  #reflectParent({ silent = false } = {}) {
     if (!this.hasAllTarget) return
 
     const enabled = this.#enabled()
@@ -80,7 +110,7 @@ export default class CheckboxGroupController extends Controller {
     if (stateOf(this.allTarget) === state) return
 
     this.#applying = true
-    this.#checkedController(this.allTarget)?.set(state === "indeterminate" ? state : state === "checked")
+    this.#checkedController(this.allTarget)?.set(state === "indeterminate" ? state : state === "checked", { silent })
     this.#applying = false
   }
 

@@ -1,7 +1,10 @@
 import { Controller } from "@hotwired/stimulus"
+import { claimAttributes, releaseAttributes } from "@poetry/controllers/helpers/morph_guard"
 import { setState, stateOf } from "@poetry/controllers/helpers/state"
 
 const EVENT_PREFIXES = ["poetry:checkbox", "poetry:switch", "poetry:checked"]
+// What says the state, on the control and on its parts.
+const MARKS = ["aria-checked", "data-checked", "data-unchecked", "data-indeterminate"]
 
 /**
  * The toggle family's checked-state owner (Checkbox introduces it; Switch
@@ -26,6 +29,12 @@ const EVENT_PREFIXES = ["poetry:checkbox", "poetry:switch", "poetry:checked"]
  * handler, so Enter toggles via the native button click (a deliberate
  * asymmetry, keyed off the role - no controller fork).
  *
+ * Under a Turbo morph the control, its parts and the input are one: all
+ * keep the person's state while it differs from the one the server
+ * rendered last, and all follow the server when it does not (the morph
+ * guard's rule for a form control). A state changed and changed back, or
+ * one the server has come to agree with, is the server's again.
+ *
  * No inputId value -> pure visual mode: state lives on the button's
  * checked attributes alone (controlled-UI cases like DataTable row selection).
  * The component-flavored prefixes the dynamic dispatch below emits under
@@ -47,7 +56,9 @@ export default class CheckedController extends Controller {
   #keydown = null
   #reset = null
   #form = null
-  #initialIndeterminate = false
+  // The state the server rendered last: what a form reset goes back to,
+  // and what tells a person's state from the server's under a morph.
+  #served = null
 
   /**
    * Reconcile-on-connect: derives input.checked/indeterminate from the
@@ -63,9 +74,10 @@ export default class CheckedController extends Controller {
     if (input) {
       const state = this.#state()
 
-      this.#initialIndeterminate = state === "indeterminate"
-      input.checked = state === "checked"
-      input.indeterminate = this.#initialIndeterminate
+      // A page restored from the cache may hold a person's state: the
+      // input's default is still the server's.
+      this.#served ??= state === "indeterminate" ? state : (input.defaultChecked ? "checked" : "unchecked")
+      this.#fill(input, state)
 
       // Native form reset restores the server-rendered checked attribute -
       // initial-state restore for free; rAF because
@@ -74,12 +86,15 @@ export default class CheckedController extends Controller {
 
       if (this.#form) {
         this.#reset = () => window.requestAnimationFrame(() => {
-          input.indeterminate = this.#initialIndeterminate
+          input.indeterminate = this.#served === "indeterminate"
           this.#reflect(input.indeterminate ? "indeterminate" : (input.checked ? "checked" : "unchecked"))
         })
         this.#form.addEventListener("reset", this.#reset)
       }
     }
+
+    this.#served ??= this.#state()
+    this.element.addEventListener("turbo:before-morph-element", this.#morphReaches)
 
     // WAI-ARIA: a checkbox does not activate on Enter (Space only - the
     // form's Enter-to-submit is unaffected). Keyed off the role so the
@@ -92,8 +107,9 @@ export default class CheckedController extends Controller {
     }
   }
 
-  /** Unwires the keydown and form-reset listeners. */
+  /** Unwires the keydown, morph and form-reset listeners. */
   disconnect() {
+    this.element.removeEventListener("turbo:before-morph-element", this.#morphReaches)
     if (this.#keydown) this.element.removeEventListener("keydown", this.#keydown)
     if (this.#reset && this.#form) this.#form.removeEventListener("reset", this.#reset)
 
@@ -133,11 +149,15 @@ export default class CheckedController extends Controller {
    * checkbox_group_controller - re-enters indeterminate this way).
    *
    * @param {boolean | "indeterminate"} state
+   * @param {Object} [options]
+   * @param {boolean} [options.silent=false] - no events: a state that
+   *   follows from a render, which no one pressed for
    */
-  set(state) {
+  set(state, { silent = false } = {}) {
     if (this.#disabled()) return
 
-    if (state === "indeterminate") this.#commitIndeterminate()
+    if (silent) this.#show(state === "indeterminate" ? state : (state ? "checked" : "unchecked"))
+    else if (state === "indeterminate") this.#commitIndeterminate()
     else this.#commit(Boolean(state), { wasIndeterminate: this.#state() === "indeterminate" })
   }
 
@@ -179,6 +199,45 @@ export default class CheckedController extends Controller {
     })
   }
 
+  /**
+   * Shows a state and makes the input say the same, with no event.
+   *
+   * @param {string} state - checked, unchecked or indeterminate
+   */
+  #show(state) {
+    const input = this.#input()
+
+    if (input) this.#fill(input, state)
+    if (this.#state() !== state) this.#reflect(state)
+  }
+
+  /**
+   * Writes a state to the input.
+   *
+   * @param {HTMLInputElement} input
+   * @param {string} state - checked, unchecked or indeterminate
+   */
+  #fill(input, state) {
+    input.checked = state === "checked"
+    input.indeterminate = state === "indeterminate"
+  }
+
+  // Hears a morph reach the control (turbo:before-morph-element), before
+  // it writes anything there. Whose state it is, is settled for the
+  // control and its parts together; the input is the guard's, which knows
+  // two states of the three, and may be reached before or after. So it is
+  // made to say what the control says once the morph has passed: a morph
+  // is synchronous, and a microtask runs after it.
+  #morphReaches = ({ target, detail }) => {
+    if (target !== this.element || !detail?.newElement) return
+
+    const settle = this.#state() === this.#served ? releaseAttributes : claimAttributes
+
+    for (const element of [this.element, ...this.#parts()]) settle(element, MARKS)
+    this.#served = this.#stateIn(detail.newElement)
+    queueMicrotask(() => this.#show(this.#state()))
+  }
+
   // aria-checked (mixed mapping) and the checked attributes are written
   // TOGETHER, on the control AND every part that mirrors the checked state
   // (indicator / thumb) - recognized by wearing any of the family's pair
@@ -187,17 +246,35 @@ export default class CheckedController extends Controller {
     this.element.setAttribute("aria-checked", state === "indeterminate" ? "mixed" : String(state === "checked"))
     setState(this.element, state)
 
-    const parts = this.element.querySelectorAll("[data-checked], [data-unchecked], [data-indeterminate]")
+    for (const part of this.#parts()) setState(part, state)
+  }
 
-    for (const part of parts) setState(part, state)
+  /**
+   * The parts that mirror the state: the indicator, the thumb.
+   *
+   * @returns {NodeListOf<Element>}
+   */
+  #parts() {
+    return this.element.querySelectorAll("[data-checked], [data-unchecked], [data-indeterminate]")
   }
 
   #state() {
-    const state = stateOf(this.element)
+    return this.#stateIn(this.element)
+  }
+
+  /**
+   * The state an element says: this control, or the one the server
+   * rendered for it.
+   *
+   * @param {Element} element - a button[role=checkbox|switch]
+   * @returns {string} checked, unchecked or indeterminate
+   */
+  #stateIn(element) {
+    const state = stateOf(element)
 
     if (state) return state
 
-    const aria = this.element.getAttribute("aria-checked")
+    const aria = element.getAttribute("aria-checked")
 
     return aria === "mixed" ? "indeterminate" : (aria === "true" ? "checked" : "unchecked")
   }

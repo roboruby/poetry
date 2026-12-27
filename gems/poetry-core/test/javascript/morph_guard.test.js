@@ -10,6 +10,7 @@ import {
   ownsAttribute,
   releaseAttributes
 } from "@poetry/controllers/helpers/morph_guard"
+import { morphChildren } from "./support/morph"
 
 // The observer delivers in a microtask; a macrotask hop is past it.
 const delivered = () => new Promise((resolve) => setTimeout(resolve, 0))
@@ -165,5 +166,153 @@ describe("the morph guard", () => {
     expect(isDirtyControl(document.getElementById("file"))).toBe(false)
     expect(morphAttribute(document.getElementById("typed"), "value", "remove")).toBe(true)
     expect(morphAttribute(document.getElementById("clean"), "value", "remove")).toBe(false)
+  })
+
+  // Every kind of control, each with what the server renders for a value,
+  // how a person gives it one, what it shows and what a reset leaves.
+  const options = (chosen) => ["a", "b", "c"].map((value) => `<option value="${value}" ${value === chosen ? "selected" : ""}>${value}</option>`).join("")
+  const first = () => document.body.firstElementChild.firstElementChild
+  const kinds = {
+    "a checkbox": {
+      values: ["", "on", ""],
+      render: (value) => `<input type="checkbox" name="x" ${value ? "checked" : ""}>`,
+      give: (value) => { first().checked = Boolean(value) },
+    },
+    "radio buttons of one name": {
+      values: ["a", "b", "c"],
+      render: (value) => ["a", "b", "c"].map((name) => `<input type="radio" name="x" value="${name}" ${name === value ? "checked" : ""}>`).join(""),
+      give: (value) => { document.querySelector(`input[value="${value}"]`).checked = true },
+    },
+    "a select that takes one": {
+      values: ["a", "b", "c"],
+      render: (value) => `<select name="x">${options(value)}</select>`,
+      give: (value) => { first().value = value },
+    },
+    "a text field": {
+      values: ["a", "b", "c"],
+      render: (value) => `<input name="x" value="${value}">`,
+      give: (value) => { first().value = value },
+    },
+    "a textarea": {
+      values: ["a", "b", "c"],
+      render: (value) => `<textarea name="x">${value}</textarea>`,
+      give: (value) => { first().value = value },
+    }
+  }
+  const posted = () => new FormData(document.querySelector("form")).get("x") ?? ""
+
+  describe.each(Object.entries(kinds))("%s", (_, { values: [one, two, three], render, give }) => {
+    const serve = (value) => morphChildren(document.body, `<form>${render(value)}</form>`)
+    const reset = () => {
+      document.querySelector("form").reset()
+      return posted()
+    }
+
+    // In both directions: what is written last is not the same control.
+    it.each([[one, two], [two, one]])("a person changed and changed back follows the server (%s to %s)", async (from, to) => {
+      document.body.innerHTML = `<form>${render(from)}</form>`
+      give(to)
+      give(from)
+
+      await serve(to)
+
+      expect(posted()).toBe(to)
+      expect(reset()).toBe(to)
+    })
+
+    it("a person changed keeps their value, and a reset gives the server's last", async () => {
+      document.body.innerHTML = `<form>${render(one)}</form>`
+      give(two)
+
+      await serve(one)
+      expect(posted()).toBe(two)
+
+      await serve(three)
+      expect(posted()).toBe(two)
+      expect(reset()).toBe(three)
+    })
+
+    it("the server has come to agree with follows the server again", async () => {
+      document.body.innerHTML = `<form>${render(one)}</form>`
+      give(two)
+
+      await serve(two)
+      expect(posted()).toBe(two)
+
+      await serve(three)
+      expect(posted()).toBe(three)
+      expect(reset()).toBe(three)
+    })
+  })
+
+  it("takes the server's option in a select no option of which was rendered selected", async () => {
+    document.body.innerHTML = `<form><select name="x"><option disabled>-</option>${options(null)}</select></form>`
+
+    await morphChildren(document.body, `<form><select name="x"><option disabled>-</option>${options("b")}</select></form>`)
+
+    expect(posted()).toBe("b")
+  })
+
+  it("decides each option of a select that takes several by itself", async () => {
+    const several = (...chosen) => `<form><select name="x" multiple>${["a", "b", "c"].map((value) => `<option ${chosen.includes(value) ? "selected" : ""}>${value}</option>`).join("")}</select></form>`
+    const all = () => new FormData(document.querySelector("form")).getAll("x")
+    document.body.innerHTML = several("a")
+    document.querySelectorAll("option")[1].selected = true
+
+    await morphChildren(document.body, several("c"))
+    expect(all(), "the person's b, the server's c").toEqual(["b", "c"])
+
+    document.querySelector("form").reset()
+    expect(all()).toEqual(["c"])
+  })
+
+  it("takes the default away where the server renders no value", async () => {
+    document.body.innerHTML = `<form><input name="x" value="server"></form>`
+    first().value = "mine"
+
+    await morphChildren(document.body, `<form><input name="x"></form>`)
+
+    expect(posted()).toBe("mine")
+    expect(first().hasAttribute("value")).toBe(false)
+  })
+
+  // A name in one form is not the same choice as that name in another.
+  it("decides radio buttons form by form, and follows a form attribute", async () => {
+    const page = (left, right) => `
+      <form id="left">${["a", "b", "c"].map((value) => `<input type="radio" name="x" value="${value}" ${value === left ? "checked" : ""}>`).join("")}</form>
+      <form id="right">${["a", "b"].map((value) => `<input type="radio" name="x" value="${value}" ${value === right ? "checked" : ""}>`).join("")}</form>
+      <p><input type="radio" name="x" value="c" form="right" ${right === "c" ? "checked" : ""}></p>`
+    const of = (id) => new FormData(document.getElementById(id)).get("x")
+    document.body.innerHTML = page("a", "a")
+    document.querySelector("#left [value=b]").checked = true
+
+    await morphChildren(document.body, page("c", "c"))
+
+    expect(of("left")).toBe("b")
+    expect(of("right")).toBe("c")
+  })
+
+  // The value of these is what a tick or a pick stands for.
+  it("gives a checkbox, a radio button and an option the server's value though a person ticked them", async () => {
+    const page = (value) => `<form>
+      <input type="checkbox" value="${value}"><input type="radio" value="${value}"><select><option>-</option><option value="${value}">x</option></select></form>`
+    document.body.innerHTML = page("1")
+    const ticked = [...document.querySelectorAll("input, option:last-child")]
+    ticked[0].checked = ticked[1].checked = ticked[2].selected = true
+
+    await morphChildren(document.body, page("2"))
+
+    expect(ticked.map((control) => control.value)).toEqual(["2", "2", "2"])
+    expect([ticked[0].checked, ticked[1].checked, ticked[2].selected]).toEqual([true, true, true])
+  })
+
+  it("leaves a control alone that another listener keeps the morph out of", async () => {
+    document.body.innerHTML = `<form><input name="x" value="server"></form>`
+    first().value = "mine"
+    first().addEventListener("turbo:before-morph-element", (event) => event.preventDefault())
+
+    await morphChildren(document.body, `<form><input name="x" value="next"></form>`)
+
+    expect(first().defaultValue).toBe("server")
   })
 })

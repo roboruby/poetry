@@ -13,7 +13,9 @@
 # table whose rows open keeps the rows a person opened open and the ones
 # they closed closed, takes the folder the server opens, and shows a row
 # the server adds under a folder the person opened, and the widths of the
-# columns a person sized stay written.
+# columns a person sized stay written. A form control says one thing in
+# all it is made of - what it draws, its aria, what it posts - whether the
+# person's or the server's, and a reset gives the server's last.
 # Browser-gated like morph_identity.
 namespace :test do
   desc "Morph state gate: client-changed state survives a Turbo morph, server changes still land"
@@ -423,6 +425,118 @@ namespace :test do
       columns_served["rows"] == columns_kept["rows"] + 1 && columns_served["written"] == columns_sized["written"]
     session.execute_script("document.cookie = 'files_extra=0; path=/'")
 
+    # Path 8: controls that post, all rendered by the picks cookie. What a
+    # control draws, says and posts is one state: the server's while no
+    # one has touched it, the person's while it differs from the server's,
+    # and the server's again once it was changed back or the server came
+    # to agree. A reset after any of these gives the server's last.
+    picks = <<~JS
+      (() => {
+        const posted = new FormData(document.getElementById("gate-picks"))
+        const names = ["checked", "unchecked", "indeterminate"]
+        const wears = (part) => names.filter((name) => part.hasAttribute("data-" + name)).join("+")
+        const said = { true: "checked", false: "unchecked", mixed: "indeterminate" }
+        const box = (name) => {
+          const control = document.getElementById("gate-" + name)
+          const input = document.getElementById(control.getAttribute("data-poetry--core--checked-input-id-value"))
+          const held = input.indeterminate ? "indeterminate" : input.checked ? "checked" : "unchecked"
+          const all = [said[control.getAttribute("aria-checked")], wears(control), held,
+                       ...[...control.children].map(wears)]
+          const posts = posted.getAll(name).includes("1")
+          const one = new Set(all).size === 1 && posts === (all[0] === "checked")
+          return one ? all[0] : all.join("/") + (posts ? " posts" : " posts nothing")
+        }
+        const drawn = [...document.querySelectorAll("#gate-tags [data-selected]")].map((tag) => tag.dataset.value).join()
+        const tags = posted.getAll("tag[]").concat(posted.getAll("tag")).join()
+        return {
+          box: box("box"), switch: box("switch"),
+          group: ["all", "one", "two", "three"].map(box),
+          tag: drawn === tags ? drawn : drawn + " posts " + tags,
+          radio: posted.get("radio"), select: posted.get("select"), text: posted.get("text"), area: posted.get("area")
+        }
+      })()
+    JS
+    on = "checked"
+    off = "unchecked"
+    mixed = "indeterminate"
+    natives = ->(value) { %w[tag radio select text area].to_h { |name| [name, value] } }
+    rendered = {
+      "a" => { "box" => off, "switch" => on, "group" => [off, off, off, off], **natives.call("a") },
+      "b" => { "box" => on, "switch" => off, "group" => [mixed, on, off, off], **natives.call("b") },
+      "c" => { "box" => mixed, "switch" => on, "group" => [on, on, on, on], **natives.call("c") }
+    }
+    serve_picks = lambda do |value|
+      session.execute_script("document.cookie = 'picks=#{value}; path=/'")
+      refresh.call
+    end
+    start_picks = lambda do |value|
+      session.execute_script("document.cookie = 'picks=#{value}; path=/'")
+      session.visit("/mgate")
+      wait_ready.call
+      session.execute_script(instrument)
+      raise "picks path: the form did not arrive as rendered (#{session.evaluate_script(picks)})" unless
+        session.evaluate_script(picks) == rendered[value]
+    end
+    pick = lambda do |value, *boxes|
+      session.execute_script(<<~JS)
+        for (const name of #{boxes.to_json}) document.getElementById("gate-" + name).click()
+        document.querySelector("#gate-tags [data-value='#{value}']").click()
+        const form = document.getElementById("gate-picks")
+        form.querySelector("[name=radio][value='#{value}']").click()
+        for (const name of ["select", "text", "area"]) form.elements[name].value = "#{value}"
+      JS
+    end
+    expect_picks = lambda do |step, wanted|
+      found = session.evaluate_script(picks)
+      wrong = wanted.reject { |name, state| found[name] == state }
+      return if wrong.empty?
+
+      said = wrong.map { |name, state| "#{name} is #{found[name]}, not #{state}" }
+      failures << "picks path: #{step}: #{said.join("; ")}"
+    end
+    reset_picks = lambda do |step, value|
+      session.evaluate_async_script(<<~JS)
+        document.getElementById("gate-picks").reset()
+        requestAnimationFrame(() => requestAnimationFrame(() => arguments[0]()))
+      JS
+      expect_picks.call("#{step}, then a reset", rendered[value])
+    end
+
+    %w[a b c].permutation(2) do |from, to|
+      start_picks.call(from)
+      serve_picks.call(to)
+      expect_picks.call("untouched, #{from} to #{to}", rendered[to])
+      reset_picks.call("untouched, #{from} to #{to}", to)
+    end
+
+    # The person's: the box and the switch pressed, the second row ticked.
+    mine = { "box" => on, "switch" => off, "group" => [mixed, off, on, off], **natives.call("b") }
+    start_picks.call("a")
+    pick.call("b", "box", "switch", "two")
+    expect_picks.call("as the person left it", mine)
+    serve_picks.call("a")
+    expect_picks.call("the person's, the server says the same again", mine)
+    serve_picks.call("c")
+    # The rows no one touched are the server's; the parent says so.
+    expect_picks.call("the person's, the server says another", mine.merge("group" => [on, on, on, on]))
+    reset_picks.call("the person's, the server says another", "c")
+
+    start_picks.call("a")
+    pick.call("b", "box", "switch", "two")
+    pick.call("a", "box", "switch", "two")
+    expect_picks.call("changed and changed back", rendered["a"])
+    serve_picks.call("b")
+    expect_picks.call("changed and changed back, then the server's", rendered["b"])
+
+    start_picks.call("a")
+    pick.call("b", "box", "switch", "one")
+    serve_picks.call("b")
+    expect_picks.call("the server came to agree", rendered["b"])
+    serve_picks.call("c")
+    expect_picks.call("the server came to agree, then says another", rendered["c"])
+    reset_picks.call("the server came to agree, then says another", "c")
+    session.execute_script("document.cookie = 'picks=a; path=/'")
+
     if failures.any?
       log = session.evaluate_script("window.__mgateLog")
       abort "Morph state gate FAILED:\n  #{failures.join("\n  ")}\n  after: #{after.inspect}\n  " \
@@ -437,6 +551,9 @@ namespace :test do
          "loads when the refresh came before it was reached, and goes when the server stops rendering it; " \
          "a table whose rows open keeps what a person opened and closed, takes the folder the server " \
          "opens, and shows a row the server adds under a folder the person opened; the widths of " \
-         "columns a person sized stay written through a morph, and what the server adds still lands"
+         "columns a person sized stay written through a morph, and what the server adds still lands; " \
+         "a box, a switch, a select-all box, a tag and the browser's own controls each draw, say and post " \
+         "one state through a morph, the person's while it differs from the server's, and a reset gives " \
+         "the server's last"
   end
 end

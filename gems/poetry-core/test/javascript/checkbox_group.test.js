@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
+import { morphChildren } from "./support/morph"
 
 // poetry--core--checkbox-group JS-unit: the select-all recipe (Base UI
 // CheckboxGroup's parent checkbox, APG mixed-state) over the checked
@@ -125,5 +126,52 @@ describe("poetry--core--checkbox-group", () => {
     click(el("row-2"))
 
     expect(seen).toEqual([{ count: 3, total: 3 }, { count: 2, total: 3 }])
+  })
+
+  // The rows' states and the parent's as the server renders them.
+  const served = (all, ...rows) => {
+    const template = document.createElement("template")
+    template.innerHTML = markup(rows.map((state) => ({ state })))
+    template.content.getElementById("all").outerHTML = box({ id: "all", state: all, target: "all" })
+    return template.innerHTML
+  }
+  const states = () => ["all", "row-1", "row-2", "row-3"].map((id) => checkedAttrs(el(id)).join("+").replaceAll("data-", ""))
+  const press = async (id) => {
+    click(el(id))
+    await nextFrame()
+  }
+
+  it("after a morph the parent says what its rows do, part the person's and part the server's, with no event", async () => {
+    document.body.innerHTML = served("unchecked", "unchecked", "unchecked", "unchecked")
+    await nextFrame()
+    await press("row-1")
+    const heard = []
+    for (const type of ["change", "poetry:checkbox:change", "poetry:checkbox-group:change"]) {
+      el("group").addEventListener(type, () => heard.push(type))
+    }
+
+    await morphChildren(document.body, served("indeterminate", "unchecked", "checked", "checked"))
+
+    expect(states()).toEqual(["checked", "checked", "checked", "checked"])
+    expect(heard).toEqual([])
+  })
+
+  it("after a morph an untouched group is as the server rendered it, a parent apart from its rows included", async () => {
+    await morphChildren(document.body, served("unchecked", "checked", "unchecked", "checked"))
+
+    expect(states()).toEqual(["unchecked", "checked", "unchecked", "checked"])
+  })
+
+  it("a group a person changed and changed back follows the server", async () => {
+    document.body.innerHTML = served("unchecked", "unchecked", "unchecked", "unchecked")
+    await nextFrame()
+    await press("all")
+    await press("all")
+
+    await morphChildren(document.body, served("checked", "checked", "checked", "checked"))
+    expect(states()).toEqual(["checked", "checked", "checked", "checked"])
+
+    await morphChildren(document.body, served("indeterminate", "unchecked", "checked", "checked"))
+    expect(states()).toEqual(["indeterminate", "unchecked", "checked", "checked"])
   })
 })
