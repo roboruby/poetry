@@ -1596,6 +1596,63 @@ describe("poetry--core--tree after a morph", () => {
     expect(showing()).toEqual(["old", "2024"])
   })
 
+  // The values of the rows Tab lands on, and of the row with focus.
+  const stops = () => rowsNow().filter((each) => each.tabIndex === 0).map((each) => each.dataset.value)
+  const focused = () => document.activeElement.dataset.value
+  const placed = (at, rows = files) => rows.map(([value, level, options]) =>
+    [value, level, { ...options, tabindex: value === at ? 0 : -1 }])
+
+  it("Tab still lands on the row a person left it on when the server names another, or adds a row above", async () => {
+    await mount(placed("docs"))
+    row("docs").focus()
+    row("docs").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }))
+    document.activeElement.blur()
+    await nextFrame()
+
+    await serverRenders(placed("old"))
+    expect(stops()).toEqual(["report"])
+
+    await serverRenders([["new", 1, { tabindex: 0 }], ...files])
+    expect([stops(), document.activeElement]).toEqual([["report"], document.body])
+  })
+
+  it("Tab goes where the server says in a tree no one has moved in, and when the row it was left on cannot take it", async () => {
+    await mount(placed("docs"))
+    await serverRenders(placed("old"))
+    expect(stops()).toEqual(["old"])
+
+    row("photos").focus()
+    row("photos").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }))
+    document.activeElement.blur()
+    await nextFrame()
+    await serverRenders(placed("old", files.map(([value, level, options]) =>
+      [value, level, value === "beach" ? { disabled: true } : options])))
+
+    expect(stops()).toEqual(["old"])
+  })
+
+  it("focus stays with its row, and Tab with it, when a row above takes its element", async () => {
+    await mount(placed("docs"))
+    row("photos").focus()
+
+    await serverRenders([["new"], ...placed("docs")])
+
+    expect([focused(), stops()]).toEqual(["photos", ["photos"]])
+  })
+
+  it("focus that is on a row the server took away, or outside the tree, is not moved", async () => {
+    el("host").insertAdjacentHTML("afterend", `<button id="outside"></button>`)
+    await mount(placed("docs"))
+    row("2024").hidden = false
+    row("2024").focus()
+    await serverRenders(placed("docs", files.slice(0, 5)))
+    expect(document.activeElement).toBe(document.body)
+
+    el("outside").focus()
+    await serverRenders([["new"], ...placed("docs")])
+    expect(document.activeElement).toBe(el("outside"))
+  })
+
   it("of two folders with one name the one a person closed stays closed", async () => {
     const twins = [["ruby", 1, open], ["src", 2, open], ["a", 3], ["js", 1, open], ["src", 2, open], ["b", 3]]
     await mount(twins)

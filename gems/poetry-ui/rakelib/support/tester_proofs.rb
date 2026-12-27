@@ -148,6 +148,8 @@ class PoetryTesterProofs
                                               "stop when the row that had it is gone, though no row can be moved",
     trees_keep_what_a_person_did_with_its_row: "tree keeps a folder a person closed closed, and no other, when the " \
                                                "server adds a row above it: a plain tree and a grouped one",
+    trees_keep_focus_and_tab_on_a_persons_row: "tree keeps focus, and its one Tab stop, on the row a person is on " \
+                                               "when the server adds a row above it or names another current",
     trees_go_into_an_open_folder: "tree's opening arrow opens a closed row and, on an open one, goes to its first " \
                                   "child: a plain tree, a reorderable, a selecting and a grouped one, in both " \
                                   "reading directions",
@@ -2354,6 +2356,30 @@ class PoetryTesterProofs
       refresh_kept_tree(tree.call([]))
       raise "and with it gone again, #{files.rows.inspect}" unless files.rows == order - %w[new]
     end
+  end
+
+  # The row a person is on. With a row added above, focus stayed on the
+  # element and so went to the row above theirs, where the next key
+  # opened, closed or followed another row; and with another row current
+  # the tree took Tab twice.
+  def trees_keep_focus_and_tab_on_a_persons_row
+    rows = ->(current) { %w[docs photos notes trash].map { |name| [name, { current: name == current }] } }
+    kept_tree(rows.call("docs"))
+    tree_focus("docs")
+    @session.driver.browser.keyboard.type(:down)
+    read = <<~JS
+      [document.activeElement.dataset.value ?? null,
+       [...document.querySelectorAll("#kept [tabindex='0']")].map((row) => row.dataset.value)]
+    JS
+
+    refresh_kept_tree([["new"], *rows.call("docs")])
+    found = @session.evaluate_script(read)
+    raise "with a row above, focus and Tab are on #{found.inspect}" unless found == ["photos", %w[photos]]
+
+    @session.execute_script("document.activeElement.blur()")
+    refresh_kept_tree(rows.call("trash"))
+    found = @session.evaluate_script(read)
+    raise "with Trash current, focus and Tab are on #{found.inspect}" unless found == [nil, %w[photos]]
   end
 
   # A chord is not the bare key. With Alt, Ctrl or Meta held an arrow is

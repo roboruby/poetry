@@ -320,11 +320,11 @@ export default class TreeController extends Controller {
     queueMicrotask(() => {
       this.#refreshing = false
       if (this.#left) this.#putBack(this.#left)
+      else this.#applyVisibility()
       this.#left = null
       for (const row of this.#rows()) {
         if (this.#expandable(row)) this.#markFolder(row)
       }
-      this.#applyVisibility()
       this.#mirror()
     })
   }
@@ -518,23 +518,28 @@ export default class TreeController extends Controller {
     this.#left ??= this.#asLeft()
     this.refresh()
 
-    if (target.matches(ROW)) releaseAttributes(target, ["aria-expanded"])
+    if (target.matches(ROW)) releaseAttributes(target, ["aria-expanded", "tabindex"])
   }
 
   /**
    * What a person has done to the tree's rows, by the rows' keys: the
-   * folders they opened or closed.
+   * folders they opened or closed, the row they left the tab stop on, and
+   * the row that has focus.
    *
-   * @returns {{ folders: Map<string, string> }}
+   * @returns {{ folders: Map<string, string>, stop: string | null, focus: string | null }}
    */
   #asLeft() {
-    const folders = new Map()
+    const left = { folders: new Map(), stop: null, focus: null }
 
     for (const [key, row] of this.#keyed()) {
-      if (this.#expandable(row) && ownsAttribute(row, "aria-expanded")) folders.set(key, row.getAttribute("aria-expanded"))
+      if (this.#expandable(row) && ownsAttribute(row, "aria-expanded")) {
+        left.folders.set(key, row.getAttribute("aria-expanded"))
+      }
+      if (row.getAttribute("tabindex") === "0" && ownsAttribute(row, "tabindex")) left.stop = key
+      if (row === document.activeElement) left.focus = key
     }
 
-    return { folders }
+    return left
   }
 
   /**
@@ -542,17 +547,44 @@ export default class TreeController extends Controller {
    * row it was done to, wherever that row stands now, and claims it, so
    * the next morph finds it theirs. A row with nothing under it any more
    * has nothing to be open or closed; when rows go under it again it is
-   * a folder as the server renders it.
+   * a folder as the server renders it. The rows are then shown and hidden
+   * by their folders, and Tab lands on the row that has focus, or the one
+   * the person left it on, when focus can rest there.
    *
-   * @param {{ folders: Map<string, string> }} left - what #asLeft noted
+   * @param {{ folders: Map<string, string>, stop: string | null, focus: string | null }} left -
+   *   what #asLeft noted
    */
-  #putBack({ folders }) {
-    for (const [key, row] of this.#keyed()) {
+  #putBack({ folders, stop, focus }) {
+    const rows = this.#keyed()
+
+    for (const [key, row] of rows) {
       if (!folders.has(key) || !this.#expandable(row)) continue
 
       row.setAttribute("aria-expanded", folders.get(key))
       claimAttributes(row, ["aria-expanded"])
     }
+
+    const focused = rows.get(focus)
+    const wanted = focused ?? rows.get(stop)
+
+    this.#applyVisibility(wanted)
+    if (wanted?.getAttribute("tabindex") !== "0") return
+
+    claimAttributes(wanted, ["tabindex"])
+    if (wanted === focused) this.#keepFocus(focused)
+  }
+
+  /**
+   * Puts focus back on the row that had it before a morph, where the
+   * morph left it on another row's element or dropped it to the page.
+   * Focus that has gone anywhere else is left there.
+   *
+   * @param {Element} row
+   */
+  #keepFocus(row) {
+    const active = document.activeElement
+
+    if (active !== row && (active === document.body || active.matches(ROW))) row.focus({ preventScroll: true })
   }
 
   #toggle(row) {
@@ -587,8 +619,9 @@ export default class TreeController extends Controller {
 
   // A row is visible iff EVERY ancestor is expanded: walk the flat list
   // tracking the shallowest collapsed level - rows deeper than it hide.
-  // A row already as it should be is not written.
-  #applyVisibility() {
+  // A row already as it should be is not written. The tab stop is settled
+  // after, on the row wanted for it when one is given.
+  #applyVisibility(wanted) {
     let hideBelow = Infinity
 
     for (const row of this.#rows()) {
@@ -603,7 +636,7 @@ export default class TreeController extends Controller {
         : Infinity
     }
 
-    this.#settleTabstop()
+    this.#settleTabstop(wanted)
     this.#markRuns()
   }
 
@@ -645,18 +678,18 @@ export default class TreeController extends Controller {
     row.focus()
   }
 
-  // Exactly one visible row keeps tabindex 0: the one that has it if it
-  // is still visible and not disabled, else the first visible row that
-  // is not disabled. Only when every visible row is disabled does one of
-  // them keep it, so Tab still finds the tree.
-  #settleTabstop() {
+  // Exactly one visible row keeps tabindex 0: the one wanted for it, or
+  // the one that has it, if it is visible and not disabled, else the
+  // first visible row that is not disabled. Only when every visible row
+  // is disabled does one of them keep it, so Tab still finds the tree.
+  #settleTabstop(wanted) {
     const rows = this.#visibleRows()
 
     if (rows.length === 0) return
 
     const held = (row) => row.getAttribute("tabindex") === "0"
     const stops = this.#stops()
-    const current = stops.find(held) ?? stops[0] ?? rows.find(held) ?? rows[0]
+    const current = stops.find((row) => row === wanted) ?? stops.find(held) ?? stops[0] ?? rows.find(held) ?? rows[0]
 
     for (const row of this.#rows()) {
       const tabindex = row === current ? "0" : "-1"
