@@ -509,6 +509,37 @@ describe("poetry--core--tree", () => {
     expect(el("intro").hasAttribute("data-expanded"), "a leaf has no such mark").toBe(false)
   })
 
+  it("after a morph the rows the server added show as the folder above them says, and one row takes Tab", async () => {
+    await mount()
+    el("guides").focus()
+    press(el("guides"), "ArrowLeft")
+    await nextFrame()
+
+    // The server's page: guides open with a third row under it, src the
+    // current row, and the row that had the tab stop as it was rendered.
+    el("advanced").insertAdjacentHTML("afterend", `<div id="third" role="row" data-slot="tree-item" aria-level="3"
+      tabindex="-1" data-value="third"></div>`)
+    el("src").setAttribute("tabindex", "0")
+    morphRow(el("guides"), folder)
+    for (const id of ["guides", "src", "tree"]) el(id).dispatchEvent(new CustomEvent("turbo:morph-element", { bubbles: true }))
+    await nextFrame()
+
+    const rows = Array.from(document.querySelectorAll("[data-slot='tree-item']"))
+    expect(rows.filter((row) => row.hidden).map((row) => row.id)).toEqual(["intro", "advanced", "third"])
+    expect(rows.filter((row) => row.tabIndex === 0)).toHaveLength(1)
+  })
+
+  it("a morph that changed nothing writes nothing", async () => {
+    await mount({ guidesExpanded: "false" })
+    const observer = new MutationObserver(() => {})
+    observer.observe(el("tree"), { attributes: true, subtree: true })
+    el("tree").dispatchEvent(new CustomEvent("turbo:morph-element", { bubbles: true }))
+    await Promise.resolve()
+
+    expect(observer.takeRecords()).toEqual([])
+    observer.disconnect()
+  })
+
   it("exactly one visible row keeps tabindex 0 after visibility changes", async () => {
     await mount()
 

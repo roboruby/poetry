@@ -305,8 +305,9 @@ export default class TreeController extends Controller {
    * too). A morph puts the server's attributes back on the rows it keeps
    * but for those the morph guard holds, so what is drawn from them is
    * written again: a folder's open mark and its chevron's word from
-   * aria-expanded, a row's selected marks from its box. The burst of
-   * events a morph sends is answered once.
+   * aria-expanded, which rows show from the folders above them, and a
+   * row's selected marks from its box. The burst of events a morph sends
+   * is answered once.
    */
   refresh() {
     if (this.#refreshing) return
@@ -317,6 +318,7 @@ export default class TreeController extends Controller {
       for (const row of this.#rows()) {
         if (this.#expandable(row)) this.#markFolder(row)
       }
+      this.#applyVisibility()
       this.#mirror()
     })
   }
@@ -544,18 +546,17 @@ export default class TreeController extends Controller {
 
   // A row is visible iff EVERY ancestor is expanded: walk the flat list
   // tracking the shallowest collapsed level - rows deeper than it hide.
+  // A row already as it should be is not written.
   #applyVisibility() {
     let hideBelow = Infinity
 
     for (const row of this.#rows()) {
       const level = this.#levelOf(row)
+      const covered = level > hideBelow
 
-      if (level > hideBelow) {
-        row.hidden = true
-        continue
-      }
+      if (row.hidden !== covered) row.hidden = covered
+      if (covered) continue
 
-      row.hidden = false
       hideBelow = this.#expandable(row) && row.getAttribute("aria-expanded") !== "true"
         ? level
         : Infinity
@@ -617,7 +618,9 @@ export default class TreeController extends Controller {
     const current = stops.find(held) ?? stops[0] ?? rows.find(held) ?? rows[0]
 
     for (const row of this.#rows()) {
-      row.setAttribute("tabindex", row === current ? "0" : "-1")
+      const tabindex = row === current ? "0" : "-1"
+
+      if (row.getAttribute("tabindex") !== tabindex) row.setAttribute("tabindex", tabindex)
     }
   }
 

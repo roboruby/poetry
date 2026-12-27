@@ -143,6 +143,9 @@ class PoetryTesterProofs
     trees_keep_a_folder_closed_when_a_row_moves_past: "tree keeps a folder a person closed closed, and on the same " \
                                                       "node, when a row or a folder is moved past it, and opens " \
                                                       "and closes no other",
+    trees_show_new_rows_as_their_folder_says: "tree hides a row the server adds under a folder a person closed, " \
+                                              "shows one it adds under a folder they opened, and keeps one Tab " \
+                                              "stop when the row that had it is gone, though no row can be moved",
     trees_go_into_an_open_folder: "tree's opening arrow opens a closed row and, on an open one, goes to its first " \
                                   "child: a plain tree, a reorderable, a selecting and a grouped one, in both " \
                                   "reading directions",
@@ -2304,6 +2307,30 @@ class PoetryTesterProofs
       raise "#{moved} moved, and the page has new rows for #{anew.inspect}" unless anew.empty?
     end
     visit("/tgate/reset")
+  end
+
+  # The server renders the rows under its own open folders showing and
+  # those under its closed ones hidden. In a tree with no moves to settle
+  # nothing read them again: a new row stood under a closed folder, and
+  # one under a folder the person had opened could not be seen.
+  def trees_show_new_rows_as_their_folder_says
+    rows = [["photos", { expanded: true }, [["beach"]]], ["docs", {}, [["report"]]], ["notes"]]
+    files = kept_tree(rows)
+    files.expand("docs").collapse("photos")
+    tree_focus("notes")
+    @session.driver.browser.keyboard.type(:end)
+    @session.execute_script("document.activeElement.blur()")
+    refresh_kept_tree([["photos", { expanded: true }, [["beach"]]], ["docs", {}, [["report"], ["budget"]]]])
+
+    raise "a row under an open folder does not show: #{files.rows.inspect}" unless
+      files.rows == %w[photos docs report budget]
+
+    refresh_kept_tree([["photos", { expanded: true }, [["beach"], ["city"]]]])
+    raise "a row under a closed folder shows: #{files.rows.inspect}" unless files.rows == %w[photos]
+
+    stops = @session.evaluate_script("[...document.querySelectorAll(\"#kept [tabindex='0']\")]" \
+                                     ".map((row) => row.dataset.value)")
+    raise "Tab stops at #{stops.inspect}" unless stops == %w[photos]
   end
 
   # A chord is not the bare key. With Alt, Ctrl or Meta held an arrow is
