@@ -122,6 +122,9 @@ class PoetryTesterProofs
     trees_keep_their_parts_at_the_start_and_the_end: "reorderable tree keeps each row's grip at the start edge " \
                                                      "and its moves at the end edge in both directions, and " \
                                                      "starts the line a drag draws at the level's own indent",
+    trees_forget_a_folder_that_lost_its_last_row: "tree row a person closed, or closed and opened again, says " \
+                                                  "nothing of open or closed once its last child moved out, and " \
+                                                  "is an open folder when a row goes under it again",
     trees_leave_a_modified_arrow_to_the_browser: "tree leaves an arrow with Alt, Ctrl or Meta held to the browser: " \
                                                  "no focus moves and nothing opens or closes, in a plain tree and " \
                                                  "a reorderable one, and the arrow alone still does both",
@@ -1991,6 +1994,35 @@ class PoetryTesterProofs
     raise "grips and moves stand differently in the two directions: #{parts.inspect}" unless parts.uniq.size == 1
     raise "a drag's line at level 2 starts and ends #{lines.inspect}px from its row's start and end" unless
       lines.uniq.size == 1 && lines.first.first > lines.first.last
+  end
+
+  # A folder a person closed keeps that through the morph a move brings,
+  # which is right while it is a folder. When its last child moves out the
+  # server renders a row with no aria-expanded and no chevron: kept, the
+  # attribute told a screen reader of a closed folder that nothing could
+  # open. The gate's Photos holds Beach alone. The row must be the same
+  # node all along, or the morph would have forgotten it by itself. The
+  # button is pressed by script: Beach is hidden while Photos is closed.
+  def trees_forget_a_folder_that_lost_its_last_row
+    photos = "document.querySelector(\"#files [data-value='photos']\")"
+    [%i[collapse], %i[collapse expand]].each do |touches|
+      visit("/tgate/reset")
+      files = Poetry::Ui::Testing::Tree.new("#files", session: @session)
+      touches.each { |touch| files.public_send(touch, "photos") }
+      @session.execute_script("#{photos}.__same = true")
+
+      @session.execute_script("document.querySelector(\"#files [data-value='beach'] [data-move='outdent']\").click()")
+      @session.assert_selector("#files:not([aria-busy]) [data-value='beach'][aria-level='1']")
+      left = @session.evaluate_script("[#{photos}.__same, #{photos}.getAttribute('aria-expanded'), " \
+                                      "#{photos}.querySelector(\"[data-slot='tree-item-toggle']\") === null]")
+      raise "#{touches.join(" and ")}, then its last row out: [same node, aria-expanded, no chevron] #{left.inspect}" \
+        unless left == [true, nil, true]
+
+      files.move("beach", :indent)
+      raise "a row went under Photos again and it is not open" unless
+        files.expanded?("photos") && files.showing?("beach")
+    end
+    visit("/tgate/reset")
   end
 
   # A chord is not the bare key. With Alt, Ctrl or Meta held an arrow is

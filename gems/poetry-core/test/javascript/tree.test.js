@@ -367,6 +367,69 @@ describe("poetry--core--tree", () => {
     expect(document.activeElement).toBe(el("src"))
   })
 
+  // What a morph does to one row it keeps: says it has reached it, asks
+  // about each attribute that differs, and syncs those no one kept.
+  const morphRow = (row, change) => {
+    const rendered = row.cloneNode(true)
+    change(rendered)
+    row.dispatchEvent(new CustomEvent("turbo:before-morph-element", {
+      bubbles: true, cancelable: true, detail: { currentElement: row, newElement: rendered }
+    }))
+    for (const name of ["aria-expanded", "data-expanded"]) {
+      if (row.getAttribute(name) === rendered.getAttribute(name)) continue
+
+      const event = new CustomEvent("turbo:before-morph-attribute", {
+        bubbles: true, cancelable: true, detail: { attributeName: name }
+      })
+      row.dispatchEvent(event)
+      if (event.defaultPrevented) continue
+      if (rendered.hasAttribute(name)) row.setAttribute(name, rendered.getAttribute(name))
+      else row.removeAttribute(name)
+    }
+  }
+  const leaf = (row) => {
+    row.removeAttribute("aria-expanded")
+    row.removeAttribute("data-expanded")
+  }
+  const folder = (row) => {
+    row.setAttribute("aria-expanded", "true")
+    row.setAttribute("data-expanded", "")
+  }
+
+  it.each([
+    ["closed", ["ArrowLeft"]],
+    ["closed and opened again", ["ArrowLeft", "ArrowRight"]]
+  ])("a parent a person %s is a leaf once the server renders it with nothing under it", async (_which, keys) => {
+    await mount()
+    el("guides").focus()
+    for (const key of keys) press(el("guides"), key)
+    await nextFrame()
+
+    morphRow(el("guides"), leaf)
+    await nextFrame()
+
+    expect(el("guides").hasAttribute("aria-expanded")).toBe(false)
+    expect(el("guides").hasAttribute("data-expanded")).toBe(false)
+
+    // A row under it again: a parent as the server renders it.
+    morphRow(el("guides"), folder)
+    await nextFrame()
+
+    expect(el("guides").getAttribute("aria-expanded")).toBe("true")
+  })
+
+  it("a parent a person closed stays closed through a morph that leaves rows under it", async () => {
+    await mount()
+    el("guides").focus()
+    press(el("guides"), "ArrowLeft")
+    await nextFrame()
+
+    morphRow(el("guides"), folder)
+    await nextFrame()
+
+    expect(el("guides").getAttribute("aria-expanded")).toBe("false")
+  })
+
   it("exactly one visible row keeps tabindex 0 after visibility changes", async () => {
     await mount()
 

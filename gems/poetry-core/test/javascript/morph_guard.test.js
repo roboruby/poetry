@@ -7,7 +7,8 @@ import {
   installMorphGuard,
   isDirtyControl,
   keepsAttribute,
-  ownsAttribute
+  ownsAttribute,
+  releaseAttributes
 } from "@poetry/controllers/helpers/morph_guard"
 
 // The observer delivers in a microtask; a macrotask hop is past it.
@@ -117,6 +118,26 @@ describe("the morph guard", () => {
     expect(ownsAttribute(inner, "class"), "a name the guard does not hold is ignored").toBe(false)
     expect(morphAttribute(inner, "open", "remove"), "the next morph leaves it").toBe(true)
     expect(() => claimAttributes(null, ["open"])).not.toThrow()
+  })
+
+  it("lets a controller give back what the server took away, the names it says and no other", async () => {
+    document.body.innerHTML = `<div id="row" aria-expanded="true" tabindex="-1"></div>`
+    const row = document.getElementById("row")
+    row.setAttribute("aria-expanded", "false")
+    row.setAttribute("tabindex", "0")
+    await delivered()
+
+    releaseAttributes(row, ["aria-expanded"])
+
+    expect(morphAttribute(row, "aria-expanded", "remove"), "the morph takes it").toBe(false)
+    expect(morphAttribute(row, "tabindex"), "the rest stays the client's").toBe(true)
+
+    row.setAttribute("aria-expanded", "true")
+    await delivered()
+    expect(ownsAttribute(row, "aria-expanded"), "a later write is the client's again").toBe(true)
+
+    expect(() => releaseAttributes(document.body, ["aria-expanded"])).not.toThrow()
+    expect(() => releaseAttributes(null, ["aria-expanded"])).not.toThrow()
   })
 
   it("keeps a dirty control by the browser's own rule and never a clean one", () => {

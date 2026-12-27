@@ -5,6 +5,7 @@ import { useMoves } from "@poetry/controllers/behaviors/moves"
 import { useTypeahead } from "@poetry/controllers/behaviors/typeahead"
 import { announce } from "@poetry/controllers/helpers/announce"
 import { directionOf } from "@poetry/controllers/helpers/direction"
+import { releaseAttributes } from "@poetry/controllers/helpers/morph_guard"
 import { teardown } from "@poetry/controllers/helpers/scope"
 import { typeaheadLabel } from "@poetry/controllers/helpers/typeahead"
 
@@ -129,13 +130,14 @@ export default class TreeController extends Controller {
   #refreshing = false
 
   /**
-   * Applies ancestor-expansion visibility and settles the single tab
-   * stop. A reorderable tree also takes up the saving half of its moves
+   * Applies ancestor-expansion visibility, settles the single tab stop
+   * and listens for the rows a morph makes leaves. A reorderable tree also takes up the saving half of its moves
    * and the scrolling at an edge.
    */
   connect() {
     this.#typeahead = useTypeahead(this)
     if (this.element.hasAttribute("data-reorderable")) this.#takeMoves()
+    useListen(this, this.element, "turbo:before-morph-element", this.#rowMorphs)
     this.#applyVisibility()
     this.#settleTabstop()
   }
@@ -475,6 +477,20 @@ export default class TreeController extends Controller {
 
     event.preventDefault()
     this.#toggle(row)
+  }
+
+  // A row a person opened or closed keeps that through a morph. Where the
+  // server renders the row with nothing under it any more (its last child
+  // moved out, or was deleted) there is nothing left to be open or
+  // closed: the row's aria-expanded is the server's again, so this morph
+  // takes it away, and a row that is a parent again later comes as the
+  // server renders it.
+  #rowMorphs = ({ target, detail }) => {
+    const rendered = detail?.newElement
+
+    if (!rendered || !target.matches(ROW) || rendered.hasAttribute("aria-expanded")) return
+
+    releaseAttributes(target, ["aria-expanded"])
   }
 
   #toggle(row) {

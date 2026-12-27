@@ -2684,7 +2684,7 @@
     ],
     "method_docs": {
       "cancel": "The grip's pointercancel action, and Escape during a drag: the drag ends and nothing is sent.",
-      "connect": "Applies ancestor-expansion visibility and settles the single tab stop. A reorderable tree also takes up the saving half of its moves and the scrolling at an edge.",
+      "connect": "Applies ancestor-expansion visibility, settles the single tab stop and listens for the rows a morph makes leaves. A reorderable tree also takes up the saving half of its moves and the scrolling at an edge.",
       "disconnect": "Ends a drag under way, so a tree that comes back to the page holds no row, then tears the scope down: the typeahead buffer and its timer, and a reorderable tree's listeners and busy timer.",
       "drag": "The grip's pointermove action: the line is drawn where the row would land, or the row it would go under is marked, and near a scrolling edge the view scrolls.",
       "drop": "The grip's pointerup action: with a drop drawn, the row's form sends the move it stands for, the parent in the form's own parent field for the time of the sending; with none, nothing is sent.",

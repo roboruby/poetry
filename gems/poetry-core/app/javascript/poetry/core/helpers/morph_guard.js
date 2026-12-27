@@ -81,6 +81,24 @@ export function claimAttributes(element, names) {
 }
 
 /**
+ * Gives attributes on `element` back to the server, whoever wrote them
+ * last: the counterpart of claimAttributes, for a state the server has
+ * taken away for good. A folder that lost its last child has nothing to
+ * be open or closed; kept, its aria-expanded would say it has. Called as
+ * the morph reaches the element (turbo:before-morph-element), before its
+ * attributes are synced, the same morph writes the server's.
+ *
+ * @param {Element} element - the element the morph has reached
+ * @param {string[]} names - the attribute names the server takes back
+ */
+export function releaseAttributes(element, names) {
+  const owned = morphOwnership.get(element)
+  if (!owned || !names) return
+
+  for (const name of names) owned.delete(name)
+}
+
+/**
  * Whether a form control differs from what the server rendered: the
  * browser's own dirty rule (value against defaultValue, checked against
  * defaultChecked, an option's selected against defaultSelected). A file
