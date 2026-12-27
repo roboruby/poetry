@@ -64,10 +64,10 @@ leading-7
 leading-none
 leading-tight
 lg:border-b-0
-lg:border-r
+lg:border-e
 lg:grid-cols-3
 lg:grid-cols-4
-lg:last:border-r-0
+lg:last:border-e-0
 max-w-2xl
 max-w-3xl
 max-w-5xl
@@ -121,7 +121,7 @@ sm:flex-row
 sm:grid-cols-2
 sm:items-center
 sm:justify-between
-sm:odd:border-r
+sm:odd:border-e
 space-y-0.5
 space-y-1
 space-y-2
@@ -139,7 +139,6 @@ text-base
 text-center
 text-destructive
 text-foreground
-text-left
 text-lg
 text-muted-foreground
 text-popover-foreground
@@ -148,6 +147,7 @@ text-primary
 text-primary-foreground
 text-sidebar-primary-foreground
 text-sm
+text-start
 text-xl
 text-xs
 tracking-tight
