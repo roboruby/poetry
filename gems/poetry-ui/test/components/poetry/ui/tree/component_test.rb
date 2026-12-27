@@ -1432,6 +1432,14 @@ module Poetry
           assert_includes Style.css(:status).split, "has-[:empty]:hidden"
         end
 
+        def test_the_status_row_has_an_id_as_every_row_has_so_a_morph_takes_it_for_no_row
+          root = movable.at_css('[data-slot="tree"]')
+          ids = root.element_children.map { |child| child["id"] }
+
+          assert_equal "#{root["id"]}-status", ids.last
+          assert_equal ids.compact.uniq, ids
+        end
+
         def test_a_status_row_is_no_row_of_the_trees
           rendered = movable
 

@@ -140,6 +140,9 @@ class PoetryTesterProofs
     trees_draw_a_folder_as_a_person_left_it: "tree draws a folder a person closed, or opened, as it says it is " \
                                              "once a refresh has morphed the page: its open mark and its " \
                                              "chevron's word go with aria-expanded",
+    trees_keep_a_folder_closed_when_a_row_moves_past: "tree keeps a folder a person closed closed, and on the same " \
+                                                      "node, when a row or a folder is moved past it, and opens " \
+                                                      "and closes no other",
     trees_go_into_an_open_folder: "tree's opening arrow opens a closed row and, on an open one, goes to its first " \
                                   "child: a plain tree, a reorderable, a selecting and a grouped one, in both " \
                                   "reading directions",
@@ -2277,6 +2280,30 @@ class PoetryTesterProofs
     said = kept_rows.filter_map { |row| row.values_at("value", "said", "drawn", "word") if row["said"] }
     raise "each folder is, says it is, is drawn and offers: #{said.inspect}" unless
       said == [["docs", "false", false, "Expand"], ["photos", "true", true, "Collapse"]]
+  end
+
+  # A morph that moves one row up puts the rows it passed aside and looks
+  # for each again. The tree's status row had no id, so it was taken for
+  # the first of them: that row was made anew, a folder open as the
+  # server renders it. Each move passes a closed folder; Photos is a
+  # folder in one and passes another in the other.
+  def trees_keep_a_folder_closed_when_a_row_moves_past
+    rows = "[...document.querySelectorAll(\"#files [data-slot='tree-item']\")]"
+    { "notes" => %w[photos], "photos" => %w[docs], "docs" => [] }.each do |moved, closed|
+      visit("/tgate/reset")
+      files = Poetry::Ui::Testing::Tree.new("#files", session: @session)
+      closed.each { |folder| files.collapse(folder) }
+      @session.execute_script("#{rows}.forEach((row) => { row.__same = true })")
+      files.move(moved, moved == "docs" ? :down : :up)
+
+      left = @session.evaluate_script("#{rows}.filter((row) => row.getAttribute('aria-expanded') === 'false')" \
+                                      ".map((row) => row.dataset.value)")
+      raise "#{moved} moved, closed: #{left.inspect}, not #{closed.inspect}" unless left == closed
+
+      anew = @session.evaluate_script("#{rows}.filter((row) => !row.__same).map((row) => row.dataset.value)")
+      raise "#{moved} moved, and the page has new rows for #{anew.inspect}" unless anew.empty?
+    end
+    visit("/tgate/reset")
   end
 
   # A chord is not the bare key. With Alt, Ctrl or Meta held an arrow is

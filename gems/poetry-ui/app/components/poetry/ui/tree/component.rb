@@ -698,10 +698,12 @@ module Poetry
         end
 
         # The status row's attributes: a row of the grid that is no row of
-        # the tree's.
+        # the tree's. It has an id of its own, as every row beside it has:
+        # a morph may take an element with none for any row it is looking
+        # for, and make that row anew, without what a person did to it.
         # @api private
         def status_attributes
-          element_attributes(:status, { "role" => "row" })
+          element_attributes(:status, { "role" => "row", "id" => "#{tree_id}-status" })
         end
 
         # The status row's cell, which the controller writes in.
