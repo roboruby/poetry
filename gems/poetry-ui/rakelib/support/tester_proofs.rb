@@ -193,9 +193,9 @@ class PoetryTesterProofs
     motion_carousel_asks_for_no_smooth_scroll: "carousel asks the browser for a smooth scroll where motion is " \
                                                "allowed and for none where it is reduced, by the system or by " \
                                                "data-motion on <html>, and goes to its next slide either way",
-    motion_message_scroller_jumps_at_once: "message scroller's jump, asked to be smooth, is smooth where " \
-                                           "motion is allowed and lands at once where it is reduced, by the " \
-                                           "system or by data-motion on <html>",
+    motion_message_scroller_jumps_at_once: "message scroller's own button jumps to the end smoothly where motion " \
+                                           "is allowed and at once where it is reduced, by the system or by " \
+                                           "data-motion on <html>",
     motion_list_slides_no_row_that_makes_way: "reorderable list slides the rows that make way for a held row " \
                                               "where motion is allowed and moves them at once where it is " \
                                               "reduced, by the system or by data-motion on <html>",
@@ -1793,19 +1793,16 @@ class PoetryTesterProofs
     end
   end
 
-  # A message scroller's own button jumps at once for everyone. A host
-  # asks for a smooth jump with the action's parameter, and that one
-  # follows the page: smooth where motion is allowed, at once where it is
-  # reduced. The reader wheels away from the end first, as a person
-  # does: the scroller goes on following through a scroll a script makes.
+  # A message scroller's own button asks for a smooth scroll where motion
+  # is allowed and for one at once where it is reduced; it asked for one at
+  # once whatever was set. The reader wheels away from the end first, as a
+  # person does: the scroller goes on following through a scroll a script
+  # makes.
   def motion_message_scroller_jumps_at_once
     in_each_motion_state("/previews/poetry/ui/message_scroller/default") do |facts|
       button = @session.find("[data-slot='message-scroller-button']", visible: :all)
       wheel("[data-slot='message-scroller-viewport']", -600)
       came!(facts, "the jump button never came") { button["data-active"] == "true" }
-      @session.execute_script(<<~JS, button)
-        arguments[0].setAttribute("data-poetry--core--message-scroller-behavior-param", "smooth")
-      JS
       note_asked("scrollTo", "given[0] && given[0].behavior")
       button.click
       asked!(facts, "the jump", [facts[:still] ? "auto" : "smooth"])

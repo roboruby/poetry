@@ -129,11 +129,12 @@ module Poetry
           assert_equal "additions", log["aria-relevant"]
         end
 
-        def test_jump_button_is_a_poetry_button_wired_to_scroll_to_end
+        def test_jump_button_is_a_poetry_button_wired_to_jump
           html = render_scroller { "x" }
 
-          assert_includes html, 'data-action="poetry--core--message-scroller#scrollToEnd"'
+          assert_includes html, 'data-action="poetry--core--message-scroller#jump"'
           assert_includes html, 'data-poetry--core--message-scroller-target="button"'
+          assert_includes html, 'data-direction="end"'
           assert_includes html, 'data-active="false"'
           assert_includes html, 'aria-label="Scroll to latest messages"'
           refute_includes render_scroller(jump_button: false) { "x" }, "message-scroller-button"

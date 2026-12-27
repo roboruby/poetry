@@ -77,11 +77,12 @@ module Poetry
             controller(:message_scroller) { target :spacer }
           end
           # The jump affordance: a bare descriptor (element-default click)
-          # plus the button target, forwarded into Button kwargs.
+          # plus the button target, forwarded into Button kwargs. jump is
+          # smooth unless motion is reduced; scroll_to_end is at once.
           on :jump_button do
             controller :message_scroller do
               target :button
-              action :scroll_to_end
+              action :jump
             end
           end
         end
