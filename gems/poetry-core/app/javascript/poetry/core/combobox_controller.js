@@ -123,6 +123,9 @@ export default class ComboboxController extends Controller {
       modal: () => this.modalValue,
       reasons: true,
       vetoMountAutoFocus: true,
+      // A press outside ends with focus on the trigger (the inline input
+      // in multiple), unless it gave focus to a control.
+      returnLostFocus: true,
       activateLayers: (content) => this.#activateLayers(content),
       onOpen: (content, { seed }) => this.#opened(seed),
       onHidden: () => this.#command()?.reset(),

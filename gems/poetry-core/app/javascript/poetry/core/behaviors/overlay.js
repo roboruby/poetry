@@ -70,7 +70,8 @@ const UNMOUNT_AUTO_FOCUS_EVENT = "poetry--core--focus-scope:unmount-auto-focus"
  *   dismiss event on the content before the machine acts
  * @param {boolean} [options.returnLostFocus=false] - after a press
  *   outside closed the popup, follow the press to its end and give
- *   focus found on nothing, or still in the closed popup, to the trigger
+ *   focus found on nothing, or still in the closed popup, to the trigger,
+ *   or to the expander where there is no trigger
  * @param {(target: Element, escaped: boolean) => void} [options.onDismissElsewhere]
  *   - a dismiss from a node inside the content that is not the content
  * @returns {Object} the machine: connect, show, hide, isOpen, portalPinned
@@ -203,7 +204,8 @@ export function useOverlay(controller, options) {
   }
 
   // Focus on nothing, or still in the popup that closed, goes to the
-  // trigger. A popup the same press opened again (a second right-click
+  // trigger, or, where a popup has none (a field of chips), to the
+  // control that says it is expanded. A popup the same press opened again (a second right-click
   // on a context menu's surface) keeps the focus it took.
   const returnLostFocus = () => {
     if (isOpen()) return
@@ -212,7 +214,7 @@ export function useOverlay(controller, options) {
 
     if (active && active !== document.body && !content()?.contains(active)) return
 
-    trigger()?.focus({ preventScroll: true })
+    ;(trigger() ?? expander())?.focus({ preventScroll: true })
   }
 
   // A press outside closes the popup and then lands on the page: on a

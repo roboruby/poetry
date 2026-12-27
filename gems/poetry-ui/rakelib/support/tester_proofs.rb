@@ -33,6 +33,9 @@ class PoetryTesterProofs
     popovers_keep_focus_after_a_press_outside: "popover closed by a press outside leaves focus on its trigger " \
                                                "when the press lands on nothing that holds focus, and on the " \
                                                "control pressed beside one that is not modal",
+    comboboxes_keep_focus_after_a_press_outside: "combobox closed by a press outside leaves focus on its trigger, " \
+                                                 "or on its field where it holds several, when the press lands " \
+                                                 "on nothing that holds focus, and on the control pressed beside it",
     menu_sequence: "menu opens, activates by pointer and by keyboard, and closes",
     menus_with_no_row_to_focus: "menu whose rows are all disabled takes focus itself from the keyboard, as a " \
                                 "submenu whose rows are does, and the keys that close each still do",
@@ -609,6 +612,38 @@ class PoetryTesterProofs
     raise "opened by keyboard, a press on a button under a modal popover left focus on #{focused}" unless
       focus_reaches?("popover-trigger")
     raise "a button under a modal popover was pressed" unless presses_of_the_button_beside.zero?
+  end
+
+  # Where focus is once a press outside has closed a combobox. It is not
+  # modal unless told so: the press reaches the page, a control takes focus
+  # and keeps it, and a press on nothing leaves focus on the trigger, or on
+  # the field's own input where the combobox holds several values and has
+  # no trigger. That is where Escape leaves it. Left to the browser, a
+  # press on nothing ended with focus on the page body.
+  def comboboxes_keep_focus_after_a_press_outside
+    closed = "[data-slot='combobox-content'][data-closed]"
+    { "default" => "combobox-trigger", "multiple" => "combobox-chip-input" }.each do |example, holder|
+      visit("/previews/poetry/ui/combobox/#{example}")
+      combobox = Poetry::Ui::Testing::Combobox.new(root_for("combobox"), session: @session)
+      add_a_button_beside
+      count_presses_of_the_button_beside
+      chosen = combobox.value
+
+      combobox.open
+      press_at(*NOWHERE)
+      @session.assert_selector(closed, visible: :all)
+      raise "#{example}: a press on nothing left focus on #{focused}" unless focus_reaches?(holder)
+      raise "#{example}: focus back on the field opened it again" if combobox.open?
+
+      combobox.open
+      press_at(*centre_of("#beside"))
+      @session.assert_selector(closed, visible: :all)
+      raise "#{example}: a press on a button beside left focus on #{focused}" unless
+        @session.has_selector?("#beside:focus")
+      raise "#{example}: the button beside was pressed #{presses_of_the_button_beside} times" unless
+        presses_of_the_button_beside == 1
+      raise "#{example}: a press outside changed the value to #{combobox.value.inspect}" unless combobox.value == chosen
+    end
   end
 
   # The menu activates an item by pointer and by keyboard, lists its

@@ -27,6 +27,38 @@ const click = (element) =>
 const pressEscape = () =>
   window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
 
+const mouse = (type, element) =>
+  element.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }))
+
+// The first half of a mouse's press as a browser sends it: the
+// pointerdown, what its listeners left in the microtask queue (a layer
+// that closed on it disconnects there), then the mousedown, whose default
+// gives focus to what was pressed when that can hold it and to nothing
+// when it cannot.
+const pressDown = async (element) => {
+  mouse("pointerdown", element)
+  await flushMicrotasks()
+  mouse("mousedown", element)
+
+  if (element.matches("button, a[href], input, [tabindex]")) element.focus()
+  else document.activeElement?.blur()
+}
+
+// The second half: the release and its click.
+const release = (element) => {
+  mouse("pointerup", element)
+  mouse("mouseup", element)
+  mouse("click", element)
+}
+
+// An empty part of the page: under a modal popup every press lands there.
+const nothing = () => document.documentElement
+
+const settled = async () => {
+  await nextFrame()
+  await nextFrame()
+}
+
 const FRAMEWORKS = [
   ["next.js", "Next.js"],
   ["sveltekit", "SvelteKit"],
@@ -396,6 +428,52 @@ describe("poetry--core--combobox", () => {
     })
   })
 
+  // A press outside closes the popup and then lands on the page. Left to
+  // the browser, a press on nothing focusable ended with focus on the
+  // page body, and the next Tab started from the top of the page.
+  describe("where focus is once a press outside is over", () => {
+    it.each([
+      ["modal", true],
+      ["not modal", false]
+    ])("%s: a press on nothing focusable leaves focus on the trigger", async (_which, modal) => {
+      application.stop()
+      application = await mount({ value: "sveltekit", modal })
+      await open()
+      expect(document.activeElement).toBe(el("input"))
+
+      await pressDown(nothing())
+      release(nothing())
+      await settled()
+
+      expect(el("content").hidden).toBe(true)
+      expect(document.activeElement).toBe(el("trigger"))
+      expect(el("native").value).toBe("sveltekit")
+    })
+
+    it("a control the press landed on takes focus and keeps it", async () => {
+      await open()
+
+      await pressDown(el("outside"))
+      release(el("outside"))
+      await settled()
+
+      expect(el("content").hidden).toBe(true)
+      expect(document.activeElement).toBe(el("outside"))
+    })
+
+    it("focus is left alone while the button is down, and returns on the release", async () => {
+      await open()
+
+      await pressDown(nothing())
+      await settled()
+      expect(document.activeElement).toBe(document.body)
+
+      release(nothing())
+      await settled()
+      expect(document.activeElement).toBe(el("trigger"))
+    })
+  })
+
   describe("value plumbing (the sync invariant)", () => {
     it("reconciles on connect: the server-selected value seeds display + twin-write silently", () => {
       expect(el("display").textContent).toBe("SvelteKit")
@@ -652,6 +730,37 @@ describe("poetry--core--combobox (multiple)", () => {
       expect(nativeSelected()).toEqual(["remix"])
       expect(el("content").hidden).toBe(true)
       expect(document.activeElement).toBe(el("input"))
+    })
+  })
+
+  describe("where focus is once a press outside is over", () => {
+    const openField = async () => {
+      mouse("mousedown", el("chips"))
+      await flushMicrotasks()
+      await nextFrame()
+      expect(el("content").hasAttribute("data-open")).toBe(true)
+    }
+
+    it("a press on nothing focusable leaves focus on the inline input, and the popup closed", async () => {
+      await openField()
+
+      await pressDown(nothing())
+      release(nothing())
+      await settled()
+
+      expect(el("content").hidden).toBe(true)
+      expect(document.activeElement).toBe(el("input"))
+    })
+
+    it("a control the press landed on takes focus and keeps it", async () => {
+      await openField()
+
+      await pressDown(el("outside"))
+      release(el("outside"))
+      await settled()
+
+      expect(el("content").hidden).toBe(true)
+      expect(document.activeElement).toBe(el("outside"))
     })
   })
 
