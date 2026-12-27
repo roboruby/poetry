@@ -45,6 +45,13 @@ module Poetry
                        moves(root, "c"))
         end
 
+        def test_a_button_that_is_off_names_no_other_row
+          off = render_list.css("button[disabled]").group_by { |button| button["data-move"] }
+
+          assert_equal %w[top up down bottom], off.keys
+          assert_empty off.values_at("up", "down").flatten.pluck("value").compact
+        end
+
         def test_a_page_of_a_longer_list_keeps_top_and_bottom_on_every_row
           root = render_list(paged: true)
 
@@ -67,6 +74,7 @@ module Poetry
 
           assert_equal %w[hidden position], [field["type"], field["name"]]
           assert field.key?("disabled")
+          assert_nil field["class"], "a hidden field is drawn nowhere and takes no classes"
         end
 
         def test_param_names_the_field
@@ -152,8 +160,15 @@ module Poetry
           assert_includes page.find("li")[:class], "bg-muted"
         end
 
+        def test_a_row_with_no_classes_of_its_own_wears_the_lists_alone
+          classes = render_list.css("li").map { |row| row["class"] }
+
+          assert_equal [Style.new.css(:item)], classes.uniq
+        end
+
         def test_what_a_row_needs
           assert_refused("reorderable_list requires label:") { render_inline(Component.new(label: "")) }
+          assert_refused("requires label: (the list's accessible name)") { render_inline(Component.new(label: " ")) }
           assert_refused("requires key:") { render_row(key: "", url: "/a", label: "A") }
           assert_refused("requires label: (the row's name)") { render_row(key: "a", url: "/a", label: " ") }
           assert_refused("requires url:") { render_row(key: "a", label: "A") }

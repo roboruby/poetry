@@ -67,6 +67,7 @@ guarded:
   - app/components/poetry/ui/progress/component.rb
   - app/components/poetry/ui/questionnaire/component.rb
   - app/components/poetry/ui/radio_group/component.rb
+  - app/components/poetry/ui/reorderable_list/component.rb
   - app/components/poetry/ui/resizable/component.rb
   - app/components/poetry/ui/scroll_area/component.rb
   - app/components/poetry/ui/search_field/component.rb
@@ -139,9 +140,9 @@ guarded:
 # exactly, and one in a hundred under the mutants a whole guard measured.
 # Raising it is routine; lowering it is a commit of its own that says why.
 floor:
-  files: 130
+  files: 131
   mutants: 10330
-  ignores: 160
+  ignores: 161
 
 # What the generators copy into an app: an app's code, not the gem's. The
 # gem's own process cannot load it (a recipe's job inherits from the app's
@@ -997,6 +998,11 @@ ignore:
       lib/generators/poetry/install/install_generator.rb,
       refresh_importmap_pins: each or map, the value of the loop over the
       superseded importmap lines is not used.
+  - id: 0ab71bd55246
+    reason: >-
+      reorderable_list/component.rb, before_render checks the rows with map
+      in place of each: a check raises or does nothing, and nothing reads
+      what the walk hands back.
 
 # Which tests may judge each source. The gem's 144 test files take about
 # twelve minutes to map before the first mutant; a source runs with the
