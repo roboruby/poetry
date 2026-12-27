@@ -47,6 +47,7 @@ export default class NavigationMenuController extends Controller {
   }
 
   #openValue = null
+  #arrived = false // the open panel was opened by the pointer's arrival, not yet by a press
   #timer = null
   #cancelExit = new Map() // value -> abandon-this-panel's-exit (per panel, not global)
   #cancelPopupExit = null // abandon the shared popup's exit, while one runs
@@ -94,7 +95,11 @@ export default class NavigationMenuController extends Controller {
   }
 
   /**
-   * Each trigger's click action - immediate, cancels hover intent.
+   * Each trigger's click action - immediate, cancels hover intent. A
+   * pointer that presses a trigger has arrived on it first, and its
+   * arrival may have opened the panel already: that press agrees with it
+   * and leaves the panel open, and the next one closes it. A click with no
+   * pointer behind it (a key, a script) says what it wants by itself.
    *
    * @param {MouseEvent} event
    */
@@ -103,8 +108,13 @@ export default class NavigationMenuController extends Controller {
     if (value === null || this.#disabled(value)) return
 
     this.#clearTimer()
-    if (this.#openValue === value) this.#close()
-    else this.#open(value)
+    if (this.#openValue !== value) {
+      this.#open(value)
+    } else if (this.#arrived && event.detail > 0) {
+      this.#arrived = false
+    } else {
+      this.#close()
+    }
   }
 
   /**
@@ -127,7 +137,10 @@ export default class NavigationMenuController extends Controller {
 
     // Instant switch while the bar is already open (the mega-menu feel);
     // intent delay only on cold entry.
-    this.#schedule(() => this.#open(value), this.#openValue === null ? this.openDelayValue : 0)
+    this.#schedule(() => {
+      this.#open(value)
+      this.#arrived = true
+    }, this.#openValue === null ? this.openDelayValue : 0)
   }
 
   /**
@@ -230,6 +243,7 @@ export default class NavigationMenuController extends Controller {
     if (previous !== null) this.#hidePanel(previous)
 
     this.#openValue = value
+    this.#arrived = false
     const trigger = this.#triggerFor(value)
     const panel = this.#panelFor(value)
 

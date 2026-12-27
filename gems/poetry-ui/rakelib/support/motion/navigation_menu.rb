@@ -15,7 +15,7 @@
 # (support/viewport_popup.rb).
 #
 # A second panel is opened as a pointer opens it, by arriving. A press on
-# its trigger arrives too, and then closes what its own arrival opened.
+# its trigger arrives too, and leaves open what its own arrival opened.
 PoetryMotion.family "navigation menu" do
   escape = %i[key escape]
   products = '[aria-controls$="panel-products"]'

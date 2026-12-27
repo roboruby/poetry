@@ -1493,7 +1493,7 @@
       "keydown": "The root's keydown action: Escape closes and refocuses the trigger; ArrowLeft/Right move between the bar's stops (triggers and top-level links).",
       "scheduleClose": "Each ITEM's pointerleave action: arms the close grace.",
       "scheduleOpen": "Each ITEM's pointerenter action (the panel lives inside its item, so moving into the panel never schedules a close): arms hover intent - instant switch while the bar is already open, the open delay on cold entry. Touch is click's job.",
-      "toggle": "Each trigger's click action - immediate, cancels hover intent."
+      "toggle": "Each trigger's click action - immediate, cancels hover intent. A pointer that presses a trigger has arrived on it first, and its arrival may have opened the panel already: that press agrees with it and leaves the panel open, and the next one closes it. A click with no pointer behind it (a key, a script) says what it wants by itself."
     }
   },
   "poetry--core--number-field": {

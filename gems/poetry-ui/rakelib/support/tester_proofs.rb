@@ -215,6 +215,9 @@ class PoetryTesterProofs
     navigation_menus_ease_their_popup_out: "navigation menu's popup leaves in the ending style a theme gives it, " \
                                            "at the size it had, by one whole transition of its opacity and one " \
                                            "of its scale, and is gone at once where a theme gives it none",
+    navigation_menus_stay_open_through_a_press: "navigation menu stays open at a trigger pressed by the pointer " \
+                                                "that came to it, from another panel or from none, in the " \
+                                                "viewport and under each trigger, and the next press closes it",
     registration_guard_passes: "registration guard finds every poetry controller registered",
     registration_guard_names_the_stray: "registration guard names an unregistered poetry controller"
   }.freeze
@@ -639,6 +642,33 @@ class PoetryTesterProofs
   # a ported theme dresses it (rakelib/support/viewport_popup.rb).
   def navigation_menus_ease_their_popup_out
     PoetryViewportPopup.new(@session).leaves
+  end
+
+  # A press on a trigger as a hand makes one: the pointer comes to it,
+  # stays a moment and presses. Its arrival has opened the panel by then,
+  # and the press closed it again: whoever pressed a second trigger to see
+  # its panel was left with no menu at all. The press now leaves the panel
+  # open and the one after it closes it. Enter on a trigger has no arrival
+  # behind it: it closes the panel it finds open.
+  def navigation_menus_stay_open_through_a_press
+    products = '[aria-controls$="panel-products"]'
+    company = '[aria-controls$="panel-company"]'
+    visit("/previews/poetry/ui/navigation_menu/viewport")
+    [[products, "from none"], [company, "from another panel"]].each do |trigger, from|
+      press_as_a_hand(trigger)
+      raise "#{trigger}, #{from}, was closed by the press that asked for it" unless expanded == [trigger]
+    end
+    @session.find(company).click
+    raise "a second press left #{expanded.inspect} open" unless wait_for { expanded.empty? }
+
+    visit("/previews/poetry/ui/navigation_menu/default")
+    first = "[data-slot='navigation-menu-trigger']"
+    press_as_a_hand(first)
+    raise "a panel under its trigger was closed by the press that asked for it" unless
+      @session.has_selector?("#{first}[aria-expanded='true']")
+
+    type(:enter)
+    raise "Enter left the panel open" unless @session.has_selector?("#{first}[aria-expanded='false']")
   end
 
   # Where focus is once a press outside has closed a popover. A popover is
@@ -2760,6 +2790,26 @@ class PoetryTesterProofs
     JS
     wait_for { @session.evaluate_script(measure)[1].zero? }
     @session.evaluate_script(measure)
+  end
+
+  # Brings the pointer to a navigation menu's trigger from outside the
+  # menu's bar or from another trigger, lets its arrival open the panel,
+  # and presses.
+  def press_as_a_hand(trigger)
+    @session.find(trigger, match: :first).hover
+    raise "the pointer's arrival on #{trigger} opened nothing" unless
+      @session.has_selector?("#{trigger}[aria-expanded='true']")
+
+    @session.find(trigger, match: :first).click
+  end
+
+  # The triggers of the page's navigation menu that say their panel is
+  # open, each as the selector that finds it by its panel's name.
+  def expanded
+    @session.evaluate_script(<<~JS)
+      [...document.querySelectorAll("[data-slot='navigation-menu-trigger'][aria-expanded='true']")]
+        .map((trigger) => `[aria-controls$="panel-${trigger.getAttribute("aria-controls").split("panel-").pop()}"]`)
+    JS
   end
 
   # Whether the block comes true within two seconds.

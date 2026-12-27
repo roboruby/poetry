@@ -145,6 +145,61 @@ describe("poetry--core--navigation-menu", () => {
     expect(stateOf("products").hidden).toBe(false, "re-entry cancelled the close")
   })
 
+  // A press as a hand makes one: the pointer has come to the trigger, and
+  // what its arrival opens is open by the time the button goes down.
+  describe("a press on a trigger the pointer has just come to", () => {
+    const press = (id) => el(id).dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }))
+    const arrive = (value) => {
+      hover("pointerenter", el(`item-${value}`))
+      vi.advanceTimersByTime(60)
+    }
+
+    it.each([["another panel is open", true], ["the menu is closed", false]])(
+      "leaves the panel its arrival opened open where %s, and the next press closes it", (_name, open) => {
+        if (open) el("trigger-products").click()
+        arrive("solutions")
+        expect(stateOf("solutions").expanded, "opened by the arrival").toBe("true")
+
+        press("trigger-solutions")
+
+        expect(stateOf("solutions")).toEqual({ expanded: "true", popupOpen: true, hidden: false })
+        expect(stateOf("products").expanded).toBe("false")
+
+        press("trigger-solutions")
+
+        expect(stateOf("solutions")).toEqual({ expanded: "false", popupOpen: false, hidden: true })
+      }
+    )
+
+    it("closes a panel a press opened, though the pointer left it and came back", () => {
+      press("trigger-products")
+      hover("pointerleave", el("item-products"))
+      arrive("products")
+
+      press("trigger-products")
+
+      expect(stateOf("products").expanded).toBe("false")
+    })
+
+    it("opens a panel the pointer was too quick for, and the next press closes it", () => {
+      hover("pointerenter", el("item-products"))
+      press("trigger-products")
+      expect(stateOf("products").expanded).toBe("true")
+
+      press("trigger-products")
+
+      expect(stateOf("products").expanded).toBe("false")
+    })
+
+    it("is the pointer's: a key on the trigger closes what an arrival opened", () => {
+      arrive("products")
+
+      el("trigger-products").click() // detail 0, as a click from Enter or Space is
+
+      expect(stateOf("products").expanded).toBe("false")
+    })
+  })
+
   it("Escape closes and refocuses the open trigger", () => {
     el("trigger-products").click()
     el("root").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }))
