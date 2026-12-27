@@ -55,6 +55,10 @@ class PoetryTesterProofs
     dates_give_a_press_on_their_label_to_the_first_segment: "date, time and date-time field give a press on " \
                                                             "their label to the first segment, where the next " \
                                                             "key is typed, and a disabled one takes no focus",
+    dialogs_play_their_exit_on_a_page_no_one_has_touched: "dialog the server opened, closed by Escape before " \
+                                                          "anything else was pressed, plays its exit, and stays " \
+                                                          "where an app refuses the Escape: a dialog, an alert " \
+                                                          "dialog, a sheet and a drawer",
     dialog_keyboard_and_escape: "dialog opens by keyboard, Escape returns focus to the trigger",
     combobox_filter_and_commit: "combobox filters, commits by pointer and by keyboard, and closes",
     combobox_holds_several: "combobox on multiple opens from its chips, filters, picks and removes a chip",
@@ -921,6 +925,63 @@ class PoetryTesterProofs
       typed = @session.find(segment).text
       raise "#{example}: 2 typed after a press on the label reads #{typed.inspect}" unless typed.to_i == 2
     end
+  end
+
+  # A dialog the server opened, and Escape as the first thing a person
+  # does. Until something else was pressed on a page a browser lets no
+  # script refuse the cancel an Escape sends, so it closed the dialog at
+  # once and the exit never ran. Motion is on here: under the preference
+  # there is no exit to miss. Each frame says whether the dialog is still
+  # open while it says closed, which is the exit under way. Then the same
+  # with an app that refuses the cancel, as it can on any other page.
+  def dialogs_play_their_exit_on_a_page_no_one_has_touched
+    prefer("no-preference")
+    { "dialog" => "dialog-content", "alert_dialog" => "alert-dialog-content", "sheet" => "sheet-content",
+      "drawer" => "drawer-content" }.each do |example, slot|
+      dialog = "dialog[data-slot='#{slot}']"
+      visit("/previews/poetry/ui/#{example}/opened_by_the_server")
+      @session.assert_selector("#{dialog}[open][data-open]")
+      sleep 0.6 # its entrance
+      note_frames_leaving(dialog)
+      raise "#{example}: the page was touched: the proof sees nothing" if
+        @session.evaluate_script("navigator.userActivation.hasBeenActive")
+
+      type(:Escape)
+      @session.assert_selector("#{dialog}:not([open])", visible: :all)
+      frames = @session.evaluate_script("window.__leaving")
+      raise "#{example}: Escape closed it with no exit: #{frames} frames of it leaving" unless frames > 3
+      raise "#{example}: the page is still locked" if
+        @session.evaluate_script("document.body.style.overflow") == "hidden"
+
+      visit("/previews/poetry/ui/#{example}/opened_by_the_server")
+      @session.assert_selector("#{dialog}[open][data-open]")
+      @session.execute_script(<<~JS, dialog)
+        document.querySelector(arguments[0]).addEventListener("cancel", (event) => {
+          event.preventDefault()
+          event.stopImmediatePropagation()
+        }, true)
+      JS
+      type(:Escape)
+      sleep 0.5
+      raise "#{example}: an app refused the Escape and it closed" unless
+        @session.has_selector?("#{dialog}[open][data-open]")
+    end
+  ensure
+    prefer("reduce")
+  end
+
+  # Counts, from here on, the frames that draw a dialog open while its
+  # state says closed.
+  def note_frames_leaving(dialog)
+    @session.execute_script(<<~JS, dialog)
+      const dialog = document.querySelector(arguments[0])
+      window.__leaving = 0
+      const frame = () => {
+        if (dialog.open && dialog.hasAttribute("data-closed")) window.__leaving += 1
+        requestAnimationFrame(frame)
+      }
+      requestAnimationFrame(frame)
+    JS
   end
 
   # The dialog opens from the keyboard and Escape hands focus back to the trigger.

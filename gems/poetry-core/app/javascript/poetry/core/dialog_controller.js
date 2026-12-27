@@ -3,6 +3,7 @@ import { useBeforeCache } from "@poetry/controllers/behaviors/before_cache"
 import { useListen } from "@poetry/controllers/behaviors/listen"
 import { useScrollLock } from "@poetry/controllers/behaviors/scroll_lock"
 import { setState } from "@poetry/controllers/helpers/state"
+import { isImeKeydown } from "@poetry/controllers/helpers/escape"
 import { matchesHotkey } from "@poetry/controllers/helpers/hotkey"
 import { claimAttributes } from "@poetry/controllers/helpers/morph_guard"
 import { teardown } from "@poetry/controllers/helpers/scope"
@@ -22,7 +23,9 @@ const OPENED_STATE = ["open", "data-open", "data-closed"]
  * dismissal, a body scroll-lock, and the presence-hold close - exit flips
  * the pair to data-closed and HOLDS the dialog through its CSS exit
  * animation before the native close() (synchronous when no exit animation
- * applies, so reduced-motion and unthemed hosts close instantly).
+ * applies, so reduced-motion and unthemed hosts close instantly). Escape
+ * takes that same way out on a page no one has touched yet, where the
+ * browser would close the dialog at once (#firstEscape).
  * Consumed by Dialog (and AlertDialog / CommandDialog / Sheet).
  *
  * The serverOpen value is the server's word, and only the server writes
@@ -63,8 +66,8 @@ export default class extends Controller {
   /**
    * Heals a restored zombie snapshot, subscribes the before-cache close
    * and the close on the dialog's own successful form submission, arms
-   * the opt-in global hotkey, and opens a dialog the server rendered
-   * open.
+   * the opt-in global hotkey, answers the Escape a browser would not
+   * leave to the dialog, and opens a dialog the server rendered open.
    */
   connect() {
     this.#scrollLock = useScrollLock(this)
@@ -100,6 +103,8 @@ export default class extends Controller {
         this.toggle()
       })
     }
+
+    useListen(this, window, "keydown", this.#firstEscape)
 
     this.#openOnArrival()
     this.#booted = true
@@ -169,21 +174,43 @@ export default class extends Controller {
     if (!dialog.open) return
     // A genuinely modal dialog only reconnects mid-flight when its subtree
     // is MOVED while open (the sidebar DOM-move class) - leave those alone.
-    // Engines without :modal support (happy-dom) treat open-at-connect as
-    // the zombie it almost certainly is.
-    let modal
-    try {
-      modal = dialog.matches(":modal")
-    } catch {
-      modal = false
-    }
-    if (modal) return
+    // Engines without :modal support treat open-at-connect as the zombie
+    // it almost certainly is.
+    if (this.#isModal(dialog)) return
 
     dialog.close()
     setState(dialog, "closed")
     document.body.style.overflow = ""
     document.body.style.paddingRight = ""
     document.documentElement.style.scrollbarGutter = ""
+  }
+
+  // Escape on a page no one has touched. A browser tells a dialog of an
+  // Escape by its cancel event, which close() refuses so the exit can
+  // run; but until a person has pressed something on the page (Escape
+  // does not count) it lets no script refuse it, so a page cannot trap
+  // them, and closes the dialog at once. A dialog the server opened is
+  // left that way. The key itself can still be taken: it is, and the
+  // dialog is sent the cancel it would have had, one that can be
+  // refused. Heard at the window, once whatever is nearer had its turn.
+  #firstEscape = (event) => {
+    if (event.key !== "Escape" || event.defaultPrevented || isImeKeydown(event)) return
+    if (navigator.userActivation?.hasBeenActive !== false || !this.hasDialogTarget) return
+
+    const dialog = this.dialogTarget
+    if (event.target.closest?.("dialog") !== dialog || !this.#isModal(dialog)) return
+
+    event.preventDefault()
+    if (dialog.dispatchEvent(new Event("cancel", { cancelable: true }))) dialog.close()
+  }
+
+  // Engines without :modal support (happy-dom) say no dialog is modal.
+  #isModal(dialog) {
+    try {
+      return dialog.matches(":modal")
+    } catch {
+      return false
+    }
   }
 
   /** The toggle action (and the hotkey's landing): open <-> close. */

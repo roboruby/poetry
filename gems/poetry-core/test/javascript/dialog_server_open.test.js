@@ -259,3 +259,94 @@ describe("poetry--core--drawer: the serverOpen value", () => {
     expect(el("dlg").open).toBe(false)
   })
 })
+
+// A browser lets no script refuse the cancel of an Escape on a page no
+// one has touched, and closes the dialog at once. jsdom has neither the
+// activation nor :modal: both are said here, and the browser's own half
+// is a proof in Chrome (poetry-ui, test/browser/dialogs_test.rb).
+describe.each([
+  "poetry--core--dialog", "poetry--core--sheet", "poetry--core--drawer"
+])("%s: Escape on a page no one has touched", (identifier) => {
+  const activation = (hasBeenActive) =>
+    Object.defineProperty(navigator, "userActivation", { value: { hasBeenActive }, configurable: true })
+
+  afterEach(() => {
+    delete navigator.userActivation
+  })
+
+  async function opened({ touched = false, modal = true } = {}) {
+    await mount(identifier, { open: true })
+    activation(touched)
+    const matches = el("dlg").matches.bind(el("dlg"))
+    el("dlg").matches = (selector) => (selector === ":modal" ? modal : matches(selector))
+  }
+
+  const escape = (target = el("closer"), options = {}) => {
+    const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true, ...options })
+    target.dispatchEvent(event)
+    return event
+  }
+
+  it("the key is taken and the dialog leaves by its own close, on a cancel that can be refused", async () => {
+    await opened()
+    const cancels = []
+    el("dlg").addEventListener("cancel", (event) => cancels.push(event.cancelable))
+
+    expect(escape().defaultPrevented).toBe(true)
+
+    expect(cancels).toEqual([true])
+    expect(el("dlg").open).toBe(false)
+    expect(el("dlg").hasAttribute("data-closed")).toBe(true)
+    expect(document.body.style.overflow).toBe("")
+  })
+
+  it("an app that refuses the cancel keeps the dialog open", async () => {
+    await opened()
+    el("dlg").addEventListener("cancel", (event) => {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+    }, true)
+
+    escape()
+
+    expect(el("dlg").open).toBe(true)
+    expect(el("dlg").hasAttribute("data-open")).toBe(true)
+  })
+
+  it("a dialog with no action for the cancel is closed, as the browser would", async () => {
+    await opened()
+    el("dlg").removeAttribute("data-action")
+    await nextFrame()
+
+    escape()
+
+    expect(el("dlg").open).toBe(false)
+  })
+
+  it("the browser keeps the key once the page was touched, and for a dialog that is not modal", async () => {
+    await opened({ touched: true })
+    expect(escape().defaultPrevented).toBe(false)
+    expect(el("dlg").open).toBe(true)
+
+    el("root").remove()
+    await nextFrame()
+    application.stop()
+    await opened({ modal: false })
+    expect(escape().defaultPrevented).toBe(false)
+    expect(el("dlg").open).toBe(true)
+  })
+
+  it("leaves alone another key, an Escape something nearer took, one that ends a composition and one outside", async () => {
+    await opened()
+    el("dlg").insertAdjacentHTML("beforeend", `<input id="field"><dialog id="inner"><button id="deep"></button></dialog>`)
+    el("field").addEventListener("keydown", (event) => event.preventDefault())
+
+    escape(el("closer"), { key: "a" })
+    escape(el("field"))
+    escape(el("closer"), { isComposing: true })
+    escape(el("trigger"))
+    escape(el("deep"))
+
+    expect(el("dlg").open).toBe(true)
+  })
+})
