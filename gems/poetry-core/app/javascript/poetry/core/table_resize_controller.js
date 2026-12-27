@@ -25,7 +25,11 @@ const DEFAULT_MAX = 800 // the widest, when it names no ceiling
  *   table gets their sum, and the table's layout is fixed from then on.
  *   The last column is whatever the table's width leaves it, so while the
  *   table is narrower than its container (it keeps a minimum width of the
- *   container's), the last column takes the slack and no gap opens.
+ *   container's), the last column takes the slack and no gap opens. A
+ *   gesture on the last column starts from the width it is drawn at,
+ *   slack and all: wider, it takes the table past its container; narrower
+ *   than the container leaves it, it cannot be drawn, so nothing is
+ *   written and nothing is told.
  * - Widths are written through the style object, never as a style
  *   attribute's text, which a Content Security Policy refuses.
  * - The arrow keys move the edge 10 pixels (Left and Right swap where
@@ -38,7 +42,9 @@ const DEFAULT_MAX = 800 // the widest, when it names no ceiling
  *   aria-valuenow and, in words, in aria-valuetext. While it is held it
  *   wears data-resizing. A column the page drew outside its bounds is
  *   not pulled in until a person moves it: it can come in, never go
- *   further out.
+ *   further out. Until it comes in, aria-valuemax (or aria-valuemin)
+ *   says the width it is drawn at, since a browser tells a screen reader
+ *   no number outside the two.
  * - The width a handle says is the width its column is drawn at, used
  *   or not. Each header cell that holds a handle is watched for its
  *   size, so a window that narrows, a column beside it that a person
@@ -96,7 +102,7 @@ export default class TableResizeController extends Controller {
     this.#freeze(handle)
     this.#drag = {
       pointerId: event.pointerId, handle,
-      start: event.clientX, width: this.#widthOf(handle),
+      start: event.clientX, width: this.#widthOf(this.#cellOf(handle)),
       sign: directionOf(handle) === "rtl" ? -1 : 1
     }
     handle.setPointerCapture(event.pointerId)
@@ -160,7 +166,7 @@ export default class TableResizeController extends Controller {
 
     event.preventDefault()
     this.#freeze(handle)
-    if (move) this.#resize(handle, move(this.#widthOf(handle)))
+    if (move) this.#resize(handle, move(this.#widthOf(this.#cellOf(handle))))
     else this.#restore(handle)
   }
 
@@ -215,12 +221,8 @@ export default class TableResizeController extends Controller {
   /**
    * Sets a handle's column to a width, within its bounds unless told
    * otherwise, grows or shrinks the table by the difference, and tells
-   * the host. A width the column already has changes nothing and sends
-   * nothing. A cell is drawn at the width written on it, so its handle
-   * says the new width at once. The last column has none written: it is
-   * drawn at what the table leaves it, and the table is never narrower
-   * than its container, so its handle hears the width from the watch on
-   * its cell.
+   * the host. A width the column already has, or cannot be drawn at,
+   * changes nothing and sends nothing.
    *
    * @param {Element} handle
    * @param {number} wanted - the width asked for, in pixels
@@ -228,21 +230,64 @@ export default class TableResizeController extends Controller {
    */
   #resize(handle, wanted, { bounded = true, stood = null } = {}) {
     const cell = this.#cellOf(handle)
-    const current = this.#widthOf(handle)
-    const width = bounded ? this.#within(handle, wanted, stood ?? current) : wanted
+    const current = this.#widthOf(cell)
+    const asked = bounded ? this.#within(handle, wanted, stood ?? current) : wanted
+
+    if (asked === current) return
+
+    const width = cell === this.#cellsOf(handle).at(-1) ? this.#writeLast(handle, asked) : this.#write(cell, asked)
 
     if (width === current) return
 
-    if (cell !== this.#cellsOf(handle).at(-1)) {
-      cell.style.width = `${width}px`
-      this.#say(handle, width)
-    }
-    this.element.style.width = `${parseFloat(this.element.style.width) + width - current}px`
+    this.#say(handle, width)
     this.dispatch("resize", {
       prefix: EVENT_PREFIX,
       target: cell,
       detail: { column: handle.getAttribute("data-column"), width: Math.round(width), widths: this.#widths() }
     })
+  }
+
+  /**
+   * Writes a width on a cell, and the table's with it: wider or narrower
+   * by the same.
+   *
+   * @param {Element} cell
+   * @param {number} width
+   * @returns {number} the width the cell is drawn at
+   */
+  #write(cell, width) {
+    const grown = width - this.#widthOf(cell)
+
+    cell.style.width = `${width}px`
+    this.element.style.width = `${parseFloat(this.element.style.width) + grown}px`
+
+    return width
+  }
+
+  /**
+   * Gives the last column a width through the table's, which is then the
+   * other columns' widths and its own. The table is never drawn narrower
+   * than its container, so the column may be drawn wider than asked: the
+   * table's width then says what is drawn, and stays as it was when the
+   * column did not move.
+   *
+   * @param {Element} handle - the last column's
+   * @param {number} asked - the width asked for
+   * @returns {number} the width the column is drawn at
+   */
+  #writeLast(handle, asked) {
+    const cell = this.#cellOf(handle)
+    const table = this.element.style
+    const [before, stood] = [table.width, this.#widthOf(cell)]
+    const others = this.#cellsOf(handle).slice(0, -1).reduce((sum, other) => sum + this.#widthOf(other), 0)
+
+    table.width = `${others + asked}px`
+
+    const width = this.#widthOf(cell)
+
+    table.width = width === stood ? before : `${others + width}px`
+
+    return width
   }
 
   /**
@@ -314,45 +359,32 @@ export default class TableResizeController extends Controller {
   }
 
   /**
-   * A handle's column's width in pixels. Before the widths are written
-   * down it is the width drawn; after, it is the width written on the
-   * cell, and for the last column what the table's width leaves once the
-   * other columns have theirs.
-   *
-   * @param {Element} handle
-   * @returns {number}
-   */
-  #widthOf(handle) {
-    const cell = this.#cellOf(handle)
-    const cells = this.#cellsOf(handle)
-
-    if (!this.#frozen() || cell !== cells.at(-1)) return this.#written(cell)
-
-    return parseFloat(this.element.style.width) - cells.slice(0, -1).reduce((sum, other) => sum + this.#written(other), 0)
-  }
-
-  /**
-   * The width written on a cell, or the width it is drawn at when none
-   * is written (the table is not sized yet, or the server added the
-   * column since).
+   * A column's width in pixels: the width written on its cell, or the
+   * width it is drawn at when none is written (the table is not sized
+   * yet, the server added the column since, or it is the last column,
+   * which has what the table leaves it).
    *
    * @param {Element} cell
    * @returns {number}
    */
-  #written(cell) {
+  #widthOf(cell) {
     return parseFloat(cell.style.width) || cell.getBoundingClientRect().width
   }
 
   /**
    * Writes a column's width onto its handle: the number, in whole
-   * pixels, and the words a screen reader says for it.
+   * pixels, the words a screen reader says for it, and the bounds the
+   * number lies between, which make room for a column drawn outside its
+   * own.
    *
    * @param {Element} handle
    * @param {number} pixels - the column's width
    */
   #say(handle, pixels) {
-    const width = String(Math.round(pixels))
+    const width = Math.round(pixels)
 
+    handle.setAttribute("aria-valuemin", Math.min(this.#minOf(handle), width))
+    handle.setAttribute("aria-valuemax", Math.max(this.#maxOf(handle), width))
     handle.setAttribute("aria-valuenow", width)
     handle.setAttribute("aria-valuetext", this.textValue.replace("%{width}", width))
   }
@@ -381,7 +413,7 @@ export default class TableResizeController extends Controller {
   #widths() {
     const named = this.#handles().filter((handle) => handle.hasAttribute("data-column"))
 
-    return Object.fromEntries(named.map((handle) => [handle.getAttribute("data-column"), Math.round(this.#widthOf(handle))]))
+    return Object.fromEntries(named.map((handle) => [handle.getAttribute("data-column"), Math.round(this.#widthOf(this.#cellOf(handle)))]))
   }
 
   /**

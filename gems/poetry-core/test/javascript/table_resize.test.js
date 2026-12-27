@@ -137,6 +137,9 @@ const written = (root = "files") =>
 // What a handle says of its column.
 const says = (id) => [el(`${id}-handle`).getAttribute("aria-valuenow"), el(`${id}-handle`).getAttribute("aria-valuetext")]
 
+// The bounds a handle says its column's width lies between.
+const bounds = (id) => [el(`${id}-handle`).getAttribute("aria-valuemin"), el(`${id}-handle`).getAttribute("aria-valuemax")]
+
 describe("poetry--core--table-resize", () => {
   let application
   let raised
@@ -268,27 +271,42 @@ describe("poetry--core--table-resize", () => {
       expect(says("size")).toEqual(["100", "100 pixels"])
     })
 
-    it("of the last column stays the width drawn when a key changes nothing a person sees, and End still takes it to its widest", async () => {
+    it("lies between the bounds it says: a column drawn past one of its own is that bound until it comes in", async () => {
       await mount()
-      pointer("pointerdown", "name", { x: 500 })
-      pointer("pointerup", "name", { x: 500 })
-      room = 600 // wider than the table: the last column is drawn 250 wide, 150 past what the table's own width leaves it
+
+      expect(bounds("name")).toEqual(["120", "300"])
+
+      Object.assign(NATURAL, { name: 412.4, size: 30 })
       draw()
 
-      expect(says("size")).toEqual(["250", "250 pixels"])
+      expect(says("name")).toEqual(["412", "412 pixels"])
+      expect(bounds("name")).toEqual(["120", "412"])
+      expect(says("size")).toEqual(["30", "30 pixels"])
+      expect(bounds("size")).toEqual(["30", "800"])
 
-      key("size", "ArrowRight")
-      draw()
+      key("name", "End") // in to its widest
+      key("size", "Home") // out to its narrowest
 
-      expect(written()).toEqual(["200px", "150px", "", "460px"])
-      expect(says("size")).toEqual(["250", "250 pixels"])
-
-      key("size", "End")
-      draw()
-
-      expect(written()).toEqual(["200px", "150px", "", "1150px"])
-      expect(says("size")).toEqual(["800", "800 pixels"])
+      expect(bounds("name")).toEqual(["120", "300"])
+      expect(bounds("size")).toEqual(["48", "800"])
     })
+
+    it("of the last column is no more than the maximum it says, as wide as the container leaves it", async () => {
+      await mount()
+      key("name", "ArrowRight")
+      room = 1252
+      draw()
+
+      expect(says("size")).toEqual(["892", "892 pixels"])
+      expect(bounds("size")).toEqual(["48", "892"])
+
+      room = 0
+      draw()
+
+      expect(says("size")).toEqual(["100", "100 pixels"])
+      expect(bounds("size")).toEqual(["48", "800"])
+    })
+
 
     it("leaves a column with no handle unwatched", async () => {
       await mount([head("pick", { handle: false }), head("name"), head("size")])
@@ -392,14 +410,14 @@ describe("poetry--core--table-resize", () => {
       expect(written()).toEqual(["240px", "150px", "", "490px"])
     })
 
-    it("reads a width it has written from where it wrote it: a key or a drag measures nothing", async () => {
+    it("reads a width it has written from where it wrote it: a key or a drag measures the last column alone, which has none written", async () => {
       await mount()
       pointer("pointerdown", "name", { x: 500 })
       pointer("pointerup", "name", { x: 500 })
 
       const events = heard()
 
-      for (const id of ["name", "kind", "size"]) {
+      for (const id of ["name", "kind"]) {
         el(id).getBoundingClientRect = () => { throw new Error(`${id} was measured`) }
       }
       key("name", "ArrowRight")
@@ -581,6 +599,88 @@ describe("poetry--core--table-resize", () => {
 
       expect(written()).toEqual(["", "", "", ""])
       expect(raised).toEqual([])
+    })
+  })
+
+  // The table is written 450 wide in a container 600 wide, so the last
+  // column is drawn 250 wide where the table's own width leaves it 100.
+  describe("the last column, while the container leaves it more than the table's width does", () => {
+    const slack = async () => {
+      await mount()
+      pointer("pointerdown", "name", { x: 500 })
+      pointer("pointerup", "name", { x: 500 })
+      room = 600
+      draw()
+
+      expect(says("size")).toEqual(["250", "250 pixels"])
+
+      return heard()
+    }
+
+    it("is not narrowed: a key or a drag inward writes nothing and tells the host nothing", async () => {
+      const events = await slack()
+
+      for (const name of ["ArrowLeft", "Home", "Enter"]) key("size", name)
+      drag("size", -40)
+      draw()
+
+      expect(written()).toEqual(["200px", "150px", "", "450px"])
+      expect(says("size")).toEqual(["250", "250 pixels"])
+      expect(events).toEqual([])
+    })
+
+    it("widens from the width it is drawn at, and the table with it, past the container", async () => {
+      const events = await slack()
+
+      key("size", "ArrowRight")
+
+      expect(written()).toEqual(["200px", "150px", "", "610px"])
+      expect(says("size")).toEqual(["260", "260 pixels"])
+
+      drag("size", 30)
+
+      expect(written()).toEqual(["200px", "150px", "", "640px"])
+      expect(says("size")).toEqual(["290", "290 pixels"])
+
+      key("size", "End")
+
+      expect(written()).toEqual(["200px", "150px", "", "1150px"])
+      expect(events.map(([, detail]) => detail.width)).toEqual([260, 290, 800])
+    })
+
+    it("comes in as far as the container lets it, and is told at the width it is drawn", async () => {
+      const events = await slack()
+
+      drag("size", 5)
+      key("size", "ArrowLeft")
+
+      expect(written()).toEqual(["200px", "150px", "", "600px"])
+      expect(says("size")).toEqual(["250", "250 pixels"])
+
+      key("size", "ArrowLeft")
+
+      expect(events.map(([, detail]) => detail.width)).toEqual([255, 250])
+    })
+
+    it("is told at the width it is drawn when a column beside it is sized", async () => {
+      const events = await slack()
+
+      key("name", "ArrowLeft")
+
+      expect(events).toEqual([["name", { column: "name", width: 190, widths: { name: 190, kind: 150, size: 260 } }]])
+    })
+
+    it("wider than its widest, stays as it is under End and Right", async () => {
+      const events = await slack()
+
+      room = 1242
+      draw()
+      key("size", "End")
+      key("size", "ArrowRight")
+
+      expect(says("size")).toEqual(["892", "892 pixels"])
+      expect(written()).toEqual(["200px", "150px", "", "450px"])
+      expect(events).toEqual([])
     })
   })
 

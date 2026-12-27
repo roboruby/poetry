@@ -153,6 +153,10 @@ class PoetryTesterProofs
     tables_handles_say_the_width_drawn: "table handles say the width their column is drawn at: all of them when " \
                                         "the window narrows, the ones not used once one is, and the last " \
                                         "column's when the window widens again",
+    tables_last_handle_moves_what_is_drawn: "table's last handle says a width between the bounds it says, to a " \
+                                            "screen reader too, when its column is drawn past its maximum; a key " \
+                                            "or a drag inward tells the page nothing while the container gives " \
+                                            "the column that room, and one outward widens what is drawn",
     tables_select_all_draws_what_it_says: "data table's select-all box draws what it says: nothing with no " \
                                           "row chosen, a dash with some, a tick with all, and a press on the " \
                                           "dash chooses every row; a checkbox rendered mixed draws a tick " \
@@ -2370,6 +2374,63 @@ class PoetryTesterProofs
     @session.current_window.resize_to(*POETRY_BROWSER_VIEWPORT)
   end
 
+  # The last column of a table whose columns add up to less than its
+  # container. It is drawn in the room they leave, past its own maximum in
+  # a wide window, where its handle said a number above its aria-valuemax
+  # and Chrome told a screen reader the maximum. A key or a drag on it
+  # moved the width written on the table, under the container's: nothing on
+  # the page moved, and the page was told of a width no one could see. Here
+  # the first column goes to its narrowest in a wide window, and each move
+  # of the last one is read as drawn, as said, as Chrome hands it to a
+  # screen reader and as the page is told of it.
+  def tables_last_handle_moves_what_is_drawn
+    @session.current_window.resize_to(1700, POETRY_BROWSER_VIEWPORT.last)
+    visit("/previews/poetry/ui/table/resizable")
+    @session.execute_script(<<~JS)
+      for (let box = document.querySelector("table").parentElement; box !== document.body; box = box.parentElement) {
+        box.style.maxWidth = "none"
+        box.style.width = "100%"
+      }
+      window.__told = []
+      document.addEventListener("poetry:table:resize", (event) => window.__told.push(event.detail.width))
+    JS
+    first, last = @session.all("[data-slot='table-resizer']").to_a.values_at(0, -1)
+    told = -> { @session.evaluate_script("window.__told.splice(0)") }
+    type_on = lambda do |handle, *keys|
+      @session.execute_script("arguments[0].focus()", handle)
+      type(*keys)
+    end
+
+    type_on.call(first, :home)
+    handles_say_the_width_drawn("the first column at its narrowest")
+    drawn = head_widths.last
+    raise "the last column is drawn #{drawn} wide, not past its 800: the proof saw nothing" unless drawn > 800
+    raise "the handle says a maximum of #{last["aria-valuemax"]} for #{drawn}" unless
+      last["aria-valuemax"] == drawn.to_s
+    raise "a screen reader is told #{width_told_a_screen_reader} for #{drawn}" unless
+      width_told_a_screen_reader == drawn
+
+    told.call
+    type_on.call(last, :left, :right, :end, :home, :enter)
+    left, top = middle_of("th:last-child [data-slot='table-resizer']")
+    @session.driver.browser.mouse.move(x: left, y: top).down.move(x: left - 40, y: top).up
+    raise "a move no one can see told the page #{said}" unless (said = told.call).empty?
+    raise "the last column went to #{head_widths.last} from #{drawn}" unless head_widths.last == drawn
+
+    @session.current_window.resize_to(*POETRY_BROWSER_VIEWPORT)
+    raise "the last column kept its #{drawn} in a narrower window" unless wait_for { head_widths.last < 790 }
+
+    narrowed = head_widths.last
+    type_on.call(last, :right)
+    raise "Right took #{narrowed} to #{head_widths.last}" unless wait_for { head_widths.last == narrowed + 10 }
+    raise "Right told the page #{said}, not #{narrowed + 10}" unless (said = told.call) == [narrowed + 10]
+
+    handles_say_the_width_drawn("the last column a step wider")
+    raise "the handle says a maximum of #{last["aria-valuemax"]}, not 800" unless last["aria-valuemax"] == "800"
+  ensure
+    @session.current_window.resize_to(*POETRY_BROWSER_VIEWPORT)
+  end
+
   # What a selectable Data Table's header box draws. With some rows chosen
   # and not all it says mixed, which the Data Table tester's proof reads;
   # what it drew was a tick. A Checkbox held the one glyph it was rendered
@@ -2766,6 +2827,12 @@ class PoetryTesterProofs
     @session.evaluate_script(
       "[...document.querySelectorAll('thead th')].map((cell) => Math.round(cell.getBoundingClientRect().width))"
     )
+  end
+
+  # The width Chrome's accessibility tree holds for the page's last handle.
+  def width_told_a_screen_reader
+    nodes = @session.driver.browser.page.command("Accessibility.getFullAXTree")["nodes"]
+    nodes.reverse.find { |node| node.dig("role", "value") == "separator" }&.dig("value", "value")
   end
 
   # Each handle of the page's table: its column's heading, the width the

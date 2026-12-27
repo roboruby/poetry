@@ -128,7 +128,8 @@ module Poetry
                               "and its column. aria-valuenow is the column's width in pixels and " \
                               "aria-valuetext the same in words, both written by the controller (the server " \
                               "renders the floor until it has read the column); aria-valuemin and " \
-                              "aria-valuemax are the bounds",
+                              "aria-valuemax are the bounds, or the width itself while the column is " \
+                              "drawn outside them",
              states: {
                "data-resizing" => "the handle is held by a pointer (from the press to the release)",
                "data-column" => { condition: "the handle names its column (column:) - the name the resize " \

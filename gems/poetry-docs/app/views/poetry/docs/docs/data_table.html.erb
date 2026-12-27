@@ -317,6 +317,12 @@
           hides the end of its values.
         </li>
         <li>
+          The table is never narrower than its frame, so the last column
+          takes the room the others leave, past its own
+          <code>max_size:</code> too. While it does, its handle does not
+          narrow it; widening another column does.
+        </li>
+        <li>
           Widths live in the browser. A morphing refresh keeps them; a
           full page load renders the table as the server describes it.
           Each change sends <code>poetry:table:resize</code> from the
