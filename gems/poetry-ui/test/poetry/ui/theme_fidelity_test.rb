@@ -223,8 +223,10 @@ module Poetry
         styles = File.join(checkout, "apps/v4/registry/styles")
         FileUtils.mkdir_p(styles)
         ThemeFidelity::THEMES.each { |theme| File.write(File.join(styles, "style-#{theme}.css"), css) }
+        # Git looks after a repository in the background once it is committed to,
+        # and the folder is removed when the test ends.
         git = ["git", "-C", checkout, "-c", "user.name=test", "-c", "user.email=test@example.com", "-c",
-               "commit.gpgsign=false"]
+               "commit.gpgsign=false", "-c", "maintenance.auto=false"]
         system(*git.first(3), "init", "--quiet", exception: true)
         system(*git, "add", ".", exception: true)
         system(*git, "commit", "--quiet", "-m", "styles", exception: true)

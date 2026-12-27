@@ -42,6 +42,9 @@ module Poetry
           git "config", "user.email", "test@example.invalid"
           git "config", "user.name", "Test"
           git "config", "commit.gpgsign", "false"
+          # Git looks after a repository in the background once it is committed to,
+          # and the folder is removed when the test ends.
+          git "config", "maintenance.auto", "false"
           git "add", "-A"
           git "commit", "-q", "-m", "a commit"
         end

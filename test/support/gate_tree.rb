@@ -39,6 +39,9 @@ module GateTree
       root = File.realpath(dir)
       FILES.each { |path, text| write(root, path, text) }
       git(root, "init", "--quiet", "--initial-branch", "main")
+      # Git looks after a repository in the background once it is committed to,
+      # and the folder is removed when the test ends.
+      git(root, "config", "maintenance.auto", "false")
       commit(root, "the family")
       yield root
     end

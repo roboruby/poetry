@@ -18,7 +18,10 @@ class PreCommitHookTest < Minitest::Test
     skip "npm is not on PATH" unless system("npm", "--version", out: File::NULL, err: File::NULL)
     @dir = Dir.mktmpdir("poetry-hook")
     git "init", "-q"
-    { "user.email" => "hook@test", "user.name" => "hook", "commit.gpgsign" => "false", "core.hooksPath" => HOOKS }
+    # Git looks after a repository in the background once it is committed to,
+    # and the folder is removed when the test ends.
+    { "user.email" => "hook@test", "user.name" => "hook", "commit.gpgsign" => "false", "core.hooksPath" => HOOKS,
+      "maintenance.auto" => "false" }
       .each { |key, value| git "config", key, value }
     seed_the_gem
   end

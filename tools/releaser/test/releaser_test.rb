@@ -171,6 +171,9 @@ class TagTest < Minitest::Test
     root = build_tree(version: "0.1.5")
     git = ->(*args) { system("git", "-C", root, *args, out: File::NULL, err: File::NULL) || raise("git #{args.join(' ')}") }
     git.call("init", "-q", "-b", "main")
+    # Git looks after a repository in the background once it is committed to,
+    # and the folder is removed when the test ends.
+    git.call("config", "maintenance.auto", "false")
     git.call("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "one")
     git.call("tag", "v0.1.5")
     assert Releaser::Tag.verify(root, "v0.1.5", "0.1.5", main: "main")

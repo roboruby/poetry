@@ -282,8 +282,10 @@ module Poetry
           FileUtils.mkdir_p(File.dirname(File.join(checkout, path)))
           File.write(File.join(checkout, path), content)
         end
+        # Git looks after a repository in the background once it is committed to,
+        # and the folder is removed when the test ends.
         git = ["git", "-C", checkout, "-c", "user.name=test", "-c", "user.email=test@example.com", "-c",
-               "commit.gpgsign=false"]
+               "commit.gpgsign=false", "-c", "maintenance.auto=false"]
         system(*git.first(3), "init", "--quiet", exception: true)
         system(*git, "add", ".", exception: true)
         system(*git, "commit", "--quiet", "-m", "sources", exception: true)
