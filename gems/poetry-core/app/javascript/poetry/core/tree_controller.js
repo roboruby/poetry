@@ -131,13 +131,15 @@ export default class TreeController extends Controller {
 
   /**
    * Applies ancestor-expansion visibility, settles the single tab stop
-   * and listens for the rows a morph makes leaves. A reorderable tree also takes up the saving half of its moves
-   * and the scrolling at an edge.
+   * and listens for a morph: for the rows it makes leaves, and for its
+   * end, when the rows are read again. A reorderable tree also takes up
+   * the saving half of its moves and the scrolling at an edge.
    */
   connect() {
     this.#typeahead = useTypeahead(this)
     if (this.element.hasAttribute("data-reorderable")) this.#takeMoves()
     useListen(this, this.element, "turbo:before-morph-element", this.#rowMorphs)
+    useListen(this, this.element, "turbo:morph-element", () => this.refresh())
     this.#applyVisibility()
     this.#settleTabstop()
   }
@@ -298,10 +300,13 @@ export default class TreeController extends Controller {
   }
 
   /**
-   * The root's turbo:morph-element action in a selecting tree: a morph
-   * puts the server's attributes back on the rows it keeps, so the rows'
-   * selected marks are read again from the boxes once the morph has
-   * passed. The burst of events a morph sends is answered once.
+   * Reads the rows again once a morph has passed, in every tree (a
+   * selecting one's root names it as its turbo:morph-element action
+   * too). A morph puts the server's attributes back on the rows it keeps
+   * but for those the morph guard holds, so what is drawn from them is
+   * written again: a folder's open mark and its chevron's word from
+   * aria-expanded, a row's selected marks from its box. The burst of
+   * events a morph sends is answered once.
    */
   refresh() {
     if (this.#refreshing) return
@@ -309,6 +314,9 @@ export default class TreeController extends Controller {
     this.#refreshing = true
     queueMicrotask(() => {
       this.#refreshing = false
+      for (const row of this.#rows()) {
+        if (this.#expandable(row)) this.#markFolder(row)
+      }
       this.#mirror()
     })
   }
@@ -508,21 +516,30 @@ export default class TreeController extends Controller {
     const expanded = row.getAttribute("aria-expanded") !== "true"
 
     row.setAttribute("aria-expanded", String(expanded))
-    row.toggleAttribute("data-expanded", expanded)
-
-    // The chevron's name flips with the state (Expand/Collapse; the
-    // strings arrive server-localized as data attributes).
-    const chevron = row.querySelector("[data-slot='tree-item-toggle']")
-    const label = chevron?.getAttribute(expanded ? "data-collapse-label" : "data-expand-label")
-
-    if (chevron && label) chevron.setAttribute("aria-label", label)
-
+    this.#markFolder(row)
     this.#applyVisibility()
 
     this.dispatch("toggle", {
       prefix: EVENT_PREFIX,
       detail: { id: row.id, value: row.getAttribute("data-value"), expanded }
     })
+  }
+
+  /**
+   * Writes what a folder's aria-expanded says where it is drawn:
+   * data-expanded on an open row, and the chevron's word for what a press
+   * does next (Expand or Collapse; the strings arrive server-localized as
+   * data attributes).
+   *
+   * @param {Element} row - a row with rows under it
+   */
+  #markFolder(row) {
+    const expanded = row.getAttribute("aria-expanded") === "true"
+    const chevron = row.querySelector("[data-slot='tree-item-toggle']")
+    const label = chevron?.getAttribute(expanded ? "data-collapse-label" : "data-expand-label")
+
+    row.toggleAttribute("data-expanded", expanded)
+    if (label && chevron.getAttribute("aria-label") !== label) chevron.setAttribute("aria-label", label)
   }
 
   // A row is visible iff EVERY ancestor is expanded: walk the flat list

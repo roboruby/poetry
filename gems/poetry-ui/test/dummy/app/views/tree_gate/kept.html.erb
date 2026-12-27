@@ -1,0 +1,12 @@
+<%# The tree the kept_tree cookie describes (TreeGateController): what a
+    refresh of this page, a morph, does to a tree a person has used. %>
+<main class="p-8">
+  <%= poetry_tree(label: "Files", id: "kept", class: "w-96", **@kept[:options]) do |tree| %>
+    <% under = lambda do |builder, rows| %>
+      <% rows.each do |value, options, children| %>
+        <% builder.with_item(text: value, value: value, **options.to_h) { |node| under.call(node, children.to_a) } %>
+      <% end %>
+    <% end %>
+    <% under.call(tree, @kept[:rows]) %>
+  <% end %>
+</main>

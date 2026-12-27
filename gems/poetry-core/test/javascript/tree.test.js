@@ -487,6 +487,28 @@ describe("poetry--core--tree", () => {
     expect(el("guides").getAttribute("aria-expanded")).toBe("false")
   })
 
+  it("after a morph a folder is drawn as it says it is: its open mark and its chevron's word follow aria-expanded", async () => {
+    await mount()
+    const chevron = `<button data-slot="tree-item-toggle" aria-label="Collapse"
+                             data-expand-label="Expand" data-collapse-label="Collapse"></button>`
+    for (const id of ["docs", "guides"]) el(id).firstElementChild.innerHTML = chevron
+    el("guides").focus()
+    press(el("guides"), "ArrowLeft")
+    await nextFrame()
+
+    morphRow(el("guides"), folder)
+    el("guides").querySelector("button").setAttribute("aria-label", "Collapse")
+    expect(el("guides").hasAttribute("data-expanded"), "the morph put the mark back").toBe(true)
+    el("guides").dispatchEvent(new CustomEvent("turbo:morph-element", { bubbles: true }))
+    await nextFrame()
+
+    const drawn = (id) => [el(id).getAttribute("aria-expanded"), el(id).hasAttribute("data-expanded"),
+      el(id).querySelector("button").getAttribute("aria-label")]
+    expect(drawn("guides")).toEqual(["false", false, "Expand"])
+    expect(drawn("docs")).toEqual(["true", true, "Collapse"])
+    expect(el("intro").hasAttribute("data-expanded"), "a leaf has no such mark").toBe(false)
+  })
+
   it("exactly one visible row keeps tabindex 0 after visibility changes", async () => {
     await mount()
 

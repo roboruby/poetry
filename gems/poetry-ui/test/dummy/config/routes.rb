@@ -55,6 +55,7 @@ Rails.application.routes.draw do
   # under their parents, under real Turbo - permanent for the same reason.
   get "/tgate" => "tree_gate#index"
   get "/tgate/reset" => "tree_gate#reset"
+  get "/tgate/kept" => "tree_gate#kept"
   patch "/tgate/:id" => "tree_gate#update"
 
   get "/phost/kaminari" => "pagination_host#kaminari_page"

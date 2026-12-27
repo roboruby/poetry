@@ -137,6 +137,9 @@ class PoetryTesterProofs
     trees_forget_a_folder_that_lost_its_last_row: "tree row a person closed, or closed and opened again, says " \
                                                   "nothing of open or closed once its last child moved out, and " \
                                                   "is an open folder when a row goes under it again",
+    trees_draw_a_folder_as_a_person_left_it: "tree draws a folder a person closed, or opened, as it says it is " \
+                                             "once a refresh has morphed the page: its open mark and its " \
+                                             "chevron's word go with aria-expanded",
     trees_go_into_an_open_folder: "tree's opening arrow opens a closed row and, on an open one, goes to its first " \
                                   "child: a plain tree, a reorderable, a selecting and a grouped one, in both " \
                                   "reading directions",
@@ -2260,6 +2263,22 @@ class PoetryTesterProofs
     visit("/tgate/reset")
   end
 
+  # A morph writes the server's data-expanded and the server's word on
+  # the chevron, and leaves aria-expanded as the person did: a folder they
+  # closed was drawn open and offered "Collapse", and one they opened was
+  # drawn closed. The tree is not reorderable, so no move of its own puts
+  # anything right.
+  def trees_draw_a_folder_as_a_person_left_it
+    rows = [["docs", { expanded: true }, [["report"]]], ["photos", {}, [["beach"]]]]
+    files = kept_tree(rows)
+    files.collapse("docs").expand("photos")
+    refresh_kept_tree(rows)
+
+    said = kept_rows.filter_map { |row| row.values_at("value", "said", "drawn", "word") if row["said"] }
+    raise "each folder is, says it is, is drawn and offers: #{said.inspect}" unless
+      said == [["docs", "false", false, "Expand"], ["photos", "true", true, "Collapse"]]
+  end
+
   # A chord is not the bare key. With Alt, Ctrl or Meta held an arrow is
   # the browser's (Alt with ArrowLeft is its Back): the tree moves no
   # focus, opens and closes nothing and does not take the key. Down
@@ -2832,6 +2851,46 @@ class PoetryTesterProofs
   end
 
   def arrows_taken = @session.evaluate_script("window.__arrows")
+
+  # Opens the gate's page on a tree of these rows, and answers its tester.
+  # A row is its value, its options and the rows under it.
+  def kept_tree(rows, **options)
+    visit("/tgate/reset")
+    keep_tree(rows, options)
+    visit("/tgate/kept")
+    Poetry::Ui::Testing::Tree.new("#kept", session: @session)
+  end
+
+  # Has the server render that tree otherwise from now on, and refreshes
+  # the page, which is a morph: what another person's change does.
+  def refresh_kept_tree(rows, **options)
+    keep_tree(rows, options)
+    @session.execute_script(<<~JS)
+      document.documentElement.removeAttribute("data-kept")
+      document.addEventListener("turbo:morph", () => requestAnimationFrame(() => {
+        document.documentElement.setAttribute("data-kept", "")
+      }), { once: true })
+      Turbo.session.refresh(location.href)
+    JS
+    raise "the refresh never landed" unless @session.has_css?("html[data-kept]", wait: 10)
+  end
+
+  def keep_tree(rows, options)
+    @session.execute_script("document.cookie = 'kept_tree=' + encodeURIComponent(arguments[0]) + '; path=/'",
+                            { options: options, rows: rows }.to_json)
+  end
+
+  # Each row of the gate's tree, top to bottom: its value, whether it
+  # shows, what its aria-expanded says (nil with nothing under it),
+  # whether it is drawn open, and its chevron's word.
+  def kept_rows
+    @session.evaluate_script(<<~JS)
+      [...document.querySelectorAll("#kept [data-slot='tree-item']")].map((row) => ({
+        value: row.dataset.value, showing: row.checkVisibility(), said: row.getAttribute("aria-expanded"),
+        drawn: row.hasAttribute("data-expanded"),
+        word: row.querySelector("[data-slot='tree-item-toggle']")?.getAttribute("aria-label") ?? null }))
+    JS
+  end
 
   # Gives focus to the row of the page's first tree that has a value.
   def tree_focus(value)
