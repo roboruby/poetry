@@ -18,8 +18,9 @@
 # would undo every move.
 # /tgate/kept renders whatever tree the kept_tree cookie describes, as
 # JSON: poetry_tree's options, and the rows, each its value (its text
-# too), its options and the rows under it. A proof writes the cookie
-# again and refreshes the page: a change the server made, morphed in.
+# too), its options and the rows under it, or a group, its heading among
+# its options. A proof writes the cookie again and refreshes the page: a
+# change the server made, morphed in.
 class TreeGateController < ApplicationController
   layout "stable_id_gate"
 

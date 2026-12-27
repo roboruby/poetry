@@ -4,6 +4,10 @@
   <%= poetry_tree(label: "Files", id: "kept", class: "w-96", **@kept[:options]) do |tree| %>
     <% under = lambda do |builder, rows| %>
       <% rows.each do |value, options, children| %>
+        <% if options.to_h[:heading] %>
+          <% builder.with_group(heading: options[:heading]) { |group| under.call(group, children) } %>
+          <% next %>
+        <% end %>
         <% builder.with_item(text: value, value: value, **options.to_h) { |node| under.call(node, children.to_a) } %>
       <% end %>
     <% end %>

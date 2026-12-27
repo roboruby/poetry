@@ -146,6 +146,8 @@ class PoetryTesterProofs
     trees_show_new_rows_as_their_folder_says: "tree hides a row the server adds under a folder a person closed, " \
                                               "shows one it adds under a folder they opened, and keeps one Tab " \
                                               "stop when the row that had it is gone, though no row can be moved",
+    trees_keep_what_a_person_did_with_its_row: "tree keeps a folder a person closed closed, and no other, when the " \
+                                               "server adds a row above it: a plain tree and a grouped one",
     trees_go_into_an_open_folder: "tree's opening arrow opens a closed row and, on an open one, goes to its first " \
                                   "child: a plain tree, a reorderable, a selecting and a grouped one, in both " \
                                   "reading directions",
@@ -2333,6 +2335,27 @@ class PoetryTesterProofs
     raise "Tab stops at #{stops.inspect}" unless stops == %w[photos]
   end
 
+  # A tree that is not reorderable gives each row an id by its place, so
+  # with a row added above a morph keeps each element for the row below
+  # the one it was. What the person did went with the element: the folder
+  # they closed was open again, and its own row was hidden with it.
+  def trees_keep_what_a_person_did_with_its_row
+    rows = [["docs", { expanded: true }, [["report"]]], ["photos", { expanded: true }, [["beach"]]], ["notes"]]
+    plain = ->(more) { [*more, *rows] }
+    grouped = ->(more) { [[nil, { heading: "One" }, [*more, ["inbox"]]], [nil, { heading: "Two" }, rows]] }
+    { plain => %w[new docs report photos notes], grouped => %w[new inbox docs report photos notes] }.each do |tree, order|
+      files = kept_tree(tree.call([]))
+      files.collapse("photos")
+      refresh_kept_tree(tree.call([["new"]]))
+
+      raise "with a row above, showing #{files.rows.inspect}" unless files.rows == order
+      raise "Photos opened, or Docs closed" unless files.expanded?("docs") && !files.expanded?("photos")
+
+      refresh_kept_tree(tree.call([]))
+      raise "and with it gone again, #{files.rows.inspect}" unless files.rows == order - %w[new]
+    end
+  end
+
   # A chord is not the bare key. With Alt, Ctrl or Meta held an arrow is
   # the browser's (Alt with ArrowLeft is its Back): the tree moves no
   # focus, opens and closes nothing and does not take the key. Down
@@ -2907,7 +2930,8 @@ class PoetryTesterProofs
   def arrows_taken = @session.evaluate_script("window.__arrows")
 
   # Opens the gate's page on a tree of these rows, and answers its tester.
-  # A row is its value, its options and the rows under it.
+  # A row is its value, its options and the rows under it; one with a
+  # heading: in its options is a group.
   def kept_tree(rows, **options)
     visit("/tgate/reset")
     keep_tree(rows, options)

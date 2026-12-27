@@ -1481,6 +1481,132 @@ const plainTree = (rows) => `
   <div id="tree" role="treegrid" aria-label="Files" data-slot="tree" data-controller="${IDENTIFIER}"
        data-action="keydown->${IDENTIFIER}#keydown click->${IDENTIFIER}#press">${rows.join("")}</div>`
 
+// What a morph does, by the ids of the elements it keeps: says it has
+// reached each, asks about every attribute that differs, syncs those no
+// one kept and the state of a box, goes on to the children, and says it
+// has passed. An element with no id, or a new one, is the server's.
+const morph = (live, rendered) => {
+  const ask = (name, detail) => live.dispatchEvent(new CustomEvent(name, { bubbles: true, cancelable: true, detail }))
+
+  ask("turbo:before-morph-element", { currentElement: live, newElement: rendered })
+  for (const name of new Set([...rendered.getAttributeNames(), ...live.getAttributeNames()])) {
+    if (live.getAttribute(name) === rendered.getAttribute(name)) continue
+    if (!ask("turbo:before-morph-attribute", { attributeName: name })) continue
+    if (rendered.hasAttribute(name)) live.setAttribute(name, rendered.getAttribute(name))
+    else live.removeAttribute(name)
+  }
+  if (live.checked !== rendered.checked && ask("turbo:before-morph-attribute", { attributeName: "checked" })) {
+    live.checked = rendered.checked
+  }
+  const children = [...rendered.childNodes].map((child) => {
+    const kept = child.id && [...live.children].find((each) => each.id === child.id)
+    if (kept) morph(kept, child)
+    return kept || child.cloneNode(true)
+  })
+  if (children.length) live.replaceChildren(...children)
+  ask("turbo:morph-element", { currentElement: live, newElement: rendered })
+}
+
+// A tree as the component renders one that is not reorderable: a row's
+// id is its place in the tree, and its value names it. Each row is
+// [value, level, options]; rows under a closed one are hidden.
+const placedTree = (rows) => {
+  let closed = Infinity
+  const row = ([value, level = 1, { expanded = null, disabled = false, tabindex = -1 } = {}], index) => {
+    const hidden = level > closed
+    if (!hidden) closed = expanded === false ? level : Infinity
+
+    return `
+      <div id="row-${index}" role="row" data-slot="tree-item" data-value="${value}" aria-level="${level}"
+           tabindex="${tabindex}" ${hidden ? "hidden" : ""} ${disabled ? 'data-disabled="" aria-disabled="true"' : ""}
+           ${expanded === null ? "" : `aria-expanded="${expanded}"`} ${expanded ? 'data-expanded=""' : ""}>${value}</div>`
+  }
+
+  return `
+    <div id="tree" role="treegrid" aria-label="Files" data-controller="${IDENTIFIER}"
+         data-action="keydown->${IDENTIFIER}#keydown click->${IDENTIFIER}#press">${rows.map(row).join("")}</div>`
+}
+
+describe("poetry--core--tree after a morph", () => {
+  let application
+
+  beforeEach(async () => {
+    document.body.innerHTML = `<div id="host"></div>`
+    application = Application.start()
+    registerPoetryControllers(application)
+    await nextFrame()
+    return async () => {
+      el("host")?.replaceChildren()
+      await nextFrame()
+      application.stop()
+    }
+  })
+
+  const mount = async (rows) => {
+    el("host").innerHTML = placedTree(rows)
+    await nextFrame()
+  }
+
+  const serverRenders = async (rows) => {
+    const page = document.createElement("div")
+    page.innerHTML = placedTree(rows)
+    morph(el("tree"), page.firstElementChild)
+    await nextFrame()
+  }
+
+  const rowsNow = () => [...document.querySelectorAll("[data-slot='tree-item']")]
+  const row = (value, nth = 0) => rowsNow().filter((each) => each.dataset.value === value)[nth]
+  const showing = () => rowsNow().filter((each) => !each.hidden).map((each) => each.dataset.value)
+  // The folders, each with whether it says it is open.
+  const folders = () => rowsNow().filter((each) => each.hasAttribute("aria-expanded"))
+    .map((each) => [each.dataset.value, each.getAttribute("aria-expanded")])
+  const press = async (element) => {
+    element.click()
+    await nextFrame()
+  }
+
+  const open = { expanded: true }
+  const shut = { expanded: false }
+  const files = [["docs", 1, open], ["report", 2], ["photos", 1, open], ["beach", 2], ["old", 1, shut], ["2024", 2]]
+
+  it("a folder a person closed or opened stays so when a row the server adds above it takes its element", async () => {
+    await mount(files)
+    await press(row("photos"))
+    await press(row("old"))
+
+    await serverRenders([["new"], ...files])
+
+    expect(folders()).toEqual([["docs", "true"], ["photos", "false"], ["old", "true"]])
+    expect(showing()).toEqual(["new", "docs", "report", "photos", "old", "2024"])
+
+    // It is theirs in the next morph too, back in its first place.
+    await serverRenders(files)
+
+    expect(folders()).toEqual([["docs", "true"], ["photos", "false"], ["old", "true"]])
+    expect(showing()).toEqual(["docs", "report", "photos", "old", "2024"])
+  })
+
+  it("a folder no one touched follows the server, on an element where a person closed another", async () => {
+    await mount(files)
+    await press(row("docs"))
+
+    await serverRenders([["old", 1, open], ["2024", 2]])
+
+    expect(folders()).toEqual([["old", "true"]])
+    expect(showing()).toEqual(["old", "2024"])
+  })
+
+  it("of two folders with one name the one a person closed stays closed", async () => {
+    const twins = [["ruby", 1, open], ["src", 2, open], ["a", 3], ["js", 1, open], ["src", 2, open], ["b", 3]]
+    await mount(twins)
+    await press(row("src", 1))
+
+    await serverRenders([["new"], ...twins])
+
+    expect(showing()).toEqual(["new", "ruby", "src", "a", "js", "src"])
+  })
+})
+
 describe("poetry--core--tree disabled rows", () => {
   let application
   let errors

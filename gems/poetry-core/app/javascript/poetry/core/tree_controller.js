@@ -5,7 +5,7 @@ import { useMoves } from "@poetry/controllers/behaviors/moves"
 import { useTypeahead } from "@poetry/controllers/behaviors/typeahead"
 import { announce } from "@poetry/controllers/helpers/announce"
 import { directionOf } from "@poetry/controllers/helpers/direction"
-import { releaseAttributes } from "@poetry/controllers/helpers/morph_guard"
+import { claimAttributes, ownsAttribute, releaseAttributes } from "@poetry/controllers/helpers/morph_guard"
 import { teardown } from "@poetry/controllers/helpers/scope"
 import { typeaheadLabel } from "@poetry/controllers/helpers/typeahead"
 
@@ -128,17 +128,20 @@ export default class TreeController extends Controller {
   #shiftHeld = false
   #applying = false
   #refreshing = false
+  // What the person had done when a morph under way reached the tree.
+  #left = null
 
   /**
    * Applies ancestor-expansion visibility, settles the single tab stop
-   * and listens for a morph: for the rows it makes leaves, and for its
-   * end, when the rows are read again. A reorderable tree also takes up
-   * the saving half of its moves and the scrolling at an edge.
+   * and listens for a morph: for its start, when what the person did is
+   * noted, and for its end, when the rows are read again. A reorderable
+   * tree also takes up the saving half of its moves and the scrolling at
+   * an edge.
    */
   connect() {
     this.#typeahead = useTypeahead(this)
     if (this.element.hasAttribute("data-reorderable")) this.#takeMoves()
-    useListen(this, this.element, "turbo:before-morph-element", this.#rowMorphs)
+    useListen(this, this.element, "turbo:before-morph-element", this.#morphReaches)
     useListen(this, this.element, "turbo:morph-element", () => this.refresh())
     this.#applyVisibility()
     this.#settleTabstop()
@@ -303,8 +306,9 @@ export default class TreeController extends Controller {
    * Reads the rows again once a morph has passed, in every tree (a
    * selecting one's root names it as its turbo:morph-element action
    * too). A morph puts the server's attributes back on the rows it keeps
-   * but for those the morph guard holds, so what is drawn from them is
-   * written again: a folder's open mark and its chevron's word from
+   * but for those the morph guard holds. What the person did is given back
+   * to the rows they did it to, and what is drawn from it is written
+   * again: a folder's open mark and its chevron's word from
    * aria-expanded, which rows show from the folders above them, and a
    * row's selected marks from its box. The burst of events a morph sends
    * is answered once.
@@ -315,6 +319,8 @@ export default class TreeController extends Controller {
     this.#refreshing = true
     queueMicrotask(() => {
       this.#refreshing = false
+      if (this.#left) this.#putBack(this.#left)
+      this.#left = null
       for (const row of this.#rows()) {
         if (this.#expandable(row)) this.#markFolder(row)
       }
@@ -500,18 +506,53 @@ export default class TreeController extends Controller {
     this.#toggle(row)
   }
 
-  // A row a person opened or closed keeps that through a morph. Where the
-  // server renders the row with nothing under it any more (its last child
-  // moved out, or was deleted) there is nothing left to be open or
-  // closed: the row's aria-expanded is the server's again, so this morph
-  // takes it away, and a row that is a parent again later comes as the
-  // server renders it.
-  #rowMorphs = ({ target, detail }) => {
-    const rendered = detail?.newElement
+  // Hears a morph reach an element of the tree (turbo:before-morph-element).
+  // The first of a burst is heard before anything has changed: what the
+  // person did is noted then, by row, and given back once the morph has
+  // passed (#putBack). A morph keeps an element for whatever row the
+  // server renders with its id, and a row's id counts its place in every
+  // tree but a reorderable one: with a row added above, the element is
+  // another row's. So the server has each row's own attributes first,
+  // whoever wrote them last.
+  #morphReaches = ({ target }) => {
+    this.#left ??= this.#asLeft()
+    this.refresh()
 
-    if (!rendered || !target.matches(ROW) || rendered.hasAttribute("aria-expanded")) return
+    if (target.matches(ROW)) releaseAttributes(target, ["aria-expanded"])
+  }
 
-    releaseAttributes(target, ["aria-expanded"])
+  /**
+   * What a person has done to the tree's rows, by the rows' keys: the
+   * folders they opened or closed.
+   *
+   * @returns {{ folders: Map<string, string> }}
+   */
+  #asLeft() {
+    const folders = new Map()
+
+    for (const [key, row] of this.#keyed()) {
+      if (this.#expandable(row) && ownsAttribute(row, "aria-expanded")) folders.set(key, row.getAttribute("aria-expanded"))
+    }
+
+    return { folders }
+  }
+
+  /**
+   * Gives back what a person had done before a morph, each thing to the
+   * row it was done to, wherever that row stands now, and claims it, so
+   * the next morph finds it theirs. A row with nothing under it any more
+   * has nothing to be open or closed; when rows go under it again it is
+   * a folder as the server renders it.
+   *
+   * @param {{ folders: Map<string, string> }} left - what #asLeft noted
+   */
+  #putBack({ folders }) {
+    for (const [key, row] of this.#keyed()) {
+      if (!folders.has(key) || !this.#expandable(row)) continue
+
+      row.setAttribute("aria-expanded", folders.get(key))
+      claimAttributes(row, ["aria-expanded"])
+    }
   }
 
   #toggle(row) {
@@ -1354,6 +1395,27 @@ export default class TreeController extends Controller {
 
   #rows() {
     return Array.from(this.element.querySelectorAll("[data-slot='tree-item']"))
+  }
+
+  /**
+   * The tree's rows by what names each from one render to the next: its
+   * value, and where rows share one (a plain tree may repeat a name) its
+   * count among them.
+   *
+   * @returns {Map<string, Element>}
+   */
+  #keyed() {
+    const rows = new Map()
+
+    for (const row of this.#rows()) {
+      const value = this.#valueOf(row)
+      let key = value
+
+      for (let count = 2; rows.has(key); count += 1) key = `${value}\n${count}`
+      rows.set(key, row)
+    }
+
+    return rows
   }
 
   #visibleRows() {
