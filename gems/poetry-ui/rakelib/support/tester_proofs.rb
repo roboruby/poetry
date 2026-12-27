@@ -150,6 +150,10 @@ class PoetryTesterProofs
                                                "server adds a row above it: a plain tree and a grouped one",
     trees_keep_focus_and_tab_on_a_persons_row: "tree keeps focus, and its one Tab stop, on the row a person is on " \
                                                "when the server adds a row above it or names another current",
+    trees_post_the_rows_they_draw_selected: "tree posts the rows it draws selected after a refresh: the ones a " \
+                                            "person selected with a row added above them, the one they chose " \
+                                            "where a tree takes one and the server selects another, and the " \
+                                            "server's on rows they left alone",
     trees_go_into_an_open_folder: "tree's opening arrow opens a closed row and, on an open one, goes to its first " \
                                   "child: a plain tree, a reorderable, a selecting and a grouped one, in both " \
                                   "reading directions",
@@ -2345,7 +2349,8 @@ class PoetryTesterProofs
     rows = [["docs", { expanded: true }, [["report"]]], ["photos", { expanded: true }, [["beach"]]], ["notes"]]
     plain = ->(more) { [*more, *rows] }
     grouped = ->(more) { [[nil, { heading: "One" }, [*more, ["inbox"]]], [nil, { heading: "Two" }, rows]] }
-    { plain => %w[new docs report photos notes], grouped => %w[new inbox docs report photos notes] }.each do |tree, order|
+    orders = { plain => %w[new docs report photos notes], grouped => %w[new inbox docs report photos notes] }
+    orders.each do |tree, order|
       files = kept_tree(tree.call([]))
       files.collapse("photos")
       refresh_kept_tree(tree.call([["new"]]))
@@ -2380,6 +2385,30 @@ class PoetryTesterProofs
     refresh_kept_tree(rows.call("trash"))
     found = @session.evaluate_script(read)
     raise "with Trash current, focus and Tab are on #{found.inspect}" unless found == [nil, %w[photos]]
+  end
+
+  # A row's box holds the value it posts, and a box a person had changed
+  # kept both from the morph: with a row added above, the box drawn
+  # selected beside one row posted the row below it. A box no one had
+  # touched was drawn as the server said and went on posting what it had
+  # at first.
+  def trees_post_the_rows_they_draw_selected
+    several = { selection_mode: "multiple", selection_name: "ids" }
+    rows = [["report"], ["budget"], ["notes"]]
+    files = kept_tree(rows, **several)
+    files.select("budget")
+    refresh_kept_tree([["new"], *rows], **several)
+    drawn_and_posted("a row added above Budget", files, %w[budget])
+
+    files = kept_tree(rows, **several, selected: %w[report])
+    refresh_kept_tree(rows, **several, selected: %w[notes])
+    drawn_and_posted("the server's selection changed", files, %w[notes])
+
+    one = { selection_mode: "single", selection_name: "id" }
+    files = kept_tree(rows, **one, selected: %w[report])
+    files.select("budget")
+    refresh_kept_tree(rows, **one, selected: %w[notes])
+    drawn_and_posted("one row, theirs Budget, the server's Notes", files, %w[budget])
   end
 
   # A chord is not the bare key. With Alt, Ctrl or Meta held an arrow is
@@ -2994,6 +3023,19 @@ class PoetryTesterProofs
         drawn: row.hasAttribute("data-expanded"),
         word: row.querySelector("[data-slot='tree-item-toggle']")?.getAttribute("aria-label") ?? null }))
     JS
+  end
+
+  # Holds the rows the gate's tree says are selected, the rows whose
+  # boxes are drawn checked and the values a form would post to one list.
+  def drawn_and_posted(what, files, wanted)
+    drawn, posted = @session.evaluate_script(<<~JS)
+      [[...document.querySelectorAll("#kept [data-slot='tree-item'][data-selected]")]
+         .filter((row) => row.querySelector("[role='checkbox'][data-checked]")).map((row) => row.dataset.value),
+       [...document.querySelectorAll("#kept input[type='checkbox']")]
+         .filter((input) => input.checked && !input.disabled).map((input) => input.value)]
+    JS
+    found = { said: files.selected, drawn: drawn, posted: posted }
+    raise "#{what}: #{found.inspect}, not #{wanted.inspect}" unless found.values.uniq == [wanted]
   end
 
   # Gives focus to the row of the page's first tree that has a value.

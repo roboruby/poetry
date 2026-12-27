@@ -1662,6 +1662,114 @@ describe("poetry--core--tree after a morph", () => {
 
     expect(showing()).toEqual(["new", "ruby", "src", "a", "js", "src"])
   })
+
+  // --- a selecting tree ---
+
+  // The selecting tree of these rows, [value, options], each row's id its
+  // place in the tree.
+  const pickTree = (mode, rows) => selectingTree(mode, rows.map(([value, options], index) =>
+    selectRow(`pick-${index}`, options)
+      .replace(`data-value="pick-${index}"`, `data-value="${value}"`)
+      .replace(`name="files[]" value="pick-${index}"`, `name="files[]" value="${value}"`)))
+
+  const mountPicks = async (mode, ...rows) => {
+    el("host").innerHTML = pickTree(mode, rows)
+    await nextFrame()
+    const heard = []
+    for (const name of ["change", "poetry:tree:selection-change"]) {
+      el("form").addEventListener(name, (event) => heard.push(event.type))
+    }
+    return heard
+  }
+
+  const serverPicks = async (mode, ...rows) => {
+    const page = document.createElement("div")
+    page.innerHTML = pickTree(mode, rows)
+    morph(el("tree"), page.querySelector("#tree"))
+    await nextFrame()
+  }
+
+  // What the page says of its selection in each place it says it: the
+  // rows drawn selected, the rows that say so, the boxes drawn checked,
+  // their pictures, and what the form posts.
+  const picked = () => {
+    const rowsWhere = (test) => rowsNow().filter(test).map((each) => each.dataset.value)
+    const box = (each) => each.querySelector("[role='checkbox']")
+    const said = [
+      rowsWhere((each) => each.hasAttribute("data-selected")),
+      rowsWhere((each) => each.getAttribute("aria-selected") === "true"),
+      rowsWhere((each) => box(each).getAttribute("aria-checked") === "true"),
+      rowsWhere((each) => box(each).hasAttribute("data-checked") && !box(each).hasAttribute("data-unchecked")),
+      rowsWhere((each) => box(each).firstElementChild.hasAttribute("data-checked"))
+    ]
+    const posts = new FormData(el("form")).getAll("files[]")
+    for (const one of said) expect(one).toEqual(said[0])
+    return { shown: said[0], posts }
+  }
+  const both = (...values) => ({ shown: values, posts: values })
+
+  it("a row a person selected stays selected, and is the one the form posts, when a row above takes its element", async () => {
+    const heard = await mountPicks("multiple", ["a"], ["b"], ["c"])
+    await press(row("b"))
+    expect(heard).toEqual(["change", "poetry:tree:selection-change"])
+
+    await serverPicks("multiple", ["new"], ["a"], ["b"], ["c"])
+    expect(picked()).toEqual(both("b"))
+
+    await serverPicks("multiple", ["a"], ["b"], ["c"])
+    expect(picked()).toEqual(both("b"))
+    expect(heard, "a morph is no press").toHaveLength(2)
+  })
+
+  it("a selection the server changed is shown and posted, on rows no one has touched", async () => {
+    await mountPicks("multiple", ["a", { selected: true }], ["b"], ["c"])
+
+    await serverPicks("multiple", ["a"], ["b"], ["c", { selected: true }])
+    expect(picked()).toEqual(both("c"))
+  })
+
+  it("a row a person let go stays let go where the server still selects it", async () => {
+    await mountPicks("multiple", ["a", { selected: true }], ["b"])
+    await press(row("a"))
+
+    await serverPicks("multiple", ["new"], ["a", { selected: true }], ["b"])
+    expect(picked()).toEqual(both())
+  })
+
+  it("a tree that takes one row keeps the person's when the server selects another, and takes the server's once theirs is gone", async () => {
+    await mountPicks("single", ["a", { selected: true }], ["b"], ["c"])
+    await press(row("b"))
+
+    await serverPicks("single", ["a"], ["b"], ["c", { selected: true }])
+    expect(picked()).toEqual(both("b"))
+
+    await serverPicks("single", ["a"], ["c", { selected: true }])
+    expect(picked()).toEqual(both("c"))
+  })
+
+  it("a selected row the server disables is as the server has it", async () => {
+    await mountPicks("multiple", ["a"], ["b"])
+    await press(row("a"))
+    await press(row("b"))
+
+    await serverPicks("multiple", ["a", { disabled: true }], ["b"])
+    expect(picked()).toEqual(both("b"))
+  })
+
+  it("a Shift press after a morph runs from the row pressed last, wherever it stands now", async () => {
+    await mountPicks("multiple", ["a"], ["b"], ["c"], ["d"])
+    await press(row("b"))
+    row("d").dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }))
+    await nextFrame()
+
+    await serverPicks("multiple", ["new"], ["a"], ["b"], ["c"], ["d"])
+    row("c").dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }))
+    expect(picked()).toEqual(both("b", "c"))
+
+    await serverPicks("multiple", ["a"], ["c"], ["d"])
+    row("d").dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }))
+    expect(picked(), "the row pressed last is gone").toEqual(both("c", "d"))
+  })
 })
 
 describe("poetry--core--tree disabled rows", () => {

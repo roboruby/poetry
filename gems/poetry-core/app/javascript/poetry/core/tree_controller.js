@@ -7,6 +7,7 @@ import { announce } from "@poetry/controllers/helpers/announce"
 import { directionOf } from "@poetry/controllers/helpers/direction"
 import { claimAttributes, ownsAttribute, releaseAttributes } from "@poetry/controllers/helpers/morph_guard"
 import { teardown } from "@poetry/controllers/helpers/scope"
+import { setState } from "@poetry/controllers/helpers/state"
 import { typeaheadLabel } from "@poetry/controllers/helpers/typeahead"
 
 const EVENT_PREFIX = "poetry:tree"
@@ -17,6 +18,10 @@ const CHECKED = "poetry--core--checked"
 // A selecting tree's box, one in each row: Poetry's Checkbox wearing the
 // tree's own slot, so no other checkbox in a row is taken for it.
 const BOX = "[data-slot='tree-item-checkbox']"
+// The box's native input, which posts the row's value, and what a box and
+// the parts in it say of being checked.
+const INPUT = "input[data-slot='checkbox-input']"
+const CHECKED_MARKS = ["aria-checked", "data-checked", "data-unchecked"]
 
 // A row, and in a reorderable tree its form and the hidden field a drag
 // sends its move in.
@@ -519,17 +524,22 @@ export default class TreeController extends Controller {
     this.refresh()
 
     if (target.matches(ROW)) releaseAttributes(target, ["aria-expanded", "tabindex"])
+    else if (target.closest(BOX)) releaseAttributes(target, CHECKED_MARKS)
+    // A box a person changed keeps its value and its state from a morph.
+    else if (target.matches(INPUT)) target.checked = target.defaultChecked
   }
 
   /**
    * What a person has done to the tree's rows, by the rows' keys: the
-   * folders they opened or closed, the row they left the tab stop on, and
-   * the row that has focus.
+   * folders they opened or closed, the rows they selected or let go, the
+   * two ends of their last run, the row they left the tab stop on, and the
+   * row that has focus.
    *
-   * @returns {{ folders: Map<string, string>, stop: string | null, focus: string | null }}
+   * @returns {{ folders: Map<string, string>, picks: Map<string, boolean>, anchor: string | null,
+   *   reached: string | null, stop: string | null, focus: string | null }}
    */
   #asLeft() {
-    const left = { folders: new Map(), stop: null, focus: null }
+    const left = { folders: new Map(), picks: new Map(), anchor: null, reached: null, stop: null, focus: null }
 
     for (const [key, row] of this.#keyed()) {
       if (this.#expandable(row) && ownsAttribute(row, "aria-expanded")) {
@@ -537,6 +547,11 @@ export default class TreeController extends Controller {
       }
       if (row.getAttribute("tabindex") === "0" && ownsAttribute(row, "tabindex")) left.stop = key
       if (row === document.activeElement) left.focus = key
+      if (row === this.#anchor) left.anchor = key
+      if (row === this.#reached) left.reached = key
+
+      const box = this.#boxOf(row)
+      if (box && ownsAttribute(box, "aria-checked")) left.picks.set(key, this.#isChecked(box))
     }
 
     return left
@@ -551,11 +566,15 @@ export default class TreeController extends Controller {
    * by their folders, and Tab lands on the row that has focus, or the one
    * the person left it on, when focus can rest there.
    *
-   * @param {{ folders: Map<string, string>, stop: string | null, focus: string | null }} left -
-   *   what #asLeft noted
+   * @param {{ folders: Map<string, string>, picks: Map<string, boolean>, anchor: string | null,
+   *   reached: string | null, stop: string | null, focus: string | null }} left - what #asLeft noted
    */
-  #putBack({ folders, stop, focus }) {
+  #putBack({ folders, picks, anchor, reached, stop, focus }) {
     const rows = this.#keyed()
+
+    this.#putBackPicks(rows, picks)
+    this.#anchor = rows.get(anchor) ?? null
+    this.#reached = rows.get(reached) ?? null
 
     for (const [key, row] of rows) {
       if (!folders.has(key) || !this.#expandable(row)) continue
@@ -572,6 +591,50 @@ export default class TreeController extends Controller {
 
     claimAttributes(wanted, ["tabindex"])
     if (wanted === focused) this.#keepFocus(focused)
+  }
+
+  /**
+   * Gives back what a person selected and let go, and otherwise leaves the
+   * server's selection, each box and its input saying the same. A tree
+   * that takes one row keeps the person's, when it is still there, and
+   * lets the server's go. A disabled row is as the server renders it: no
+   * one could let it go. Nothing is sent, as no one pressed anything.
+   *
+   * @param {Map<string, Element>} rows - the rows by their keys
+   * @param {Map<string, boolean>} picks - whether each row they changed was selected
+   */
+  #putBackPicks(rows, picks) {
+    const boxes = [...rows].map(([key, row]) => [key, this.#boxOf(row)]).filter(([, box]) => box)
+    const own = (key, box) => picks.has(key) && !this.#disabled(box)
+    const kept = this.#selectionMode() === "single" && boxes.some(([key, box]) => own(key, box) && picks.get(key))
+
+    for (const [key, box] of boxes) {
+      if (own(key, box)) {
+        this.#show(box, picks.get(key))
+        claimAttributes(box, ["aria-checked"])
+      } else {
+        this.#show(box, !kept && this.#isChecked(box))
+      }
+    }
+  }
+
+  /**
+   * Writes a box's state and its input's with no event: what the page
+   * shows and posts after a morph, which no one pressed for.
+   *
+   * @param {Element} box - a button[role=checkbox]
+   * @param {boolean} checked
+   */
+  #show(box, checked) {
+    const input = box.closest(ROW).querySelector(INPUT)
+
+    if (input) input.checked = checked
+    if (this.#isChecked(box) === checked) return
+
+    box.setAttribute("aria-checked", String(checked))
+    for (const part of [box, ...box.querySelectorAll("[data-checked], [data-unchecked]")]) {
+      setState(part, checked ? "checked" : "unchecked")
+    }
   }
 
   /**

@@ -22,10 +22,13 @@ module Poetry
       # Items build through a nested builder (see with_item). Expansion
       # state lives in the DOM - persist it by listening for
       # poetry:tree:toggle and re-rendering with expanded: from your
-      # store. href: items navigate, and current: true marks the page
-      # being shown: its label says aria-current="page", every row above
-      # it carries data-current-ancestor (a collapsed one hides it), and
-      # Tab lands on it, or on the collapsed row that holds it.
+      # store. A refresh that morphs the page leaves what a person opened,
+      # closed and selected with the item of the same value:, wherever it
+      # stands now, and what they left alone follows the server. href:
+      # items navigate, and current: true marks the page being shown: its
+      # label says aria-current="page", every row above it carries
+      # data-current-ancestor (a collapsed one hides it), and Tab lands on
+      # it, or on the collapsed row that holds it.
       #
       # selection_mode: :single or :multiple lets a person select rows.
       # Every row then holds a Checkbox whose native input posts the row's

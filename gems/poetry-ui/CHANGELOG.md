@@ -52,6 +52,7 @@
 
 ### Fixed
 
+- `poetry_tree` keeps what a person did through a refresh that morphs the page. The folders they opened and closed, the rows they selected, focus and the tab stop stay with the item of the same `value:` when the server adds, removes or moves rows; a folder is drawn as it says it is; the rows under a closed one stay hidden; and the form posts the rows drawn selected. poetry-core's changelog has each fault.
 - In `poetry_tree(reorderable: true)` a folder a person closed stays closed when another row is moved past it. A refresh that brought the new order back opened it again. The tree's status row, which had no id, was taken by the morph for the row moved past, and that row was made anew as the server renders it. The status row now has an id made from the tree's (`<tree id>-status`), and every row stays the element it was.
 - The Tree's documentation says what the arrow that opens a row does on one already open: it goes to the first row inside it.
 - The button of a `poetry_message_scroller` that goes to the latest messages scrolls there smoothly. It jumped at once for everyone, with motion on too, because the component wired it to `scroll_to_end`, which is at once unless told otherwise. It is wired to the controller's `jump` now, so its `data-action` reads `poetry--core--message-scroller#jump`; a test that waits on nothing after pressing it has to wait for the end. Under reduced motion, by the system's preference or by `data-motion` on `<html>`, it still jumps at once.
