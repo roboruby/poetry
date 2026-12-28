@@ -2,6 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 import { tween } from "@poetry/charts/motion/tween"
 import { sectorPath } from "@poetry/charts/motion/sector"
 import { captureGeometry, matchJobs, applyJobs, finishJobs } from "@poetry/charts/motion/flip"
+import { prefersReducedMotion } from "@poetry/charts/motion/reduced"
 
 const MORPH_WINDOW_MS = 5000
 
@@ -37,8 +38,10 @@ const registry = new Map()
  * aborts the morph and the normal entrance replays instead - added or
  * removed data never morphs.
  *
- * prefers-reduced-motion (or animate: false) settles immediately - the
- * server-rendered chart is already the finished state.
+ * Reduced motion (or animate: false) settles immediately - the
+ * server-rendered chart is already the finished state. data-motion on
+ * <html> says whether motion is reduced ("reduce" or "full"), and where
+ * it says neither the system's prefers-reduced-motion does.
  *
  * FIT. A fit: true chart is laid out again in the browser at its
  * measured size, so the entrance waits for that first layout (the SVG's
@@ -103,7 +106,7 @@ export default class ChartMotionController extends Controller {
   }
 
   #start() {
-    if (!this.svg.hasAttribute("data-animate") || this.#reducedMotion()) {
+    if (!this.svg.hasAttribute("data-animate") || prefersReducedMotion()) {
       this.#settle()
       return
     }
@@ -259,9 +262,5 @@ export default class ChartMotionController extends Controller {
   #number(name, fallback) {
     const value = parseFloat(this.#styleVar(name))
     return Number.isFinite(value) ? value : fallback
-  }
-
-  #reducedMotion() {
-    return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches
   }
 }

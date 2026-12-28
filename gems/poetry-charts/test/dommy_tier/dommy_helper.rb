@@ -41,7 +41,7 @@ module DommyTier
 
   # Dependency order: each module only reads names defined above it.
   MODULE_FILES = %w[
-    motion/sector.js motion/tween.js motion/flip.js
+    motion/sector.js motion/tween.js motion/flip.js motion/reduced.js
     live/renderer.js adapter_registry.js adapters/chartjs.js
   ].freeze
 

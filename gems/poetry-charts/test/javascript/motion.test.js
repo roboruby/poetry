@@ -26,6 +26,7 @@ beforeEach(() => {
   globalThis.requestAnimationFrame = (callback) => rafQueue.push(callback)
   globalThis.cancelAnimationFrame = () => {}
   delete globalThis.matchMedia
+  document.documentElement.removeAttribute("data-motion")
 })
 
 // -- the kernel -----------------------------------------------------------
@@ -150,6 +151,25 @@ describe("poetry--charts--motion", () => {
     expect(document.querySelector("svg").getAttribute("data-motion")).toBe("settled")
     expect(document.getElementById("a").getAttribute("d")).toBe("SERVER_D_A")
     expect(rafQueue.length).toBe(0)
+  })
+
+  it('settles immediately where <html> says data-motion="reduce", whatever the system says', async () => {
+    globalThis.matchMedia = () => ({ matches: false })
+    document.documentElement.setAttribute("data-motion", "reduce")
+    application = await boot(markup())
+
+    expect(document.querySelector("svg").getAttribute("data-motion")).toBe("settled")
+    expect(document.getElementById("a").getAttribute("d")).toBe("SERVER_D_A")
+    expect(rafQueue.length).toBe(0)
+  })
+
+  it('fans out where <html> says data-motion="full", though the system asks for less', async () => {
+    globalThis.matchMedia = () => ({ matches: true })
+    document.documentElement.setAttribute("data-motion", "full")
+    application = await boot(markup())
+
+    expect(document.querySelector("svg").getAttribute("data-motion")).toBe("entrance")
+    expect(document.getElementById("a").getAttribute("d")).toBe(sectorPath(320, 180, 60, 100, 0, 0))
   })
 
   it("settles immediately when animation is off", async () => {

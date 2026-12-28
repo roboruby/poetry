@@ -36,6 +36,7 @@ describe("poetry--charts--live", () => {
       application?.stop()
       document.body.replaceChildren()
       delete globalThis.matchMedia
+      document.documentElement.removeAttribute("data-motion")
       await nextFrame()
     }
   })
@@ -66,6 +67,20 @@ describe("poetry--charts--live", () => {
     expect(updates.length).toBe(1)
     // The payload script now holds the new data - the DOM is current state.
     expect(JSON.parse(payloadScript().textContent).spec.data).toEqual(AREA.data_b)
+  })
+
+  it("tweens or snaps each update as data-motion on <html> says at that moment, before the system", async () => {
+    const state = () => frame.querySelector("svg").getAttribute("data-motion")
+    const update = (data) => frame.dispatchEvent(new CustomEvent("poetry-chart:update", { detail: { data } }))
+
+    document.documentElement.setAttribute("data-motion", "full") // the system asks for less
+    update(AREA.data_b)
+    expect(state()).toBe("morph")
+
+    globalThis.matchMedia = () => ({ matches: false })
+    document.documentElement.setAttribute("data-motion", "reduce")
+    update(AREA.data_b.map((row) => ({ ...row })))
+    expect(state()).toBe("settled")
   })
 
   it("the renderer's own coordinates rewrite never re-triggers the observer", async () => {

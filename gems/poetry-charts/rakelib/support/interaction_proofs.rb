@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "motion_setting"
+
 # The tooltip engine and the interactive doctrine proven in a real
 # browser: one method per proof, each visiting its own demo page and
 # raising on any outcome the engine must deliver. The facts each proof
@@ -14,7 +16,8 @@ class PoetryInteractionProofs
     synced_and_legend: "synced tooltips follow across charts and the legend toggle hides and rescales",
     window: "the brush drag narrows the window and double-click resets it",
     fit: "a fit chart lays out at its measured size, again on a resize, and live updates land there",
-    fit_fail_safe: "a fit chart whose JavaScript never loads is shown after the wait and its entrance plays"
+    fit_fail_safe: "a fit chart whose JavaScript never loads is shown after the wait and its entrance plays",
+    motion_setting: "the charts move or keep still as data-motion on <html> says, and then as the system does"
   }.freeze
 
   TOOLTIP = 'div[data-slot="chart-tooltip"]'
@@ -326,6 +329,9 @@ class PoetryInteractionProofs
       "its JavaScript blocked shows at #{facts[:fail_safe_shown_ms]}ms and plays its entrance - the engine " \
       "works in Chrome"
   end
+
+  # The four cases of page and system, and the setting changed on an open page.
+  def motion_setting = PoetryMotionSetting.new(@session).hold
 
   private
 

@@ -68,6 +68,12 @@ the swappability door.
 - `themes/*.css` carry the per-theme chart rules, ported from the source's
   style stylesheets like poetry-ui's themes; poetry-ui's theme fidelity
   ledger records the pin and the deviations.
+- Motion follows `data-motion` on `<html>` ("reduce" or "full") and then
+  the system's preference. A controller asks `prefersReducedMotion()`
+  (`motion/reduced.js`) at the moment it would tween and never reads
+  `matchMedia` itself; `poetry-charts.css` says each rule in both forms,
+  which `test/poetry/charts/motion_stylesheet_test.rb` holds to each other
+  and `rake test:interaction` to a page.
 - `static events` declarations follow the poetry-core rule
   (events_declaration.test.js enforces); Ruby-side wiring is declared via
   `use_stimulus`, gated by the StimulusContract like poetry-ui.

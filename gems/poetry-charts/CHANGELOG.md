@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- A chart follows `data-motion` on `<html>`, an app's own motion setting, before the system's, as every other part of Poetry does. It read the system alone. Under `data-motion="reduce"` a chart is there finished, with no entrance, and a live update or a re-render from the server lands at once. Under `data-motion="full"` charts enter and tween though the system asks for less. The setting can change while the page is open: an entrance the stylesheet draws ends at once, and the next update does as the page says by then. An app that says nothing gets what it had. An app gets the stylesheet's half with its next `poetry:install`.
 - A vertical bar chart cuts each category label with an ellipsis to the band under its bar, so long names no longer run into each other or past the edges of the chart. The tooltip still names the category in full. A chart laid out again in the browser (`fit: true`, or a live update) cuts at the size it draws.
 
 ## [0.2.0] - 2026-12-15

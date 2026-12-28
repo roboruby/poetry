@@ -17,8 +17,9 @@ Entrance animation is on by default (recharts' defaults per family: bars
 400ms, everything else 1500ms ease) and stays doctrine-pure: the CSS motion
 tier animates between server-computed states (line dash draw-in, area clip
 reveal, bars growing from the value baseline, radar rising from the polar
-center). `animate: false` opts a chart out; `prefers-reduced-motion` users
-always get the finished chart in the initial paint.
+center). `animate: false` opts a chart out; under reduced motion the chart
+is finished in the initial paint. `data-motion` on `<html>` says so first
+(`reduce`, or `full` to keep the motion), then the system's preference.
 
 Engines are swappable (three doors — full recipes in the
 [adapter guide](https://poetryui.com/charts/adapter)):
@@ -87,7 +88,7 @@ frame.dispatchEvent(new CustomEvent("poetry-chart:update", { detail: { data } })
 ```
 
 Updates tween through the same FLIP machinery, the tooltip keeps serving
-fresh values mid-stream, and `prefers-reduced-motion` snaps. Live data
+fresh values mid-stream, and under reduced motion each one snaps. Live data
 carries pre-formatted category strings (lambdas can't ride JSON — the
 server raises a teaching error on `tick_formatter`/`labels`).
 

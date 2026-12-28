@@ -210,8 +210,9 @@ CODE
         with JavaScript disabled, in print stylesheets, in generated PDFs,
         and in HTML email. Entrance animation is on by default and runs in
         CSS between server-computed states; pass <code>animate: false</code>
-        for a static chart, and users with reduced motion always get the
-        finished chart in the initial paint.
+        for a static chart. Under reduced motion the chart is finished in
+        the initial paint: <code>data-motion</code> on
+        <code>&lt;html&gt;</code> says so first, then the system.
       </p>
       <p>
         Interactive charts are real forms: submit a filter and the chart
