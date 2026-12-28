@@ -25,16 +25,18 @@ PoetryMotion.family "navigation menu" do
 
   opens "panel under its trigger", page: "navigation_menu/default", part: '[data-slot="navigation-menu-content"]',
                                    open: [:press, '[data-slot="navigation-menu-trigger"]'], close: escape,
-                                   entry: "enter", exit: "exit", forms: %i[forced]
+                                   entry: "enter", exit: "exit", forms: %i[forced kept]
   opens "panel in the viewport", page: "navigation_menu/viewport", part: '[id$="panel-products"]',
                                  open: [:press, products], close: escape, motion: false
   opens "panel in the viewport gives way to another", page: "navigation_menu/viewport", part: '[id$="panel-products"]',
                                                       open: [:press, products], close: [:hover, company],
-                                                      entry: fade, exit: fade
+                                                      entry: fade, exit: fade, forms: %i[forced kept]
   opens "second panel in the viewport", page: "navigation_menu/viewport", part: '[id$="panel-company"]',
                                         before: [[:press, products]], open: [:hover, company],
                                         close: [:hover, products], entry: fade, exit: fade
   opens "second panel in the viewport, its slide", page: "navigation_menu/viewport", part: '[id$="panel-company"]',
                                                    before: [[:press, products]], open: [:hover, company],
                                                    close: [:hover, products], entry: slide, exit: slide
+  declares "viewport's positioner", page: "navigation_menu/viewport",
+                                    part: '[data-slot="navigation-menu-positioner"]', moves: "left"
 end

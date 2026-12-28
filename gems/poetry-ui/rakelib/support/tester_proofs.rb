@@ -253,12 +253,27 @@ class PoetryTesterProofs
                                            "at the size it had, by one whole transition of its opacity and one " \
                                            "of its scale as long as the theme says, and is gone at once " \
                                            "where a theme gives it none",
+    navigation_menus_move_as_long_as_the_theme_says: "navigation menu's panel and its viewport's positioner move " \
+                                                     "for as long as a theme says, and for their own length " \
+                                                     "where a theme names none",
     navigation_menus_stay_open_through_a_press: "navigation menu stays open at a trigger pressed by the pointer " \
                                                 "that came to it, from another panel or from none, in the " \
                                                 "viewport and under each trigger, and the next press closes it",
     registration_guard_passes: "registration guard finds every poetry controller registered",
     registration_guard_names_the_stray: "registration guard names an unregistered poetry controller"
   }.freeze
+
+  # A theme's own length for a navigation menu's panel and its viewport's
+  # positioner, in the layer a theme is in, written as duration-150
+  # compiles; the ported themes' rule for a panel names one, which this
+  # has to outweigh.
+  THEMED_LENGTH_CSS = <<~CSS
+    @layer base {
+      nav [data-slot]:is([data-slot="navigation-menu-content"], [data-slot="navigation-menu-positioner"]) {
+        --tw-duration: 150ms; transition-duration: 150ms;
+      }
+    }
+  CSS
 
   # The parts whose words a theme places, each with a page that shows it.
   TEXT_PARTS = {
@@ -697,6 +712,27 @@ class PoetryTesterProofs
   # theme dresses it (rakelib/support/viewport_popup.rb).
   def navigation_menus_ease_their_popup_out
     PoetryViewportPopup.new(@session).leaves
+  end
+
+  # How long a navigation menu's panel and its viewport's positioner take
+  # is the theme's to say, as its popup's length is: theirs won over any a
+  # theme gave. With motion on the proof reads what the browser computed,
+  # first with the lengths the component has where a theme names none (a
+  # panel under its trigger, 0.3 s by transition and by keyframes; in the
+  # viewport, 0.35 s), then with a theme's own.
+  def navigation_menus_move_as_long_as_the_theme_says
+    prefer("no-preference")
+    { "default" => ["navigation-menu-content", "0.3s", "0.3s"],
+      "viewport" => ["navigation-menu-content", "0.35s", nil] }.each do |page, (part, transition, keyframes)|
+      visit("/previews/poetry/ui/navigation_menu/#{page}")
+      lasts!(page, part, transition, keyframes)
+      lasts!(page, "navigation-menu-positioner", "0.35s", nil) if page == "viewport"
+      @session.execute_script(PoetryHookedEntry::DRESS_JS, THEMED_LENGTH_CSS)
+      lasts!("themed #{page}", part, "0.15s", ("0.15s" if keyframes))
+      lasts!("themed #{page}", "navigation-menu-positioner", "0.15s", nil) if page == "viewport"
+    end
+  ensure
+    prefer("reduce")
   end
 
   # A press on a trigger as a hand makes one: the pointer comes to it,
@@ -3506,6 +3542,23 @@ class PoetryTesterProofs
     JS
     wanted = facts[:still] ? %w[none none filled] : ["tw-shimmer", "gradient", "rgba(0, 0, 0, 0)"]
     raise "#{facts[:label]}, #{words} is drawn #{drawn.inspect}, not #{wanted.inspect}" unless drawn == wanted
+  end
+
+  # Holds a part's transition, and the keyframes it enters by where any are
+  # named, to a length.
+  def lasts!(page, part, transition, keyframes)
+    read = @session.evaluate_script(<<~JS, part, !keyframes.nil?)
+      (() => {
+        const part = document.querySelector(`[data-slot="${arguments[0]}"]`)
+        if (arguments[1]) part.toggleAttribute("data-open", true)
+        const style = getComputedStyle(part)
+        const read = [style.transitionDuration, arguments[1] ? style.animationDuration : null]
+        if (arguments[1]) part.removeAttribute("data-open")
+        return read
+      })()
+    JS
+    raise "#{page}: #{part} lasts #{read.inspect}, not #{[transition, keyframes].inspect}" unless
+      read == [transition, keyframes]
   end
 
   # Tells the browser what the person prefers; it holds across visits.

@@ -144,6 +144,18 @@ module Poetry
                        "no shell outside viewport mode"
         end
 
+        # A duration-* class in the dictionary would beat every length a
+        # theme gives; how long the parts then take is a proof in a browser.
+        def test_no_part_a_theme_times_names_a_length_of_its_own
+          html = render_viewport_nav
+          parts = %w[content positioner popup].map { |part| html.at_css("[data-slot='navigation-menu-#{part}']") }
+
+          (parts << render_nav.at_css('[data-slot="navigation-menu-content"]')).each do |part|
+            assert_includes part["class"].split, "[transition-duration:var(--tw-duration,0.35s)]", part["data-slot"]
+            assert_empty part["class"].split.grep(/(\A|:)duration-/), part["data-slot"]
+          end
+        end
+
         def test_the_nav_requires_a_label_and_entries
           assert_raises(ArgumentError) do
             render_inline(Component.new) { |nav| nav.with_link("Docs", href: "/docs") }

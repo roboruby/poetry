@@ -1185,14 +1185,18 @@ navigation-menu:
     navigation-menu-content:
       reason: 'Poetry''s positioner/popup engine: per-item popups or the shared viewport,
         the activation-direction slide expressed on poetry''s data-activation-direction
-        stamp.'
+        stamp. A panel''s length is the theme''s to say: the dictionary reads the
+        variable every duration-* sets, and its own lengths are defaults under every
+        theme (poetry-core''s tokens/aliases.css).'
       dropped:
       - data-ending-style:data-activation-direction=left:translate-x-[50%]
       - data-ending-style:data-activation-direction=right:translate-x-[-50%]
       - data-starting-style:data-activation-direction=left:translate-x-[-50%]
       - data-starting-style:data-activation-direction=right:translate-x-[50%]
+      - duration-[0.35s]
       - h-full
       added:
+      - "[transition-duration:var(--tw-duration,0.35s)]"
       - absolute
       - data-[activation-direction=left]:data-ending-style:translate-x-1/2
       - data-[activation-direction=left]:data-starting-style:-translate-x-1/2
@@ -1202,7 +1206,6 @@ navigation-menu:
       - data-ending-style:left-0
       - data-ending-style:top-0
       - ease-[cubic-bezier(0.22,1,0.36,1)]
-      - group-data-[viewport=false]/navigation-menu:duration-300
       - group-data-[viewport=true]/navigation-menu:h-full
       - isolate
       - min-w-48

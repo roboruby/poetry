@@ -30,12 +30,16 @@ module Poetry
         # morphing popup box); inline panels size to their content - an
         # unscoped h-full clamps them to the 36px list item and the
         # popover chrome paints short of the rows.
+        #
+        # Its length is the theme's to say, as the popup's below is. What it
+        # is where no theme says one, 0.35s and 300ms outside the viewport,
+        # is a default under every theme (poetry-core's tokens/aliases.css):
+        # the panel's keyframes read it as well as its transition.
         element :content,
                 "cn-navigation-menu-content w-auto " \
                 "group-data-[viewport=true]/navigation-menu:h-full " \
-                "transition-[opacity,transform,translate] duration-[0.35s] " \
+                "transition-[opacity,transform,translate] [transition-duration:var(--tw-duration,0.35s)] " \
                 "ease-[cubic-bezier(0.22,1,0.36,1)] " \
-                "group-data-[viewport=false]/navigation-menu:duration-300 " \
                 "data-ending-style:opacity-0 data-starting-style:opacity-0 " \
                 "data-[activation-direction=right]:data-starting-style:translate-x-1/2 " \
                 "data-[activation-direction=left]:data-starting-style:-translate-x-1/2 " \
@@ -58,12 +62,14 @@ module Poetry
         # property left out here is never eased. A theme that gives the popup
         # no starting style changes neither, and nothing moves.
         #
-        # Its length is the theme's to say. A duration-* class here would
+        # Its length is the theme's to say, and so is the positioner's, which
+        # a theme reaches by its data-slot. A duration-* class here would
         # beat every one a theme gives, so 0.35s is only what is used where
         # none is given: duration-*, behind any variant, in a theme's rule
         # sets the variable this reads.
         element :positioner, "absolute isolate z-50 w-(--positioner-width) h-(--positioner-height) " \
-                             "transition-[top,left,right,bottom] duration-[0.35s] " \
+                             "transition-[top,left,right,bottom] " \
+                             "[transition-duration:var(--tw-duration,0.35s)] " \
                              "ease-[cubic-bezier(0.22,1,0.36,1)] data-instant:transition-none"
         element :popup, "cn-navigation-menu-popup relative h-(--popup-height) w-(--popup-width) " \
                         "overflow-hidden transition-[width,height,opacity,scale] " \

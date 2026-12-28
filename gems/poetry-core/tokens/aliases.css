@@ -62,6 +62,20 @@
   animation-name: none;
 }
 
+/* Navigation Menu: how long a panel takes where the theme does not say.
+   A default in Tailwind's theme layer, the one under a theme's own rules
+   (layer base), so a duration-* in the theme, behind any variant, wins,
+   and so does one a caller passes. The panel's transition reads this
+   variable, and so do its keyframes under its own trigger. */
+@layer theme {
+  [data-slot="navigation-menu-content"] {
+    --tw-duration: 350ms;
+  }
+  [data-viewport="false"] [data-slot="navigation-menu-content"] {
+    --tw-duration: 300ms;
+  }
+}
+
 /* Reduced motion: for a person who asked for it, no part of Poetry
    travels, grows, turns or fades. Every element with a part name
    (data-slot), and its ::before, ::after and ::backdrop, runs no
