@@ -432,6 +432,73 @@ module Poetry
         assert_equal [%i[down down enter], [false, true, false]], [keyboard.typed, group.items.map(&:checked)]
       end
 
+      # --- a menu's item, by name ---
+
+      # An item of the stand-in menu: its text is every line it shows.
+      class MenuItem < ScrollingItem
+        def text = value
+      end
+
+      # The stand-in menu, open: its root, its trigger and its list in one.
+      # An item it is told of comes once the menu is asked whether it has one.
+      class MenuList < Listbox
+        def initialize(*lines, late: nil)
+          super(*lines, items: MenuItem)
+          @late = late
+        end
+
+        def find(selector, **) = selector.end_with?(":focus") ? focused : self
+
+        # rubocop:disable-next Naming/PredicatePrefix -- the name a tester asks a node under
+        def has_selector?(_selector, text:)
+          @late&.then { |line| items << MenuItem.new(line).tap { |item| item.group = self } }
+          @late = nil
+          items.any? { |item| item.text.include?(text) }
+        end
+      end
+
+      # The place of the item a menu of these takes by that name, by pointer and by keyboard.
+      def taken(name, *lines)
+        %i[mouse keyboard].map do |via|
+          @group = MenuList.new(*lines)
+          armed = Driver.new(Armed.new(Mouse.new(group), Keyboard.new(group)))
+          poetry_dropdown_menu(group, session: ListSession.new(group, armed)).choose(name, via: via)
+          group.items.index(&:checked)
+        end
+      end
+
+      test "a menu's choice is the item whose label is the name, not one before it that holds the name" do
+        assert_equal [2, 2], taken("Archive", "Rename\nArchive it", "Unarchive", "Archive", "Archive all")
+        assert_equal [1, 1], taken("Archive", "Unarchive", "Archive\n⌘A")
+        assert_equal [1, 1], taken("Inbox", "Inbox archive\n2", " Inbox \n12")
+        assert_equal [1, 1], taken("Archive\n⌘A", "Not Archive\n⌘A", "Archive\n⌘A"),
+                     "an item's whole text is a name too"
+        assert_equal [0, 0], taken("Archive", "Archive\n⌘A", "Archive\n⌘B"), "two of one label: the first"
+        assert_equal [1, 1], taken("Archive", "", "Archive"), "an item with no text has no label"
+      end
+
+      test "a menu's choice by part of an item's text is taken where one item holds it, and refused where several do" do
+        assert_equal [1, 1], taken("Diaz", "Ben", "AD\nAna Diaz")
+
+        several = ["Archive", "Archive all"]
+        { "Arch" => "is part of several menu items and the label of none", "Print" => "is no menu item" }
+          .each do |name, why|
+            error = assert_raises(Capybara::ElementNotFound) { taken(name, *several) }
+
+            assert_equal "#{name.inspect} #{why} - items: #{several.inspect}", error.message
+            assert_empty group.items.select(&:checked)
+          end
+      end
+
+      test "a menu's choice by pointer waits for an item that comes late" do
+        @group = MenuList.new("Rename", late: "Archive")
+        armed = Driver.new(Armed.new(Mouse.new(group), nil))
+        menu = poetry_dropdown_menu(group, session: ListSession.new(group, armed))
+
+        assert_same menu, menu.choose("Archive")
+        assert_equal %w[Archive], group.items.select(&:checked).map(&:value)
+      end
+
       # --- a composer's menu ---
 
       # The stand-in composer, its field and its open menu in one: it keeps

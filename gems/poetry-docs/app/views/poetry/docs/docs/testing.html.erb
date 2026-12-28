@@ -396,7 +396,11 @@
         one out, each leaving alone an option that is already as asked,
         and <code>value</code> is the list. A single-select combobox closes on
         commit; multiple keeps the popover open and grows chips, so assert
-        on <code>value</code> and <code>chips</code> instead. The dialog
+        on <code>value</code> and <code>chips</code> instead. A menu's
+        <code>choose</code> takes the item with that label, whatever
+        stands beside it (a shortcut, a badge) or under it (a
+        description), and part of an item's text where only one item
+        holds it. A chip is removed by its whole name. The dialog
         root is the element carrying
         <code>data-component="dialog"</code> (trigger plus content).
         Failures name the fix: a wrong root reads as "no

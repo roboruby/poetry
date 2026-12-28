@@ -135,8 +135,9 @@ module Poetry
 
         # Removes an attached file by its name and waits for its chip to go.
         #
-        # @param name [String] the file's name, as its chip shows it
+        # @param name [String] the file's whole name, as its chip shows it
         # @return [Composer] self
+        # @raise [Capybara::ElementNotFound] when no attached file has that name
         def remove_attachment(name)
           remove_chip("composer-attachments", name)
           wait_until("#{name.inspect} is still attached") { attachments.exclude?(name) }
@@ -196,8 +197,9 @@ module Poetry
 
         # Removes a chosen reference by its name and waits for its chip to go.
         #
-        # @param name [String] the reference's name, as its chip shows it
+        # @param name [String] the reference's whole name, as its chip shows it
         # @return [Composer] self
+        # @raise [Capybara::ElementNotFound] when no chosen reference has that name
         def remove_reference(name)
           remove_chip("composer-references", name)
           wait_until("#{name.inspect} is still referenced") { references.exclude?(name) }
@@ -240,14 +242,28 @@ module Poetry
         def chip_titles(slot)
           return [] unless root.has_selector?(slot_selector(slot), visible: :all, wait: 0)
 
+          titles_in(hidden_part(slot))
+        end
+
+        # The names of a row's chips, in order.
+        def titles_in(row)
           # minimum: 0, or an empty row is waited on for the whole default time.
-          hidden_part(slot).all("[data-slot='attachment-title']", minimum: 0).map(&:text)
+          row.all("[data-slot='attachment-title']", minimum: 0).map(&:text)
         end
 
         # Presses the remove button of the chip with that name.
         def remove_chip(slot, name)
-          chip = part(slot).find("[data-slot='attachment']", text: name, match: :first)
+          chip = chip_named(part(slot, visible: :all), name)
           press(chip.find("[data-slot='attachment-actions'] button:not([hidden])", match: :first))
+        end
+
+        # The chip whose whole name is the one given, in one of the rows
+        # above the field (a row with no chips is hidden).
+        def chip_named(row, name)
+          row.find("[data-slot='attachment-title']", text: name, exact_text: true, match: :first)
+             .ancestor("[data-slot='attachment']")
+        rescue Capybara::ElementNotFound
+          raise Capybara::ElementNotFound, "no chip #{name.inspect} - chips: #{titles_in(row).inspect}"
         end
       end
     end

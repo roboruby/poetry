@@ -41,6 +41,9 @@ class PoetryTesterProofs
     menu_sequence: "menu opens, activates by pointer and by keyboard, and closes",
     menu_found_whatever_its_id: "menu is found and driven whatever id it was given: one with a dot, a bracket, " \
                                 "a colon, a quote or a digit first",
+    menu_chooses_the_item_named: "menu chooses the item whose label is the name given, beside items that hold the " \
+                                 "name in theirs, takes part of a label only one item holds, and names the items " \
+                                 "where several hold it or none does",
     menus_with_no_row_to_focus: "menu whose rows are all disabled takes focus itself from the keyboard, as a " \
                                 "submenu whose rows are does, and the keys that close each still do",
     menus_open_on_their_first_row_under_a_resting_pointer: "menu opened from the keyboard while the pointer rests " \
@@ -66,6 +69,8 @@ class PoetryTesterProofs
     dialog_keyboard_and_escape: "dialog opens by keyboard, Escape returns focus to the trigger",
     combobox_filter_and_commit: "combobox filters, commits by pointer and by keyboard, and closes",
     combobox_holds_several: "combobox on multiple opens from its chips, filters, picks and removes a chip",
+    combobox_removes_the_chip_named: "combobox removes the chip whose text is the one given, beside a chip that " \
+                                     "holds it in its own, and names the chips where none is",
     combobox_found_whatever_its_id: "combobox is found and driven whatever id it was given, for one value and for " \
                                     "several: one with a dot, a bracket, a colon, a quote or a digit first",
     checkbox_toggles_by_keyboard_and_pointer: "checkbox checks by keyboard, unchecks by pointer, reports its value",
@@ -74,6 +79,9 @@ class PoetryTesterProofs
     composer_writes_and_sends: "composer writes its text, reflects emptiness and submits by key and by button",
     composer_reads_the_status: "composer reads idle, running and stopping from the slot, and presses Stop",
     composer_attaches_files: "composer attaches a file, lists it and removes it",
+    composer_removes_the_chip_named: "composer removes the file and the reference whose name is the one given, " \
+                                     "beside a chip that holds the name in its own, and a name that is no " \
+                                     "chip's removes nothing and says which there are",
     composer_hands_focus_on_when_an_attachment_is_removed: "composer hands focus on when an attachment is removed " \
                                                            "from the keyboard, to the next chip's Remove and last " \
                                                            "to the paperclip; a pointer's press moves it to no " \
@@ -935,6 +943,39 @@ class PoetryTesterProofs
     end
   end
 
+  # Items that hold one another's names, the one asked for after the
+  # others: its label is its name, with or without a shortcut beside it, and
+  # an item that holds the name in its own label or in the line under it is
+  # passed by. "Inb" stands in one item alone, whose label a badge follows.
+  def menu_chooses_the_item_named
+    each_quoted_id("dropdown-menu", <<~ERB, ids: ["row"]) do |root, _given|
+      <%= poetry_dropdown_menu(id: given) do |menu| %>
+        <% menu.with_trigger { "Open" } %>
+        <% menu.with_item(description: "Archive under another name") { "Rename" } %>
+        <% menu.with_item { "Unarchive and Archive" } %>
+        <% menu.with_item(shortcut: "⌘A") { "Archive" } %>
+        <% menu.with_item { safe_join(["Inbox", tag.span("12")]) } %>
+      <% end %>
+    ERB
+      menu = Poetry::Ui::Testing::Menu.new(root, session: @session)
+      no_items_name = %w[Arch Print]
+      record_menu_choices
+      %i[mouse keyboard].each do |via|
+        menu.choose("Archive", via: via)
+        menu.choose("Inb", via: via)
+        raise "by #{via}: chose #{menu_choices}" unless menu_choices.last(2) == %w[Archive Inbox]
+
+        said = no_items_name.map { |name| refusal(Capybara::ElementNotFound) { menu.choose(name, via: via) } }
+        raise "by #{via}: #{said}" unless
+          said == ["\"Arch\" is part of several menu items and the label of none - items: #{menu.items.inspect}",
+                   "\"Print\" is no menu item - items: #{menu.items.inspect}"]
+
+        menu.close
+      end
+      raise "chose #{menu_choices}" unless menu_choices == %w[Archive Inbox] * 2
+    end
+  end
+
   # A menu whose rows are all disabled (a list with nothing in it yet is
   # drawn as one), then a submenu whose rows are. The key that opens each
   # puts focus on the level itself: left where it was, the arrows and the
@@ -1332,6 +1373,23 @@ class PoetryTesterProofs
     raise "value #{combobox.value}" unless combobox.value.sort == %w[astro nuxt.js sveltekit]
   end
 
+  # Another chip holds "Remix" in its own text: the one removed is the chip
+  # whose whole text it is, and a part of a text removes nothing.
+  def combobox_removes_the_chip_named
+    visit("/previews/poetry/ui/combobox/multiple")
+    combobox = Poetry::Ui::Testing::Combobox.new(root_for("combobox"), session: @session)
+    @session.execute_script("document.querySelector(arguments[0]).firstChild.textContent = 'Not Remix'",
+                            "[data-slot='combobox-chip'][data-value='sveltekit']")
+    raise "chips #{combobox.chips}" unless combobox.chips == ["Not Remix", "Remix"]
+
+    combobox.remove_chip("Remix")
+    raise "value #{combobox.value}" unless combobox.value == %w[sveltekit]
+
+    said = refusal(Capybara::ElementNotFound) { combobox.remove_chip("Remix") }
+    raise "a chip that is gone: #{said.inspect}" unless said == 'no chip "Remix" - chips: ["SvelteKit"]'
+    raise "value #{combobox.value}" unless combobox.value == %w[sveltekit]
+  end
+
   # A combobox of one value and of several under each id a selector has to
   # quote: the tester finds the list by its id, and the popup from it.
   def combobox_found_whatever_its_id
@@ -1416,6 +1474,30 @@ class PoetryTesterProofs
 
     chained(composer, composer.remove_attachment("plan.pdf"))
     raise "still attached: #{composer.attachments.inspect}" unless composer.attachments.empty? && composer.empty?
+  end
+
+  # Chips that hold one another's names, the one asked for last.
+  def composer_removes_the_chip_named
+    visit("/previews/poetry/ui/composer/with_attachments")
+    composer = Poetry::Ui::Testing::Composer.new(root_for("composer"), session: @session)
+    drop_files("[data-slot='composer']", "old plan.pdf", "plan.pdf")
+    composer.remove_attachment("plan.pdf")
+    raise "attachments #{composer.attachments.inspect}" unless composer.attachments == ["old plan.pdf"]
+
+    said = refusal(Capybara::ElementNotFound) { composer.remove_attachment("plan.pdf") }
+    raise "a file that is gone: #{said.inspect}" unless said == 'no chip "plan.pdf" - chips: ["old plan.pdf"]'
+    raise "attachments #{composer.attachments.inspect}" unless composer.attachments == ["old plan.pdf"]
+
+    composer.remove_attachment("old plan.pdf")
+    said = refusal(Capybara::ElementNotFound) { composer.remove_attachment("plan.pdf") }
+    raise "with no file left: #{said.inspect}" unless said == 'no chip "plan.pdf" - chips: []'
+
+    visit("/previews/poetry/ui/composer/with_menus")
+    composer = Poetry::Ui::Testing::Composer.new(root_for("composer"), session: @session)
+    composer.choose("#", "Q3 plan.pdf")
+    relabel("[data-slot='composer-references'] [data-slot='attachment-title']", "Old Roadmap.md")
+    composer.choose("#", "Roadmap.md").remove_reference("Roadmap.md")
+    raise "references #{composer.references.inspect}" unless composer.references == ["Old Roadmap.md"]
   end
 
   # A chip's Remove pressed from the keyboard goes with its chip, and a
@@ -3190,8 +3272,8 @@ class PoetryTesterProofs
   # Renders a component under each id a selector has to quote, the id as
   # `given`, puts it alone on a preview's page and hands over its root once
   # its controllers have connected, with the id. No preview gives such an id.
-  def each_quoted_id(slot, erb)
-    QUOTED_IDS.each do |given|
+  def each_quoted_id(slot, erb, ids: QUOTED_IDS)
+    ids.each do |given|
       visit("/previews/poetry/ui/separator/horizontal")
       html = ApplicationController.render(inline: erb, locals: { given: given })
       @session.execute_script("document.body.innerHTML = arguments[0]", "<div style=\"padding: 60px\">#{html}</div>")

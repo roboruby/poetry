@@ -57,11 +57,15 @@ module Poetry
           self
         end
 
-        # Opens first when closed; activates by exact visible text.
+        # Opens first when closed, then activates the item of that name: the
+        # one whose label it is, whatever stands beside the label (a
+        # shortcut, a badge) or under it (a description). A part of an
+        # item's text does where only that item holds it.
         #
-        # @param text [String] the item's exact visible text
+        # @param text [String] the item's label
         # @param via [Symbol] :mouse presses the trigger, :keyboard focuses it and presses the key that opens
         # @return [Menu] self
+        # @raise [Capybara::ElementNotFound] when no item holds the text, or several do and it is the label of none
         def choose(text, via: :mouse)
           self.open(via: via)
 
@@ -80,18 +84,17 @@ module Poetry
         # @return [Array<String>]
         def items
           open
-          content.all("[data-slot='dropdown-menu-item']").map(&:text)
+          rows.map(&:text)
         end
 
         private
 
-        # Bounded walk of the focus to the first item whose text holds the
-        # one given, as the pointer finds it (an item with a shortcut reads
-        # "Archive" and the shortcut): a missing/mistyped label, or an item
-        # the arrows pass over, raises instead of arrowing forever.
+        # Bounded walk of the focus to the item the pointer would press: a
+        # missing/mistyped label, or an item the arrows pass over, raises
+        # instead of arrowing forever.
         def walk_highlight_to(text)
-          texts = content.all("[data-slot='dropdown-menu-item']").map(&:text)
-          walk_highlight(texts, texts.index { |item| item.include?(text) }, text) { highlighted_text }
+          texts = rows.map(&:text)
+          walk_highlight(texts, place_of(text, texts), text) { highlighted_text }
         end
 
         # The trigger button.
@@ -109,10 +112,31 @@ module Poetry
           session.find(:id, content_id, visible: :all)
         end
 
-        # Substring match, not exact: menu items legitimately carry more
-        # than their label (shortcut glyphs, badges).
+        # Every item showing, in order.
+        def rows
+          content.all("[data-slot='dropdown-menu-item']")
+        end
+
+        # The item of that name, once an item that holds it is there.
         def item(text)
-          content.find("[data-slot='dropdown-menu-item']", text: text, match: :first)
+          content.has_selector?("[data-slot='dropdown-menu-item']", text: text)
+          found = rows
+          found[place_of(text, found.map(&:text))]
+        end
+
+        # Which of the items' texts a name means: the one it is the whole
+        # of, else the one whose label it is, else the only one holding it.
+        # Items legitimately carry more than their label (a shortcut, a
+        # badge, a description), each on a line after it.
+        def place_of(text, texts)
+          named = texts.index(text) || texts.index { |item| item.lines.first.to_s.strip == text }
+          return named if named
+
+          held, *others = texts.each_index.select { |at| texts[at].include?(text) }
+          return held if held && others.empty?
+
+          why = held ? "is part of several menu items and the label of none" : "is no menu item"
+          raise Capybara::ElementNotFound, "#{text.inspect} #{why} - items: #{texts.inspect}"
         end
 
         # The text of the item in focus, or nil while a row of another

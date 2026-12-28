@@ -106,12 +106,13 @@ module Poetry
           parts("combobox-chip").map(&:text)
         end
 
-        # Remove a chip by its accessible text (multiple mode).
+        # Remove a chip by its exact visible text (multiple mode).
         #
-        # @param text [String] the chip's accessible text
+        # @param text [String] the chip's exact visible text
         # @return [Combobox] self
+        # @raise [Capybara::ElementNotFound] when no chip has that text
         def remove_chip(text)
-          press(root.find("[data-slot='combobox-chip']", text: text).find("button"))
+          press(chip(text).find("button"))
           self
         end
 
@@ -123,6 +124,15 @@ module Poetry
         def walk_highlight_to(text)
           texts = content.all("[data-slot='combobox-item']").map(&:text)
           walk_highlight(texts, texts.index(text), text) { highlighted_text }
+        end
+
+        # A chip by its exact text.
+        def chip(text)
+          root.find("[data-slot='combobox-chip']", text: text, exact_text: true)
+        rescue Capybara::Ambiguous
+          raise
+        rescue Capybara::ElementNotFound
+          raise Capybara::ElementNotFound, "no chip #{text.inspect} - chips: #{chips.inspect}"
         end
 
         # What opens the popup and names its list, at HOME in both modes:

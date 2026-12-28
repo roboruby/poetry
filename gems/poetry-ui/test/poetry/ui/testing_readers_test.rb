@@ -586,6 +586,39 @@ module Poetry
         assert_equal [[], [], []], [composer.attachments, composer.references, composer.options]
       end
 
+      # A row of chips whose remove buttons are told apart by their slots.
+      def chips(slot, *names)
+        chips = names.each_with_index.map do |name, at|
+          "<div data-slot='attachment'><span data-slot='attachment-title'>#{name}</span><p>plan.pdf, 2 KB</p>" \
+            "<div data-slot='attachment-actions'><button hidden>Retry</button>" \
+            "<button type='button' data-slot='remove-#{at}'>Remove</button></div></div>"
+        end
+        "<div data-slot='#{slot}'#{" hidden" if names.empty?}>#{chips.join}</div>"
+      end
+
+      test "a composer presses the Remove of the chip whose whole name is the one given" do
+        html = chips("composer-attachments", "old plan.pdf", "plan.pdf") +
+               chips("composer-references", "Roadmap.md.bak", "Roadmap.md")
+        composer = poetry_composer("body", session: written(html))
+
+        assert_equal '"plan.pdf" is still attached', unanswered { composer.remove_attachment("plan.pdf") }.message
+        assert_equal '"Roadmap.md" is still referenced', unanswered { composer.remove_reference("Roadmap.md") }.message
+        assert_equal %w[remove-1 remove-1], clicks
+      end
+
+      test "a composer with no chip of the name given presses nothing and says which chips there are" do
+        html = chips("composer-attachments", "old plan.pdf", "plan.pdf.bak") + chips("composer-references")
+        composer = poetry_composer("body", session: written(html))
+        said = lambda do |move, name|
+          Capybara.using_wait_time(0) { assert_raises(Capybara::ElementNotFound) { composer.public_send(move, name) } }
+        end
+
+        assert_equal 'no chip "plan.pdf" - chips: ["old plan.pdf", "plan.pdf.bak"]',
+                     said.call(:remove_attachment, "plan.pdf").message
+        assert_equal 'no chip "Roadmap.md" - chips: []', said.call(:remove_reference, "Roadmap.md").message
+        assert_empty clicks
+      end
+
       # --- a select of one value, and of several ---
 
       test "a select says whether it takes several, and reads one value as text and several as a list" do
@@ -639,6 +672,21 @@ module Poetry
         assert_predicate value.call("valued"), :present?
         assert_kind_of Array, value.call("multiple")
         assert_equal [], value.call("multiple_empty")
+      end
+
+      test "a combobox presses the button of the chip whose whole text is the one given, and names the chips" do
+        chip = ->(text, at) { "<div data-slot='combobox-chip'>#{text}<button data-slot='remove-#{at}'></button></div>" }
+        texts = ["Not Remix", "Remix", "Astro", "Astro"]
+        combobox = poetry_combobox("body", session: written(texts.each_with_index.map(&chip).join))
+        refused = lambda do |text|
+          Capybara.using_wait_time(0) { assert_raises(Capybara::ElementNotFound) { combobox.remove_chip(text) } }
+        end
+
+        assert_equal "no chip \"Rem\" - chips: #{texts.inspect}", refused.call("Rem").message
+        assert_kind_of Capybara::Ambiguous, refused.call("Astro"), "two chips of one text: neither is taken"
+        assert_empty clicks
+        assert_same combobox, combobox.remove_chip("Remix")
+        assert_equal %w[remove-1], clicks
       end
 
       test "a combobox under a root that holds two is the first" do
