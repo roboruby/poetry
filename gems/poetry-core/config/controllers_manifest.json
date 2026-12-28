@@ -1813,7 +1813,7 @@
       "connect": "Derives every stamp (checked/filled/status/progress/buttons) from the server-rendered DOM.",
       "disconnect": "Unwires the morph listeners.",
       "input": "The text inputs' input action: re-stamps filled/status/validity.",
-      "keydown": "The form's keydown action (the primitive's full map): Cmd/Ctrl+Enter confirms, ArrowUp/Down move answer focus, ArrowLeft/Right navigate items (outside text entry and radios), Enter on a filled answer confirms, and letter/number shortcuts pick choices.",
+      "keydown": "The form's keydown action (the primitive's full map): Cmd/Ctrl+Enter confirms, ArrowUp/Down move answer focus, ArrowLeft/Right navigate items (outside text entry and radios), each as the button on its side does (under dir=\"rtl\" Previous is on the right), Enter on a filled answer confirms, and letter/number shortcuts pick choices.",
       "next": "The next button's click action: validate-gated advance - an invalid active item takes focus instead.",
       "previous": "The previous button's click action: back one item (no validation).",
       "reset": "The form's reset action: native reset restores the inputs; re-derive every stamp from the restored DOM and return to the first item.",

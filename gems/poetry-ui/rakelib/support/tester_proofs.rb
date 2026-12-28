@@ -227,6 +227,8 @@ class PoetryTesterProofs
                                      "of one month and of two, a date picker, a pagination and a carousel",
     text_sides_calendar_keys_go_to_their_side: "calendar's arrow key goes to the day on its side, over the edge " \
                                                "of a month too, left to right and right to left",
+    text_sides_questionnaire_keys_go_to_their_side: "questionnaire's arrow key does what the button on its side " \
+                                                    "does, left to right and right to left",
     text_sides_context_menu_opens_along_the_line: "context menu opens from the pointer towards the end of the " \
                                                   "line, and from the surface when the keyboard opens it, and " \
                                                   "to the other side at the window's edge, left to right and " \
@@ -3181,6 +3183,24 @@ class PoetryTesterProofs
     end
   end
 
+  # A questionnaire's Previous stands where text starts, and its arrow keys
+  # stayed as they were: right to left the right arrow, on Previous's side,
+  # went on.
+  def text_sides_questionnaire_keys_go_to_their_side
+    ARROWS.each do |direction, (onward, back)|
+      visit("/previews/poetry/ui/questionnaire/default")
+      write_direction(direction)
+      first = questionnaire_title
+      @session.find("[data-slot='questionnaire-item']:not([hidden]) [data-slot='questionnaire-choice']",
+                    match: :first).click
+      { back => true, onward => false, back.to_sym => true }.each do |key, stays|
+        @session.find_button("Next").send_keys(key)
+        raise "#{direction}: the #{key} arrow left #{questionnaire_title.inspect} on show" unless
+          (questionnaire_title == first) == stays
+      end
+    end
+  end
+
   # A context menu opened to the pointer's right whichever way text ran,
   # over what a person reading right to left had yet to read. The surface
   # is laid over the window, so the pointer has room on both sides, and
@@ -3670,6 +3690,10 @@ class PoetryTesterProofs
                const day = document.activeElement
                return [day.dataset.date, Math.round(day.getBoundingClientRect().left)] })()
     JS
+  end
+
+  def questionnaire_title
+    @session.find("[data-slot='questionnaire-item']:not([hidden]) [data-slot='questionnaire-title']").text
   end
 
   # Lays the context menu preview's surface out, over most of the window

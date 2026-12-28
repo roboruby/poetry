@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
+import { directionOf } from "@poetry/controllers/helpers/direction"
 import { ownsAttribute } from "@poetry/controllers/helpers/morph_guard"
 import { teardown } from "@poetry/controllers/helpers/scope"
 
@@ -191,8 +192,9 @@ export default class QuestionnaireController extends Controller {
   /**
    * The form's keydown action (the primitive's full map): Cmd/Ctrl+Enter
    * confirms, ArrowUp/Down move answer focus, ArrowLeft/Right navigate
-   * items (outside text entry and radios), Enter on a filled answer
-   * confirms, and letter/number shortcuts pick choices.
+   * items (outside text entry and radios), each as the button on its side
+   * does (under dir="rtl" Previous is on the right), Enter on a filled
+   * answer confirms, and letter/number shortcuts pick choices.
    *
    * @param {KeyboardEvent} event
    */
@@ -223,7 +225,8 @@ export default class QuestionnaireController extends Controller {
     ) {
       event.preventDefault()
       if (event.repeat) return
-      if (event.key === "ArrowLeft") this.previous()
+      const back = directionOf(this.element) === "rtl" ? "ArrowRight" : "ArrowLeft"
+      if (event.key === back) this.previous()
       else if (this.#status(active) !== "unanswered") this.next()
       return
     }
