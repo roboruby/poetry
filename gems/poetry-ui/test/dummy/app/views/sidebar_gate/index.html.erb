@@ -1,0 +1,15 @@
+<%# The sidebar gate (SidebarGateController): the shell the address asks for. %>
+<%= poetry_sidebar(**@options) do |shell| %>
+  <% shell.with_nav do %>
+    <%= poetry_sidebar_content do %>
+      <%= poetry_sidebar_group do %>
+        <%= poetry_sidebar_menu do %>
+          <%= poetry_sidebar_menu_item do %>
+            <%= poetry_sidebar_menu_button(href: "#") do %><%= poetry_icon(name: :inbox) %><span>Inbox</span><% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <% shell.with_inset do %><p class="p-4 text-sm">The page.</p><% end %>
+<% end %>

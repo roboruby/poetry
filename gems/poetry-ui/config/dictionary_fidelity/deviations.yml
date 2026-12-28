@@ -1394,8 +1394,8 @@ sidebar:
       reason: The source reuses data-slot=sidebar for its mobile Sheet content; poetry
         names the mobile shell sidebar-mobile, so the sheet tokens never apply to
         the desktop root.
-        Where text runs right to left the room kept for a column on the left goes
-        last, to lie under it.
+        The room kept for the column leads the row in the source, whichever side the
+        column is on; here it lies on the column's side, in either direction.
       dropped:
       - "[&>button]:hidden"
       - bg-sidebar
@@ -1405,7 +1405,9 @@ sidebar:
       - p-0
       - w-(--sidebar-width)
       added:
+      - data-[side=right]:order-last
       - rtl:data-[side=left]:order-last
+      - rtl:data-[side=right]:order-none
     sidebar-container:
       reason: cva variant values flattened by the snapshot - poetry carries them through
         its variant hooks and the theme rules, never as one flat set.

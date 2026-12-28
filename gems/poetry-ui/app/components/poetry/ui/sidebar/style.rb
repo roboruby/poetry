@@ -25,10 +25,11 @@ module Poetry
 
         # The peer group (the desktop shell; below md the mobile <dialog>
         # takes over). It holds the gap, the room the fixed column stands
-        # over, and is written before the inset: where text runs right to
-        # left it would lie on the right, so a column on the left puts it
-        # last.
-        element :peer, "group peer hidden text-sidebar-foreground rtl:data-[side=left]:order-last md:block"
+        # over, and is written before the inset, so it lies where text
+        # starts: a column on the other side of the window, on the right
+        # left to right and on the left right to left, puts it last.
+        element :peer, "group peer hidden text-sidebar-foreground data-[side=right]:order-last " \
+                       "rtl:data-[side=left]:order-last rtl:data-[side=right]:order-none md:block"
 
         # The mobile sheet: open:flex not flex (the Dialog lesson). Its
         # backdrop fades in and out with it, as the Sheet's does and for

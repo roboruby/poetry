@@ -38,23 +38,24 @@ module Poetry
       # A translate names the left whichever way text runs, and a chevron
       # has one picture: each is turned round.
       test "what has no word for the start is turned round" do
-        assert_includes classes(Sidebar, :peer), "rtl:data-[side=left]:order-last"
+        assert_equal %w[data-[side=right]:order-last rtl:data-[side=left]:order-last
+                        rtl:data-[side=right]:order-none], classes(Sidebar, :peer).grep(/order-/)
         assert_equal %w[translate-x-px rtl:-translate-x-px], classes(Sidebar, :menu_sub).grep(/translate-x/)
         assert_equal %w[-translate-x-px rtl:translate-x-px], classes(Sidebar, :menu_sub_button).grep(/translate-x/)
         assert_includes classes(Trace, :chevron), "rtl:rotate-180"
       end
 
-      # The inset gives up its margin beside the column. Left to right that
-      # is the left, as it was; right to left a column on the right has the
-      # margin of its own side given up, while it is open.
+      # The inset gives up its margin beside the column while it is open:
+      # the left, or the right for a column on the right, whichever way
+      # text runs.
       Dir[Ui.root.join("themes/*.css").to_s].each do |path|
         test "#{File.basename(path, ".css")}: the inset meets the column on the column's side" do
           rule = File.read(path)[/^\.cn-sidebar-inset \{(.*?)\}/m, 1]
           inset = "md:peer-data-[variant=inset]"
 
           assert_equal ["#{inset}:ml-0", "#{inset}:peer-data-[state=collapsed]:ml-2",
-                        "rtl:#{inset}:peer-data-[side=right]:ml-2",
-                        "rtl:#{inset}:peer-data-[state=expanded]:peer-data-[side=right]:mr-0"],
+                        "#{inset}:peer-data-[side=right]:ml-2",
+                        "#{inset}:peer-data-[state=expanded]:peer-data-[side=right]:mr-0"],
                        rule.scan(/\S*:m[lr]-[\d.]+/)
         end
       end

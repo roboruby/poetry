@@ -194,6 +194,10 @@ class PoetryTesterProofs
                                      "button and an alert dialog's header",
     text_sides_sidebar_keeps_its_room: "sidebar's column stands over the room kept for it and beside the " \
                                        "page, and a row's badge at its end, left to right and right to left",
+    text_sides_sidebar_takes_either_side: "sidebar on the right is the mirror of one on the left, its column, the " \
+                                          "room kept for it and the page, and its column covers none of the page: " \
+                                          "each variant, each collapse mode, open and collapsed, left to right " \
+                                          "and right to left",
     text_sides_parts_are_mirrored: "parts drawn right to left are the mirror of themselves left to right: " \
                                    "their padding, borders, corners, margins and places, in button groups, " \
                                    "toggle groups, inputs, tabs, an alert's action, a calendar's range, " \
@@ -297,6 +301,12 @@ class PoetryTesterProofs
     "bubble/with_reactions" => "[data-slot]",
     "carousel/spacing" => "[data-slot]"
   }.freeze
+
+  # The arrow key that goes on and the one that goes back, by direction.
+  ARROWS = { "ltr" => %i[right left], "rtl" => %i[left right] }.freeze
+
+  # Every shell the sidebar gate draws on one side.
+  SIDEBARS = %w[sidebar floating inset].product(%w[offcanvas icon none], %w[true false]).freeze
 
   # A point of the previews' window that no preview draws on.
   NOWHERE = [700, 500].freeze
@@ -2947,6 +2957,20 @@ class PoetryTesterProofs
     end
   end
 
+  # A sidebar on the right kept its room on the left: the room led the row
+  # whichever edge the column hung on, so the column stood over the page
+  # and an empty strip lay on the other side. Everything one on the left
+  # is, one on the right is mirrored. A floating column in icon mode is
+  # two pixels wider than its room, on either side.
+  def text_sides_sidebar_takes_either_side
+    SIDEBARS.each do |variant, collapsible, open|
+      shell = "variant=#{variant}&collapsible=#{collapsible}&open=#{open}"
+      left = sidebar_both_ways("side=left&#{shell}")
+      right = sidebar_both_ways("side=right&#{shell}")
+      ARROWS.each_key { |direction| hold_mirrored("#{direction}, #{shell}", left[direction], right[direction]) }
+    end
+  end
+
   # The registration guard finds nothing missing on a healthy page.
   def registration_guard_passes
     visit("/previews/poetry/ui/dialog/default")
@@ -3276,6 +3300,38 @@ class PoetryTesterProofs
     @session.evaluate_script(<<~JS, selector)
       (() => { const box = document.querySelector(arguments[0]).getBoundingClientRect()
                return [Math.round(box.left), Math.round(box.right)] })()
+    JS
+  end
+
+  # Where the parts of the shell the sidebar gate draws lie, by direction.
+  def sidebar_both_ways(shell)
+    visit("/sidegate?#{shell}")
+    ARROWS.keys.to_h do |direction|
+      write_direction(direction)
+      [direction, sidebar_places]
+    end
+  end
+
+  # Holds a sidebar on the right to the mirror of the same one on the left,
+  # and its column to its own room.
+  def hold_mirrored(shell, left, right)
+    width = left.delete("window")
+    right.delete("window")
+    mirrored = right.transform_values { |from, to| [width - to, width - from] }
+    raise "#{shell}: on the left #{left}, on the right mirrored #{mirrored}" unless left == mirrored
+    return if left["container"].last - left["inset"].first <= 2
+
+    raise "#{shell}: the column ends at #{left["container"].last} and the page starts at #{left["inset"].first}"
+  end
+
+  # Where a sidebar's column, the room kept for it and the page lie: the
+  # left and the right edge of each in px, and the window's width.
+  def sidebar_places
+    @session.evaluate_script(<<~JS)
+      (() => { const edges = (part) => { const box = document.querySelector(`[data-slot='sidebar-${part}']`).getBoundingClientRect()
+                                         return [Math.round(box.left), Math.round(box.right)] }
+               return { container: edges("container"), gap: edges("gap"), inset: edges("inset"),
+                        window: document.documentElement.clientWidth } })()
     JS
   end
 

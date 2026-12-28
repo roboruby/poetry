@@ -51,6 +51,9 @@ Rails.application.routes.draw do
   # The drawer gate (rake test:drawer): a sheet with snap points, controls
   # of its own and drawers inside it - permanent for the same reason.
   get "/dgate" => "drawer_gate#index"
+  # The sidebar gate (rake test:testers): a shell on either side, in every
+  # variant and collapse mode - permanent for the same reason.
+  get "/sidegate" => "sidebar_gate#index"
   # The tree gate (rake test:testers): rows the server keeps in order and
   # under their parents, under real Turbo - permanent for the same reason.
   get "/tgate" => "tree_gate#index"
