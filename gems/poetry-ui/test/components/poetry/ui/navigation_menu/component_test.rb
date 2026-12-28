@@ -154,6 +154,10 @@ module Poetry
             assert_includes part["class"].split, "[transition-duration:var(--tw-duration,0.35s)]", part["data-slot"]
             assert_empty part["class"].split.grep(/(\A|:)duration-/), part["data-slot"]
           end
+          chevron = html.at_css('[data-slot="navigation-menu-trigger"] svg')["class"].split
+
+          assert_includes chevron, "[transition-duration:var(--tw-duration,300ms)]"
+          assert_empty chevron.grep(/(\A|:)duration-/)
         end
 
         def test_the_nav_requires_a_label_and_entries

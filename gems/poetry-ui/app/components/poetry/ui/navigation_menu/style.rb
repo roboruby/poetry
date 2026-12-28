@@ -18,7 +18,10 @@ module Poetry
         element :trigger, "cn-navigation-menu-trigger group/navigation-menu-trigger inline-flex h-9 " \
                           "w-max items-center justify-center outline-none " \
                           "disabled:pointer-events-none disabled:opacity-50"
-        element :chevron, "cn-navigation-menu-trigger-icon relative top-px transition duration-300 " \
+        # Its length is the theme's to say, as a panel's below is: 300ms is what
+        # is used where a theme's rule names no duration-*.
+        element :chevron, "cn-navigation-menu-trigger-icon relative top-px transition " \
+                          "[transition-duration:var(--tw-duration,300ms)] " \
                           "group-data-popup-open/navigation-menu-trigger:rotate-180 " \
                           "group-data-open/navigation-menu-trigger:rotate-180"
 

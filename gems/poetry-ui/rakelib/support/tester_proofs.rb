@@ -273,7 +273,8 @@ class PoetryTesterProofs
                                            "at the size it had, by one whole transition of its opacity and one " \
                                            "of its scale as long as the theme says, and is gone at once " \
                                            "where a theme gives it none",
-    navigation_menus_move_as_long_as_the_theme_says: "navigation menu's panel and its viewport's positioner move " \
+    navigation_menus_move_as_long_as_the_theme_says: "navigation menu's panel, its viewport's positioner and its " \
+                                                     "trigger's chevron move " \
                                                      "for as long as a theme says, and for their own length " \
                                                      "where a theme names none",
     navigation_menus_stay_open_through_a_press: "navigation menu stays open at a trigger pressed by the pointer " \
@@ -283,17 +284,21 @@ class PoetryTesterProofs
     registration_guard_names_the_stray: "registration guard names an unregistered poetry controller"
   }.freeze
 
-  # A theme's own length for a navigation menu's panel and its viewport's
-  # positioner, in the layer a theme is in, written as duration-150
-  # compiles; the ported themes' rule for a panel names one, which this
-  # has to outweigh.
+  # A theme's own length for a navigation menu's panel, its viewport's
+  # positioner and its trigger's chevron, in the layer a theme is in,
+  # written as duration-150 compiles; the ported themes' rule for a panel
+  # names one, which this has to outweigh.
   THEMED_LENGTH_CSS = <<~CSS
     @layer base {
-      nav [data-slot]:is([data-slot="navigation-menu-content"], [data-slot="navigation-menu-positioner"]) {
+      nav [data-slot]:is([data-slot="navigation-menu-content"], [data-slot="navigation-menu-positioner"]),
+      .cn-navigation-menu-trigger-icon {
         --tw-duration: 150ms; transition-duration: 150ms;
       }
     }
   CSS
+
+  # A navigation menu's chevron, which goes by an icon's name inside its trigger.
+  CHEVRON = 'navigation-menu-trigger"] [data-slot="icon'
 
   # The parts whose words a theme places, each with a page that shows it.
   TEXT_PARTS = {
@@ -750,12 +755,13 @@ class PoetryTesterProofs
     PoetryViewportPopup.new(@session).leaves
   end
 
-  # How long a navigation menu's panel and its viewport's positioner take
-  # is the theme's to say, as its popup's length is: theirs won over any a
-  # theme gave. With motion on the proof reads what the browser computed,
-  # first with the lengths the component has where a theme names none (a
-  # panel under its trigger, 0.3 s by transition and by keyframes; in the
-  # viewport, 0.35 s), then with a theme's own.
+  # How long a navigation menu's panel, its viewport's positioner and its
+  # trigger's chevron take is the theme's to say, as its popup's length
+  # is: theirs won over any a theme gave. With motion on the proof reads
+  # what the browser computed, first with the lengths the component has
+  # where a theme names none (a panel under its trigger, 0.3 s by
+  # transition and by keyframes; in the viewport, 0.35 s; the chevron,
+  # 0.3 s), then with a theme's own.
   def navigation_menus_move_as_long_as_the_theme_says
     prefer("no-preference")
     { "default" => ["navigation-menu-content", "0.3s", "0.3s"],
@@ -763,9 +769,11 @@ class PoetryTesterProofs
       visit("/previews/poetry/ui/navigation_menu/#{page}")
       lasts!(page, part, transition, keyframes)
       lasts!(page, "navigation-menu-positioner", "0.35s", nil) if page == "viewport"
+      lasts!(page, CHEVRON, "0.3s", nil)
       @session.execute_script(PoetryHookedEntry::DRESS_JS, THEMED_LENGTH_CSS)
       lasts!("themed #{page}", part, "0.15s", ("0.15s" if keyframes))
       lasts!("themed #{page}", "navigation-menu-positioner", "0.15s", nil) if page == "viewport"
+      lasts!("themed #{page}", CHEVRON, "0.15s", nil)
     end
   ensure
     prefer("reduce")
