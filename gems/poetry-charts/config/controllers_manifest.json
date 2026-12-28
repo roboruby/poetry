@@ -48,7 +48,7 @@
     }
   },
   "poetry--charts--adapter": {
-    "doc": "The adapter mount: reads the FROZEN chart-spec v1 the server embedded, hands it to the registered engine adapter, and owns the lifecycle - render on connect, destroy on disconnect (Turbo-safe), themeChanged on dark-mode flips. The helpers close the canvas gap: resolveColor turns var(--color-key)/var(--chart-N) into concrete values at paint time (CSS variables cannot reach a canvas).",
+    "doc": "The adapter mount: reads the FROZEN chart-spec v1 the server embedded, hands it to the registered engine adapter, and owns the lifecycle - render on connect, destroy on disconnect (Turbo-safe), themeChanged on dark-mode flips, motionChanged when the page or the system changes its mind about motion. The helpers close the canvas gap: resolveColor turns var(--color-key)/var(--chart-N) into concrete values at paint time (CSS variables cannot reach a canvas), and prefersReducedMotion says whether the engine may animate (no stylesheet can still a canvas).",
     "targets": [
       "mount",
       "spec"
@@ -67,8 +67,8 @@
       "poetry--charts--adapter:rendered"
     ],
     "method_docs": {
-      "connect": "Mounts the declared engine: parses the embedded spec, validates the adapter and its type support (console errors, never throws - a chart must not take the page down), renders, and arms the dark-mode observer.",
-      "disconnect": "Destroys the engine instance and stops the theme observer."
+      "connect": "Mounts the declared engine: parses the embedded spec, validates the adapter and its type support (console errors, never throws - a chart must not take the page down), renders, and arms the dark-mode and motion observers.",
+      "disconnect": "Destroys the engine instance and stops the theme and motion observers."
     }
   },
   "poetry--charts--motion": {

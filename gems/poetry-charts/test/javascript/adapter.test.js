@@ -63,6 +63,41 @@ describe("poetry--charts--adapter", () => {
     expect(fake.destroy).toHaveBeenCalledWith({ id: 1 }, expect.anything())
   })
 
+  it("tells the adapter whether motion is reduced, and again each time that changes", async () => {
+    const reduced = []
+    const motionChanged = vi.fn((instance, spec, helpers) => {
+      reduced.push(helpers.prefersReducedMotion())
+      return reduced.length === 1 ? { id: 2 } : undefined
+    })
+    const fake = {
+      render: vi.fn().mockReturnValue({ id: 1 }),
+      destroy: vi.fn(),
+      motionChanged,
+    }
+    registerChartAdapter("moving", fake)
+    await boot("moving")
+    expect(fake.render.mock.calls[0][2].prefersReducedMotion()).toBe(false)
+    try {
+      document.documentElement.setAttribute("data-motion", "reduce")
+      await nextFrame()
+      document.documentElement.setAttribute("data-motion", "full")
+      await nextFrame()
+
+      expect(reduced).toEqual([true, false])
+      expect(motionChanged.mock.calls.map(([instance, spec]) => [instance, spec.type]))
+        .toEqual([[{ id: 1 }, "bar"], [{ id: 2 }, "bar"]])
+
+      document.querySelector("[data-controller]").remove()
+      await nextFrame()
+      expect(fake.destroy).toHaveBeenCalledWith({ id: 2 }, expect.anything())
+      document.documentElement.setAttribute("data-motion", "reduce")
+      await nextFrame()
+      expect(motionChanged).toHaveBeenCalledTimes(2)
+    } finally {
+      document.documentElement.removeAttribute("data-motion")
+    }
+  })
+
   it("refuses unsupported types with the adapter's allowlist", async () => {
     const fake = { render: vi.fn(), destroy: vi.fn(), supports: ["pie"] }
     registerChartAdapter("picky", fake)
@@ -108,6 +143,58 @@ describe("createChartJsAdapter", () => {
       backgroundColor: "#f54900",
     })
     expect(el.querySelector("canvas")).toBeTruthy()
+  })
+
+  // What the engine draws then is seen in a browser with the engine itself;
+  // what is held here is what it is told.
+  describe("motion", () => {
+    const built = []
+    class FakeChart {
+      constructor(canvas, config) {
+        this.canvas = canvas
+        this.options = config.options
+        this.calls = []
+        built.push(config.options)
+      }
+
+      stop() {
+        this.calls.push(["stop"])
+      }
+
+      update(mode) {
+        this.calls.push(["update", mode, this.options.animation])
+      }
+
+      destroy() {}
+    }
+    const helpers = (reduced) => ({ resolveColor: (c) => c, prefersReducedMotion: () => reduced })
+    const adapter = createChartJsAdapter(FakeChart)
+
+    it("switches the engine's animation off where motion is reduced, on a repaint too", () => {
+      const chart = adapter.render(document.createElement("div"), SPEC, helpers(true))
+      expect(built.at(-1).animation).toBe(false)
+
+      adapter.themeChanged(chart, SPEC, helpers(true))
+      expect(built.at(-1).animation).toBe(false)
+    })
+
+    it("leaves the engine's own animation alone where motion is allowed", () => {
+      adapter.render(document.createElement("div"), SPEC, helpers(false))
+
+      expect(built.at(-1)).not.toHaveProperty("animation")
+    })
+
+    it("stops what is moving and lands it at once when the answer changes, and gives motion back", () => {
+      const chart = adapter.render(document.createElement("div"), SPEC, helpers(false))
+
+      expect(adapter.motionChanged(chart, SPEC, helpers(true))).toBeUndefined()
+      adapter.motionChanged(chart, SPEC, helpers(false))
+
+      expect(chart.calls).toEqual([
+        ["stop"], ["update", "none", false],
+        ["stop"], ["update", "none", undefined],
+      ])
+    })
   })
 
   it("declares its degradations and its type allowlist", () => {

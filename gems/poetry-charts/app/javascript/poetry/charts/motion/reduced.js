@@ -13,7 +13,8 @@
 // It is the policy of poetry-core's controllers and of the motion gem,
 // held here so the charts' JavaScript needs neither. The answer is asked
 // for at the moment of moving and never kept, since either can change
-// while a page is open.
+// while a page is open. An engine that has to be told beforehand (a canvas
+// adapter) is told again by watchReducedMotion.
 
 const REDUCE_QUERY = "(prefers-reduced-motion: reduce)"
 
@@ -27,4 +28,31 @@ export function prefersReducedMotion() {
   if (setting === "reduce") return true
   if (setting === "full") return false
   return typeof window.matchMedia === "function" && window.matchMedia(REDUCE_QUERY).matches
+}
+
+/**
+ * Calls back each time the answer above changes while the page is open:
+ * the page's own setting written, changed or taken away, or the system's
+ * preference where the page says nothing.
+ *
+ * @param {Function} changed - called with whether motion is reduced now
+ * @returns {Function} stops the watching
+ */
+export function watchReducedMotion(changed) {
+  let reduced = prefersReducedMotion()
+  const ask = () => {
+    const now = prefersReducedMotion()
+    if (now === reduced) return
+    reduced = now
+    changed(now)
+  }
+  const page = new MutationObserver(ask)
+  page.observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] })
+  const system = typeof window.matchMedia === "function" ? window.matchMedia(REDUCE_QUERY) : null
+  system?.addEventListener("change", ask)
+
+  return () => {
+    page.disconnect()
+    system?.removeEventListener("change", ask)
+  }
 }

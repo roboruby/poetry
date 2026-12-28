@@ -4,8 +4,9 @@
 # first ("reduce" or "full"), an app's own setting, and then of the
 # system's preference. Here the charts are held to it in a real browser,
 # in the four cases of page and system: an entrance the stylesheet draws,
-# one a script draws, a chart that waits for its first layout, and a live
-# update; and the setting changed while a page is open.
+# one a script draws, a chart that waits for its first layout, a live
+# update, and a canvas engine behind the adapter, which no stylesheet can
+# still; and the setting changed while a page is open.
 #
 # A page is watched from before its first script: which entrance keyframes
 # started, and which states the charts said they were in. The judgement
@@ -31,6 +32,31 @@ class PoetryMotionSetting
   }.freeze
 
   SVG = '[data-slot="chart-svg"]'
+
+  ADAPTER = "/previews/poetry/charts/adapter_chart/default"
+  # Mounts the page's adapter chart on a stand-in for the canvas engine,
+  # which the gem does not ship: it keeps what it was told of animation,
+  # as it was made and at each update.
+  ENGINE_JS = <<~JS
+    const done = arguments[0]
+    import("@poetry/charts").then(({ registerChartAdapter, createChartJsAdapter }) => {
+      const told = (window.__engineTold = [])
+      registerChartAdapter("chartjs", createChartJsAdapter(class {
+        constructor(canvas, { options }) {
+          Object.assign(this, { canvas, options })
+          told.push(options.animation !== false)
+        }
+        stop() {}
+        update() { told.push(this.options.animation !== false) }
+        destroy() {}
+      }))
+      const chart = document.querySelector('[data-controller~="poetry--charts--adapter"]')
+      chart.addEventListener("poetry--charts--adapter:rendered", () => done(null), { once: true })
+      const place = chart.parentNode
+      chart.remove()
+      setTimeout(() => place.append(chart), 50)
+    }).catch((error) => done(String(error)))
+  JS
 
   # Says data-motion on <html> as soon as there is one, and keeps what the
   # charts start and say from then on.
@@ -66,10 +92,10 @@ class PoetryMotionSetting
   def hold
     complaints = CASES.flat_map do |label, (system, setting, still)|
       found = ENTRANCES.flat_map { |url, keyframes| entrance(url, keyframes, system, setting, still) }
-      found.concat(live_update(system, setting, still))
+      found.concat(live_update(system, setting, still), engine(system, setting, still))
       found.map { |complaint| "where #{label}, #{complaint}" }
     end
-    complaints.concat(changed_while_open)
+    complaints.concat(changed_while_open, engine_told_while_open)
     raise complaints.join("; ") unless complaints.empty?
   ensure
     prefer("no-preference")
@@ -124,6 +150,38 @@ class PoetryMotionSetting
     complaints << "a live update did not move once the page said nothing again" unless update.include?("morph")
     complaints
   end
+
+  # What was wrong with what a canvas engine is told as its chart is made.
+  def engine(system, setting, still)
+    mount_engine(system, setting)
+    return [] if told == [!still]
+
+    ["a canvas engine was told #{told.inspect} of whether it may move"]
+  end
+
+  # An engine is told again when the page changes its setting, and when the
+  # system does where the page says nothing.
+  def engine_told_while_open
+    mount_engine("no-preference", nil)
+    { "the page said reduce" => [-> { say("reduce") }, false], "the page said nothing again" => [-> { say(nil) }, true],
+      "the system asked for less" => [-> { prefer("reduce") }, false],
+      "the page said full" => [-> { say("full") }, true] }.filter_map do |label, (change, moves)|
+      before = told.size
+      change.call
+      wait("a canvas engine was told nothing once #{label}") { told.size > before }
+      "a canvas engine was told #{told.last} once #{label}" unless told.last == moves
+    end
+  end
+
+  # Opens the adapter's page in one case, on the stand-in engine.
+  def mount_engine(system, setting)
+    arrive(ADAPTER, system, setting)
+    failed = @session.evaluate_async_script(ENGINE_JS)
+    raise "the adapter's chart never mounted: #{failed}" if failed
+  end
+
+  # Whether the engine may move, each time it was told.
+  def told = @session.evaluate_script("window.__engineTold")
 
   # Hands the live chart new rows and returns the states it said.
   def update

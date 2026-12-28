@@ -71,7 +71,9 @@ the swappability door.
 - Motion follows `data-motion` on `<html>` ("reduce" or "full") and then
   the system's preference. A controller asks `prefersReducedMotion()`
   (`motion/reduced.js`) at the moment it would tween and never reads
-  `matchMedia` itself; `poetry-charts.css` says each rule in both forms,
+  `matchMedia` itself; an adapter's engine is told by the adapter
+  controller (`helpers.prefersReducedMotion()` and `motionChanged`), since
+  no stylesheet reaches a canvas; `poetry-charts.css` says each rule in both forms,
   which `test/poetry/charts/motion_stylesheet_test.rb` holds to each other
   and `rake test:interaction` to a page.
 - `static events` declarations follow the poetry-core rule

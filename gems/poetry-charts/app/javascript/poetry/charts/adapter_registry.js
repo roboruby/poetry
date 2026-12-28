@@ -6,9 +6,13 @@
 //     destroy(instance, el)                    (required)
 //     update(instance, spec)                   (optional - live updates)
 //     themeChanged(instance, spec, helpers)    (optional - dark-mode repaint)
+//     motionChanged(instance, spec, helpers)   (optional - motion reduced, or allowed again)
 //     degradations: ["..."]                    (declared, never discovered)
 //     supports: ["area", "bar", ...]           (optional type allowlist)
 //   }
+//
+// helpers.resolveColor(color) gives a CSS variable's concrete color, and
+// helpers.prefersReducedMotion() whether the engine has to keep still.
 //
 // The spec is closed: no engine-specific key ever enters it - a
 // pass-through options bag would leak engine keys into every call site.

@@ -12,6 +12,11 @@
 // cannot overlay per-point without the engine's hit data), CSS variables
 // resolve to frozen pixels at paint (dark-mode flips repaint the whole
 // chart), and per-part data-slot styling does not exist on a bitmap.
+//
+// Motion: where it is reduced the chart is given animation: false, the one
+// option that stills everything the engine draws (the entrance, an update,
+// a hover, the tooltip). Elsewhere the option is not given, so the host's
+// own defaults for the engine stand.
 /**
  * Builds the Chart.js adapter around a host-supplied constructor
  * (poetry ships NO Chart.js - the header shows the wiring).
@@ -48,6 +53,7 @@ export function createChartJsAdapter(Chart) {
         maintainAspectRatio: false,
         indexAxis: spec.type === "bar" && spec.axes?.y?.dataKey ? "y" : "x",
         plugins: { legend: { display: spec.series.length > 1 } },
+        ...(helpers.prefersReducedMotion?.() ? { animation: false } : {}),
       },
     }
   }
@@ -81,6 +87,14 @@ export function createChartJsAdapter(Chart) {
       const canvas = document.createElement("canvas")
       el.replaceChildren(canvas)
       return new Chart(canvas, config(spec, helpers))
+    },
+
+    // An entrance under way ends where it was going, and what the chart
+    // does next is as the page says now.
+    motionChanged(instance, _spec, helpers) {
+      instance.stop()
+      instance.options.animation = helpers.prefersReducedMotion() ? false : undefined
+      instance.update("none")
     },
   }
 }

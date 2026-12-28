@@ -1,13 +1,17 @@
 import { Controller } from "@hotwired/stimulus"
 import { chartAdapter } from "@poetry/charts/adapter_registry"
+import { prefersReducedMotion, watchReducedMotion } from "@poetry/charts/motion/reduced"
 
 /**
  * The adapter mount: reads the FROZEN chart-spec v1 the
  * server embedded, hands it to the registered engine adapter, and owns
  * the lifecycle - render on connect, destroy on disconnect (Turbo-safe),
- * themeChanged on dark-mode flips. The helpers close the canvas gap:
+ * themeChanged on dark-mode flips, motionChanged when the page or the
+ * system changes its mind about motion. The helpers close the canvas gap:
  * resolveColor turns var(--color-key)/var(--chart-N) into concrete
- * values at paint time (CSS variables cannot reach a canvas).
+ * values at paint time (CSS variables cannot reach a canvas), and
+ * prefersReducedMotion says whether the engine may animate (no stylesheet
+ * can still a canvas).
  */
 export default class ChartAdapterController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -24,7 +28,7 @@ export default class ChartAdapterController extends Controller {
    * Mounts the declared engine: parses the embedded spec, validates the
    * adapter and its type support (console errors, never throws - a
    * chart must not take the page down), renders, and arms the dark-mode
-   * observer.
+   * and motion observers.
    */
   connect() {
     const adapter = chartAdapter(this.engineValue)
@@ -45,12 +49,14 @@ export default class ChartAdapterController extends Controller {
 
     this.instance = adapter.render(this.mountTarget, this.spec, this.#helpers())
     this.#observeTheme()
+    this.#observeMotion()
     this.dispatch("rendered", { detail: { engine: this.engineValue, degradations: adapter.degradations ?? [] } })
   }
 
-  /** Destroys the engine instance and stops the theme observer. */
+  /** Destroys the engine instance and stops the theme and motion observers. */
   disconnect() {
     this.observer?.disconnect()
+    this.unwatchMotion?.()
     if (this.instance != null) this.adapter?.destroy(this.instance, this.mountTarget)
     this.instance = null
   }
@@ -66,6 +72,21 @@ export default class ChartAdapterController extends Controller {
     this.observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
   }
 
+  /**
+   * Watches the motion setting for an engine that has to be told: it asks
+   * the helpers whether it may animate as it renders, and motionChanged,
+   * where the adapter has one, is called when the answer changes.
+   *
+   * @returns {void}
+   */
+  #observeMotion() {
+    if (typeof this.adapter.motionChanged !== "function") return
+
+    this.unwatchMotion = watchReducedMotion(() => {
+      this.instance = this.adapter.motionChanged(this.instance, this.spec, this.#helpers()) ?? this.instance
+    })
+  }
+
   #helpers() {
     const scope = this.element.closest("[data-chart]") ?? this.element
     return {
@@ -75,6 +96,8 @@ export default class ChartAdapterController extends Controller {
         if (!match) return color
         return getComputedStyle(scope).getPropertyValue(match[1]).trim() || color
       },
+      // data-motion on <html>, then the system's preference, as of now.
+      prefersReducedMotion,
     }
   }
 }

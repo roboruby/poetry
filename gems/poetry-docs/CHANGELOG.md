@@ -46,6 +46,7 @@
 
 ### Fixed
 
+- The Chart.js adapter's guide says that such a chart follows the motion setting, and what an adapter of your own is given to do the same: `prefersReducedMotion()` among its helpers and an optional `motionChanged`.
 - The Accessibility guide says that the arrow that opens a tree's row goes to the first row inside one already open.
 - The Accessibility guide says where a press on a date or time field's label lands: the first segment.
 - The docs site's own copies of the nine themes carry the `text-start` of six more rules (see poetry-ui), so an accordion's trigger, a dialog's and a drawer's header, an item's description, a marker and a select's value start their words on the right of a page read right to left.
