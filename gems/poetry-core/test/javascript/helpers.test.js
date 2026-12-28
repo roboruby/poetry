@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { setState, stateOf } from "@poetry/controllers/helpers/state"
 import { collectionItems } from "@poetry/controllers/helpers/collection"
 import { directionOf } from "@poetry/controllers/helpers/direction"
@@ -310,6 +310,87 @@ describe("presence", () => {
 
     spy.mockRestore()
     vi.useRealTimers()
+  })
+
+  // A busy machine draws the exit's first frame late, so the animation is
+  // still on its way when the time it was given is over (a popover hidden
+  // at 80 to 90% of its exit).
+  describe("the safety timeout of an exit that is still running", () => {
+    let panel, spy, onRemove
+    const runs = (facts = {}) => {
+      const { endTime = 200, ...rest } = facts
+      panel.getAnimations = () => [{
+        playState: "running", timeline: document.timeline, finished: new Promise(() => {}),
+        effect: { getComputedTiming: () => ({ endTime }) }, ...rest
+      }]
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+      panel = mount()
+      spy = stubStyle({ animationName: "poetry-exit", animationDuration: "0.2s" })
+      onRemove = vi.fn()
+    })
+
+    afterEach(() => {
+      spy.mockRestore()
+      vi.useRealTimers()
+    })
+
+    it("waits for its end", () => {
+      runs()
+      exitPresence(panel, { onRemove })
+
+      vi.advanceTimersByTime(301)
+      expect(onRemove, "cut short").not.toHaveBeenCalled()
+      expect(panel.hasAttribute("data-ending-style")).toBe(true)
+
+      panel.dispatchEvent(new Event("animationend", { bubbles: true }))
+      vi.advanceTimersByTime(5000)
+      expect(onRemove).toHaveBeenCalledTimes(1)
+    })
+
+    it("removes at the next look once it no longer runs, though no end was heard", () => {
+      runs()
+      exitPresence(panel, { onRemove })
+      vi.advanceTimersByTime(301)
+
+      runs({ playState: "finished" })
+      vi.advanceTimersByTime(100)
+      expect(onRemove).toHaveBeenCalledTimes(1)
+    })
+
+    it("gives up a second later on one that never ends (a tab nobody sees draws no frame)", () => {
+      runs()
+      exitPresence(panel, { onRemove })
+
+      vi.advanceTimersByTime(1299)
+      expect(onRemove).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(1)
+      expect(onRemove).toHaveBeenCalledTimes(1)
+    })
+
+    it.each([
+      ["repeats for ever", { endTime: Infinity }],
+      ["is paused", { playState: "paused" }],
+      ["follows a scroll", { timeline: {} }]
+    ])("does not wait for one that %s", (_what, facts) => {
+      runs(facts)
+      exitPresence(panel, { onRemove })
+
+      vi.advanceTimersByTime(301)
+      expect(onRemove).toHaveBeenCalledTimes(1)
+    })
+
+    it("cancel() while it looks again removes nothing", () => {
+      runs()
+      const cancel = exitPresence(panel, { onRemove })
+      vi.advanceTimersByTime(301)
+
+      cancel()
+      vi.advanceTimersByTime(5000)
+      expect(onRemove).not.toHaveBeenCalled()
+    })
   })
 
   it("cancel() abandons the wait without removing (an exit interrupted by a re-open)", () => {

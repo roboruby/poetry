@@ -17,6 +17,11 @@ const EXIT_TIMEOUT_GRACE = 100
 // declared but reports zero length): never strand a closed node in the DOM.
 const EXIT_TIMEOUT_FALLBACK = 1000
 
+// How many more times the safety timeout looks, a grace apart, while the
+// exit is still running. A busy machine draws an exit's first frame late,
+// and the time the exit was given counts from before that frame.
+const EXIT_TIMEOUT_LOOKS = 10
+
 // Exits waiting on their CSS animation. A Turbo snapshot must never
 // capture one mid-flight: the owner's onRemove (hidden + layer-controller
 // removal) would land AFTER the cache is taken, so the restored page
@@ -117,7 +122,8 @@ export function enterPresence(element, { measure = false, property } = {}) {
  * removal back to the caller (this module never removes DOM). onRemove
  * runs at most once, on the first of animationend / transitionend (on the
  * element itself, not a child and not one of its pseudo-elements) or the
- * safety timeout - or synchronously when no exit animation exists.
+ * safety timeout, which waits on (a second at most) for an exit still
+ * running - or synchronously when no exit animation exists.
  * data-ending-style rides the whole exit.
  *
  * @param {HTMLElement} element
@@ -146,6 +152,7 @@ export function exitPresence(element, { onRemove, measure = false, property } = 
 
   let settled = false
   let timeout = null
+  let looks = 0
 
   const cleanup = () => {
     element.removeEventListener("animationend", settle)
@@ -171,9 +178,18 @@ export function exitPresence(element, { onRemove, measure = false, property } = 
 
   const flush = () => settle()
 
+  const expire = () => {
+    if (looks < EXIT_TIMEOUT_LOOKS && stillRunning(element)) {
+      looks += 1
+      timeout = window.setTimeout(expire, EXIT_TIMEOUT_GRACE)
+    } else {
+      settle()
+    }
+  }
+
   element.addEventListener("animationend", settle)
   element.addEventListener("transitionend", settle)
-  timeout = window.setTimeout(settle, exitTimeoutFor(element))
+  timeout = window.setTimeout(expire, exitTimeoutFor(element))
   pendingExits.add(flush)
 
   // getAnimations().finished is the robust end-detection: it resolves for
@@ -218,6 +234,18 @@ function hasExitAnimation(element) {
   const animated = (style.animationName || "none") !== "none"
   const transitioned = maxTimeMs(style.transitionDuration) > 0
   return animated || transitioned
+}
+
+// Whether the element runs an animation or a transition that will end by
+// itself. One that repeats for ever or follows a scroll is no exit, and
+// where getAnimations is missing nothing is known to run.
+function stillRunning(element) {
+  if (typeof element.getAnimations !== "function") return false
+
+  return element.getAnimations().some((animation) => (
+    animation.playState === "running" && animation.timeline === document.timeline &&
+      animation.effect?.getComputedTiming().endTime !== Infinity
+  ))
 }
 
 function exitTimeoutFor(element) {
