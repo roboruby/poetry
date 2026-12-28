@@ -86,6 +86,33 @@ module Poetry
         end
       end
 
+      # A chevron or an arrow that lies along the line, by the folder that
+      # draws it: the part that turns it round. One that wears cn-rtl-flip
+      # says so itself, and needs no line here.
+      TURNED_BY = {
+        "calendar" => %i[nav_button], "carousel" => %i[control_previous_horizontal control_next_horizontal],
+        "data_table" => %i[toggle], "menus.rb" => [], "trace" => %i[chevron], "tree" => %i[toggle]
+      }.freeze
+
+      TURN = /\Artl:(?:\[&_svg\]:)?(?:rotate-180|-scale-x-100)\z/
+      ALONG = /[ (]:"(?:chevron|arrow)s?-(?:left|right)"/
+
+      test "a component's chevron that lies along the line is turned round, by itself or by its part" do
+        files = Dir[Ui.root.join("app/components/poetry/ui/**/*.{rb,erb}").to_s].grep_v(/preview/)
+        lines = files.flat_map { |file| File.readlines(file, encoding: "UTF-8").map { |line| [file, line] } }
+        along = lines.select { |_, line| line.match?(ALONG) && !line.include?("cn-rtl-flip") }
+        folders = along.map { |file, _| file.delete_prefix("#{Ui.root}/app/components/poetry/ui/")[%r{\A[^/]+}] }.uniq
+
+        assert_equal TURNED_BY.keys, folders.sort
+        TURNED_BY.each do |folder, elements|
+          elements.each do |element|
+            turns = classes(Ui.const_get(folder.camelize), element).grep(TURN)
+
+            assert_equal 1, turns.size, "#{folder}'s #{element} turns its chevron #{turns}"
+          end
+        end
+      end
+
       # A popup that opens beside its anchor opens along the line, unless
       # the caller names a side. The sides of a Sheet and of a Sidebar are
       # edges of the window.

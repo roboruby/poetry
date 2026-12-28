@@ -31,7 +31,10 @@ module Poetry
                                        "ps-[calc(var(--cell-size)+--spacing(1))]"
         element :nav_without_next, "min-h-[calc(var(--cell-size)+--spacing(2))] " \
                                    "pe-[calc(var(--cell-size)+--spacing(1))]"
-        element :nav_button, "size-(--cell-size) p-0 select-none aria-disabled:opacity-50"
+        # The row of a month's header runs the way text does, so right to
+        # left the previous arrow stands on the right: each chevron is
+        # turned round, to point outward.
+        element :nav_button, "size-(--cell-size) p-0 select-none aria-disabled:opacity-50 rtl:[&_svg]:-scale-x-100"
         element :caption, "cn-calendar-caption flex-1 text-center select-none"
         # The dropdown caption (caption_layout: :dropdown), upstream's
         # overlay pattern: the visible part is TEXT + a small chevron; the

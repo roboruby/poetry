@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { useFormReset } from "@poetry/controllers/behaviors/form_reset"
 import { morphUnderway, useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
+import { directionOf } from "@poetry/controllers/helpers/direction"
 import { teardown } from "@poetry/controllers/helpers/scope"
 
 const DAY_SELECTOR = '[data-slot="calendar-day"]'
@@ -381,8 +382,9 @@ export default class CalendarController extends Controller {
   }
 
   /**
-   * The grid's keydown action: arrows move focus by day/week, PageUp/Down
-   * to the same day a month away, Home/End to the week edges.
+   * The grid's keydown action: arrows move focus by day/week, each to the
+   * day on its side (under dir="rtl" the next day is to the left),
+   * PageUp/Down to the same day a month away, Home/End to the week edges.
    *
    * @param {KeyboardEvent} event
    * @returns {void} early exits hand a helper's (undefined) result back
@@ -391,8 +393,9 @@ export default class CalendarController extends Controller {
     const current = event.target.closest(DAY_SELECTOR)
     if (!current) return
 
+    const right = directionOf(this.element) === "rtl" ? -1 : 1
     const delta = {
-      ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7,
+      ArrowLeft: -right, ArrowRight: right, ArrowUp: -7, ArrowDown: 7,
       Home: "week-start", End: "week-end"
     }[event.key]
 

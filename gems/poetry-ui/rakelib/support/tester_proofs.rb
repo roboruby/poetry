@@ -222,6 +222,11 @@ class PoetryTesterProofs
     text_sides_carousel_turns_round: "carousel's buttons and arrow keys go to the slide on their side, left to " \
                                      "right and right to left, and the slide comes to rest flush with the " \
                                      "edge text starts from",
+    text_sides_pagers_point_outward: "pager's two chevrons each point to the side they stand on, Previous on " \
+                                     "the side text starts from, left to right and right to left: a calendar " \
+                                     "of one month and of two, a date picker, a pagination and a carousel",
+    text_sides_calendar_keys_go_to_their_side: "calendar's arrow key goes to the day on its side, over the edge " \
+                                               "of a month too, left to right and right to left",
     text_sides_context_menu_opens_along_the_line: "context menu opens from the pointer towards the end of the " \
                                                   "line, and from the surface when the keyboard opens it, and " \
                                                   "to the other side at the window's edge, left to right and " \
@@ -340,6 +345,14 @@ class PoetryTesterProofs
 
   # The arrow key that goes on and the one that goes back, by direction.
   ARROWS = { "ltr" => %i[right left], "rtl" => %i[left right] }.freeze
+
+  # The pages with a Previous and a Next that are chevrons, and what is
+  # pressed first to show them.
+  PAGERS = {
+    "calendar/default" => nil, "calendar/two_months" => nil,
+    "date_picker/default" => "[data-slot='popover-trigger']", "pagination/default" => nil,
+    "carousel/spacing" => nil
+  }.freeze
 
   # Every shell the sidebar gate draws on one side.
   SIDEBARS = %w[sidebar floating inset].product(%w[offcanvas icon none], %w[true false]).freeze
@@ -3124,6 +3137,50 @@ class PoetryTesterProofs
     end
   end
 
+  # Previous stands where text starts and Next where it ends, so right to
+  # left the two change places. A calendar's chevrons kept their pictures
+  # there and each pointed in, at the month's name. The direction is read
+  # from where the drawn line's tip lands, so a chevron turned twice, or
+  # by any other class, is caught.
+  def text_sides_pagers_point_outward
+    PAGERS.each do |page, opener|
+      ARROWS.each do |direction, (onward, back)|
+        visit("/previews/poetry/ui/#{page}")
+        write_direction(direction)
+        @session.find(opener, match: :first).click if opener
+        raise "#{page}, #{direction}: no pair of chevrons" unless wait_for { chevrons_drawn.size == 2 }
+
+        (previous, previous_at), (following, following_at) = chevrons_drawn
+        raise "#{page}, #{direction}: Previous points #{previous} and Next #{following}" unless
+          [previous, following] == [back.to_s, onward.to_s]
+        raise "#{page}, #{direction}: Previous stands at #{previous_at} and Next at #{following_at}" unless
+          direction == "ltr" ? previous_at < following_at : following_at < previous_at
+      end
+    end
+  end
+
+  # A week runs the way text does, and an arrow key went by the date: right
+  # to left the left arrow went to the day on the right.
+  def text_sides_calendar_keys_go_to_their_side
+    ARROWS.each do |direction, (onward, back)|
+      visit("/previews/poetry/ui/calendar/default")
+      write_direction(direction)
+      { onward => %w[2026-06-16 2026-06-17], back => %w[2026-06-16 2026-06-15] }.each do |key, (from, to)|
+        start = calendar_day_focused(from)
+        @session.active_element.send_keys(key)
+        day, place = calendar_day_focused
+        raise "#{direction}: the #{key} arrow went from #{from} to #{day}" unless day == to
+        raise "#{direction}: the #{key} arrow went from #{start.last}px to #{place}px" unless
+          key == :right ? place > start.last : place < start.last
+      end
+
+      calendar_day_focused("2026-06-30")
+      @session.active_element.send_keys(onward)
+      raise "#{direction}: the #{onward} arrow went from the month's last day to #{calendar_day_focused.first}" unless
+        calendar_day_focused.first == "2026-07-01"
+    end
+  end
+
   # A context menu opened to the pointer's right whichever way text ran,
   # over what a person reading right to left had yet to read. The surface
   # is laid over the window, so the pointer has room on both sides, and
@@ -3589,6 +3646,29 @@ class PoetryTesterProofs
                return { container: edges("container"), gap: edges("gap"), inset: edges("inset"),
                         rail: edges("rail"), "menu-button": edges("menu-button"),
                         window: document.documentElement.clientWidth } })()
+    JS
+  end
+
+  # The chevrons of a page that lie along the line, in the order they are
+  # written: the side each one's tip is drawn on, and where it stands.
+  def chevrons_drawn
+    @session.evaluate_script(<<~JS)
+      [...document.querySelectorAll("svg")].filter((svg) => svg.checkVisibility()).flatMap((svg) => {
+        const path = svg.querySelector("path")
+        if (svg.childElementCount !== 1 || !/^m(15 18-6-6 6-6|9 18 6-6-6-6)$/.test(path?.getAttribute("d"))) return []
+        const at = (length) => path.getPointAtLength(length).matrixTransform(path.getScreenCTM()).x
+        const tip = at(path.getTotalLength() / 2)
+        return [[tip < at(0) ? "left" : "right", Math.round(svg.getBoundingClientRect().left)]] })
+    JS
+  end
+
+  # Puts focus on a calendar's day when one is named, and answers the day
+  # that has it: its date, and where it stands.
+  def calendar_day_focused(date = nil)
+    @session.evaluate_script(<<~JS, date)
+      (() => { if (arguments[0]) document.querySelector(`[data-date='${arguments[0]}']:not([data-outside])`).focus()
+               const day = document.activeElement
+               return [day.dataset.date, Math.round(day.getBoundingClientRect().left)] })()
     JS
   end
 

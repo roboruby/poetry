@@ -249,7 +249,7 @@
       "connect": "Syncs the selected/today vocabulary over the server-rendered grid (today moves to the browser's local date when the server gave none and its own date differs).",
       "disconnect": "Unwires the morph and form-reset listeners.",
       "jump": "The dropdown caption's change action (the month/year select wrappers): navigates to the selects' month.",
-      "keydown": "The grid's keydown action: arrows move focus by day/week, PageUp/Down to the same day a month away, Home/End to the week edges.",
+      "keydown": "The grid's keydown action: arrows move focus by day/week, each to the day on its side (under dir=\"rtl\" the next day is to the left), PageUp/Down to the same day a month away, Home/End to the week edges.",
       "monthValueChanged": "Stimulus value callback: re-renders on external month writes (see above).",
       "nextMonth": "The next-month button's click action: refused while it is aria-disabled.",
       "previousMonth": "The previous-month button's click action: refused while it is aria-disabled.",

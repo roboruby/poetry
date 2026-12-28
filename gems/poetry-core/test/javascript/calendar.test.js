@@ -287,6 +287,25 @@ describe("poetry--core--calendar", () => {
     expect(el("cal").querySelector("[data-poetry--core--calendar-target=caption]").textContent).toBe("June 2026")
   })
 
+  it("under dir=rtl an arrow goes to the day on its side: the next is to the left", async () => {
+    application = await mount()
+    const press = (date, key) => {
+      dayFor(date).focus()
+      dayFor(date).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
+      return document.activeElement.dataset.date
+    }
+    el("cal").setAttribute("dir", "rtl")
+
+    expect(press("2026-06-15", "ArrowLeft")).toBe("2026-06-16")
+    expect(press("2026-06-15", "ArrowRight")).toBe("2026-06-14")
+    expect(press("2026-06-15", "ArrowDown")).toBe("2026-06-22")
+    expect(press("2026-06-17", "Home")).toBe("2026-06-14")
+
+    el("cal").setAttribute("dir", "ltr")
+    expect(press("2026-06-15", "ArrowLeft")).toBe("2026-06-14")
+    expect(press("2026-06-15", "ArrowRight")).toBe("2026-06-16")
+  })
+
   describe("dropdown caption (caption_layout: :dropdown)", () => {
     // The server-rendered select pair, as the ERB template ships it: the
     // NativeSelect wrappers carry data-calendar-unit + the change action.

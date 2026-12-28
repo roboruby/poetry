@@ -112,6 +112,7 @@
 - The `carousel` controller's arrow keys go to the slide on their side where text runs right to left: ArrowLeft goes on, ArrowRight goes back. They did the opposite. It also measures from the right edge there, so slides of different widths line up and `poetry:carousel:select` names the slide in view. Left to right, and in a vertical carousel, nothing changes.
 - The `navigation-menu` controller's arrow keys go to the trigger or link on their side where text runs right to left: ArrowLeft goes on, ArrowRight goes back. They did the opposite.
 - The `popper` controller takes `inline-start` and `inline-end` for its side: the side its text starts from or the one it ends on, read from the closest `dir` when it places the content. A submenu uses it, so it opens on the left on a page read right to left. `data-side` still says the side of the window.
+- The `calendar` controller's left and right arrow keys go to the day on their side. Under `dir="rtl"` the next day is to the left, and the left arrow went to the day before.
 
 ## [0.2.0] - 2026-12-15
 
