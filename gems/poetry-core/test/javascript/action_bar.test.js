@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
+import { morphChildren } from "./support/morph"
 
 // The ActionBar contract: shows on non-zero selection, focus
 // never moves in, the count RETAINS its last non-zero value through hide,
@@ -101,5 +102,19 @@ describe("poetry--core--action-bar", () => {
     select(0)
 
     expect(document.activeElement).toBe(el("table"))
+  })
+
+  it("a morph that writes the server's empty bar leaves the count and the bar as they were", async () => {
+    await mount()
+
+    select(2)
+    await morphChildren(el("host"), markup())
+    expect(el("bar").hidden).toBe(false)
+    expect(el("count").textContent).toBe("2 selected")
+
+    select(0)
+    await morphChildren(el("host"), markup())
+    expect(el("bar").hidden).toBe(true)
+    expect(el("count").textContent).toBe("")
   })
 })

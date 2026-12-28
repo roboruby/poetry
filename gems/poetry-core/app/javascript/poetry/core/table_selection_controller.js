@@ -1,5 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
+import { useListen } from "@poetry/controllers/behaviors/listen"
 import { announce } from "@poetry/controllers/helpers/announce"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 const EVENT_PREFIX = "poetry:data-table"
 
@@ -48,6 +50,16 @@ const ROW_CONTROLS = [
  * controller (input first, a real change event, aria-checked and the
  * checked triple together - the checkbox_group recipe); the echoes of its
  * own writes are muted while it applies them.
+ *
+ * Under a Turbo morph a tick belongs to its row, by the value the box
+ * posts: a box has no id of its own to be followed by, so the morph puts
+ * a new one in its place, or hands one row's box to another when rows
+ * come, go or change places. The ticks a person changed are read before
+ * the morph writes anything and given back to the rows that are still
+ * there; every other box says what the server rendered. The rows' marks
+ * and the select-all box are derived again. No box sends an event for it,
+ * nothing is announced, and selection-change is sent only when a selected
+ * row went or came with the render.
  */
 export default class TableSelectionController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -64,16 +76,21 @@ export default class TableSelectionController extends Controller {
   #anchor = null
   #shiftRange = false
   #applying = false
+  // What the page says as a morph reaches it; null between morphs.
+  #before = null
   #onClear = () => this.#clearAll()
 
   /** Wires the ActionBar's clear-selection listener and reflects silently. */
   connect() {
     this.element.addEventListener("poetry:data-table:clear-selection", this.#onClear)
-    this.#reflect({ announceCount: false })
+    useListen(this, this.element, "turbo:before-morph-element", this.#morphReaches)
+    // The ticks are given back once a morph has passed.
+    if (!this.#before) this.#reflect({ announceCount: false })
   }
 
-  /** Unwires the clear-selection listener. */
+  /** Unwires the clear-selection and morph listeners. */
   disconnect() {
+    teardown(this)
     this.element.removeEventListener("poetry:data-table:clear-selection", this.#onClear)
   }
 
@@ -171,6 +188,69 @@ export default class TableSelectionController extends Controller {
     }
   }
 
+  // Hears a morph reach anything in the table (turbo:before-morph-element);
+  // at the first no box has changed yet. The boxes the morph puts in have
+  // their controllers from Stimulus, which hears of them in a microtask
+  // that a change in the morph queues: one queued from the morph's end
+  // runs after it.
+  #morphReaches = () => {
+    if (this.#before) return
+
+    const ticks = new Map()
+
+    for (const box of this.#rowBoxes()) {
+      const input = this.#inputOf(box)
+
+      if (input && input.checked !== input.defaultChecked) ticks.set(input.value, input.checked)
+    }
+
+    this.#before = { ticks, anchor: this.#valueOf(this.#anchor), values: this.#selectedValues() }
+    queueMicrotask(() => queueMicrotask(() => this.#settle()))
+  }
+
+  /** Gives each tick back to its row once a morph has passed. */
+  #settle() {
+    const { ticks, anchor, values } = this.#before
+
+    this.#before = null
+    if (!this.element.isConnected) return
+
+    this.#anchor = null
+    for (const box of this.#rowBoxes()) {
+      const input = this.#inputOf(box)
+
+      if (!input) continue
+
+      this.#write(box, ticks.get(input.value) ?? input.defaultChecked, { silent: true })
+      if (anchor !== null && input.value === anchor) this.#anchor = box
+    }
+
+    const now = this.#selectedValues()
+
+    this.#reflect({
+      announceCount: false, silent: now.length === values.length && now.every((value) => values.includes(value))
+    })
+  }
+
+  /**
+   * The selected rows' values, top to bottom.
+   *
+   * @returns {string[]}
+   */
+  #selectedValues() {
+    return this.#rowBoxes().filter((box) => this.#isChecked(box)).map((box) => this.#valueOf(box) ?? "")
+  }
+
+  /**
+   * The value a box posts, or null for no box and a box with no input.
+   *
+   * @param {Element | null} box
+   * @returns {string | null}
+   */
+  #valueOf(box) {
+    return (box && this.#inputOf(box)?.value) ?? null
+  }
+
   /**
    * Whether a box's row is hidden: a row under a closed parent, in a
    * table whose rows open.
@@ -195,9 +275,10 @@ export default class TableSelectionController extends Controller {
    * over every enabled row, indeterminate over some), announces the count
    * and dispatches selection-change with the selected rows' values.
    *
-   * @param {{announceCount?: boolean}} [options]
+   * @param {{announceCount?: boolean, silent?: boolean}} [options] -
+   *   silent sends no event, for a selection that is as it was
    */
-  #reflect({ announceCount = true } = {}) {
+  #reflect({ announceCount = true, silent = false } = {}) {
     const boxes = this.#rowBoxes()
     const enabled = boxes.filter((box) => !this.#disabled(box))
     const selected = boxes.filter((box) => this.#isChecked(box))
@@ -215,16 +296,17 @@ export default class TableSelectionController extends Controller {
       const all = enabled.length > 0 && selected.length === enabled.length
       const some = selected.length > 0 && !all
 
-      this.#write(this.allTarget, some ? "indeterminate" : all)
+      this.#write(this.allTarget, some ? "indeterminate" : all, { silent: !announceCount })
     }
 
     const count = selected.length
 
+    if (silent) return
     if (announceCount) announce(this.labelValue.replace("%{count}", String(count)))
 
     this.dispatch("selection-change", {
       prefix: EVENT_PREFIX,
-      detail: { count, values: selected.map((box) => this.#inputOf(box)?.value ?? "") }
+      detail: { count, values: this.#selectedValues() }
     })
   }
 
@@ -235,8 +317,9 @@ export default class TableSelectionController extends Controller {
    *
    * @param {Element} box - a button[role=checkbox]
    * @param {boolean | "indeterminate"} state
+   * @param {{silent?: boolean}} [options] - silent sends no event at all
    */
-  #write(box, state) {
+  #write(box, state, { silent = false } = {}) {
     const now = box.getAttribute("aria-checked")
     const wanted = state === "indeterminate" ? "mixed" : String(state)
 
@@ -248,7 +331,7 @@ export default class TableSelectionController extends Controller {
 
     this.#applying = true
     try {
-      controller.set(state)
+      controller.set(state, { silent })
     } finally {
       this.#applying = false
     }

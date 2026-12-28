@@ -26,6 +26,14 @@ class MorphStateGateController < ApplicationController
     @files = gate_files(extra: cookies[:files_extra] == "1")
   end
 
+  # Poetry's own choices, by the picks cookie, and a table of rows to
+  # tick, by the rows cookie.
+  def choices
+    @picks = cookies[:picks].presence || "a"
+    @files_state = Poetry::Ui::DataTable::State.from_params({}, sortable: [])
+    @rows = (cookies[:rows].presence || "one.two.three").split(".")
+  end
+
   def save
     cookies[:details] = params[:details].presence || "1"
     redirect_to "/mgate", status: :see_other

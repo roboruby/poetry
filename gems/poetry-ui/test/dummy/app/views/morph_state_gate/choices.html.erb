@@ -1,0 +1,52 @@
+<%# Poetry's own choices, each rendered by the picks cookie (a, b or c):
+    what one draws and says is held by a hidden control, which posts. %>
+<form id="gate-choices" class="mx-auto flex max-w-xl flex-col gap-6 p-8">
+  <%= poetry_radio_group(id: "gate-radio", name: "radio", value: @picks, label: "Radio") do |group| %>
+    <% %w[a b c].each { |value| group.with_item(value: value, label: value) } %>
+  <% end %>
+  <%= poetry_select(id: "gate-select", name: "select", value: @picks, "aria-label" => "Select") do |select| %>
+    <% %w[a b c].each { |value| select.with_item(value: value) { value } } %>
+  <% end %>
+  <%= poetry_select(id: "gate-selects", name: "selects", value: [@picks], multiple: true, placeholder: "None",
+                    "aria-label" => "Selects") do |select| %>
+    <% %w[a b c d].each { |value| select.with_item(value: value) { value } } %>
+  <% end %>
+  <%= poetry_combobox(id: "gate-combobox", name: "combobox", value: @picks, "aria-label" => "Combobox") do |combobox| %>
+    <% %w[a b c].each { |value| combobox.with_item(value: value) { value } } %>
+  <% end %>
+  <%= poetry_combobox(id: "gate-comboboxes", name: "comboboxes", value: [@picks], multiple: true, placeholder: "None",
+                      "aria-label" => "Comboboxes") do |combobox| %>
+    <% %w[a b c d].each { |value| combobox.with_item(value: value) { value } } %>
+  <% end %>
+  <% amount = { "a" => 10, "b" => 20, "c" => 30 }.fetch(@picks) %>
+  <%= poetry_slider(id: "gate-slider", name: "slider", value: amount, label: "Slider", show_value: true) %>
+  <%= poetry_slider(id: "gate-range", name: "range", values: [amount, amount + 50], label: %w[Low High],
+                    show_value: true, value_text: ->(value) { "#{value} km" }) %>
+  <%= poetry_number_field(id: "gate-number", name: "number", value: amount, max: 30, label: "Number", locale: "en-US",
+                          format: { style: "currency", currency: "USD" }) %>
+  <%= poetry_calendar(id: "gate-calendar", name: "calendar", month: "2026-06-01", today: "2026-06-15",
+                      selected: "2026-06-#{amount}") %>
+  <%= poetry_calendar(id: "gate-dates", name: "dates", mode: :range, month: "2026-06-01", today: "2026-06-15",
+                      selected: Date.new(2026, 6, amount - 5)..Date.new(2026, 6, amount)) %>
+  <%= poetry_date_picker(id: "gate-picker", name: "picker", value: "2026-06-#{amount}", month: "2026-06-01",
+                         label: "Picker") %>
+  <%= poetry_date_picker(id: "gate-typed", name: "typed", variant: :input, value: "2026-06-#{amount}",
+                         month: "2026-06-01", label: "Typed") %>
+  <%= poetry_toggle_group(id: "gate-toggles", type: :single, value: @picks, label: "Toggles") do |group| %>
+    <% %w[a b c].each { |value| group.with_item(value: value, label: value) { value } } %>
+  <% end %>
+</form>
+
+<%# Rows a person ticks, with a bar that counts them. The rows cookie says
+    which rows the server renders, and in what order. %>
+<div class="relative mx-auto max-w-xl p-8" id="gate-rows">
+  <form id="gate-rows-form">
+    <%= poetry_data_table(rows: @rows, state: @files_state, path: ->(_params) { "/mgate/choices" }, filter: false,
+                          caption: "Gate rows", selectable: ->(row) { row }) do |table| %>
+      <% table.with_column("Name") { |row| row } %>
+    <% end %>
+  </form>
+  <div hidden data-controller="poetry--core--action-bar" data-slot="action-bar">
+    <span data-poetry--core--action-bar-target="count"></span>
+  </div>
+</div>

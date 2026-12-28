@@ -15,8 +15,14 @@
 # the server adds under a folder the person opened, and the widths of the
 # columns a person sized stay written. A form control says one thing in
 # all it is made of - what it draws, its aria, what it posts - whether the
-# person's or the server's, and a reset gives the server's last.
+# person's or the server's, and a reset gives the server's last. Poetry's
+# own controls over a hidden input are held to the same on a page of their
+# own, with a table whose ticks stay with their rows
+# (support/morph_choices.rb).
 # Browser-gated like morph_identity.
+
+require_relative "support/morph_choices"
+
 namespace :test do
   desc "Morph state gate: client-changed state survives a Turbo morph, server changes still land"
   task morph_state: :"browser:assets" do
@@ -536,9 +542,11 @@ namespace :test do
     expect_picks.call("the server came to agree, then says another", rendered["c"])
     reset_picks.call("the server came to agree, then says another", "c")
     session.execute_script("document.cookie = 'picks=a; path=/'")
+    log = session.evaluate_script("window.__mgateLog")
+
+    failures.concat(PoetryMorphChoices.new(session).failures)
 
     if failures.any?
-      log = session.evaluate_script("window.__mgateLog")
       abort "Morph state gate FAILED:\n  #{failures.join("\n  ")}\n  after: #{after.inspect}\n  " \
             "final: #{final.inspect}\n  log: #{log.inspect}"
     end
@@ -554,6 +562,7 @@ namespace :test do
          "columns a person sized stay written through a morph, and what the server adds still lands; " \
          "a box, a switch, a select-all box, a tag and the browser's own controls each draw, say and post " \
          "one state through a morph, the person's while it differs from the server's, and a reset gives " \
-         "the server's last"
+         "the server's last; so does each control Poetry draws over a hidden input; and a tick in a table " \
+         "stays with its row whatever the render adds, takes away or moves"
   end
 end

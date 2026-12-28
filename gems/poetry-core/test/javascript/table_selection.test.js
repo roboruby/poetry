@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
+import { morphChildren } from "./support/morph"
 
 // The table row-selection engine (the selection-manager contract,
 // checkbox-flavored) over Poetry Checkboxes - each box a
@@ -356,5 +357,59 @@ describe("poetry--core--table-selection", () => {
     expect(el("a-input").checked).toBe(false)
     expect(el("a-row").hasAttribute("data-selected")).toBe(false)
     expect(said("all")).toBe("false")
+  })
+
+  describe("under a morph", () => {
+    const start = async (html) => {
+      document.body.innerHTML = `<div id="host">${html}</div>`
+      await nextFrame()
+    }
+    const morph = (rows) => morphChildren(el("host"), tableMarkup(rows))
+    const rowsSaid = (attribute) => [...document.querySelectorAll("tbody tr")]
+      .filter((found) => found.getAttribute(attribute) === "true").map((found) => found.id.replace("-row", ""))
+    const posted = () => new FormData(el("form")).getAll("selected_ids[]")
+    const checked = () => [...document.querySelectorAll("tbody [role=checkbox]")]
+      .filter((found) => found.getAttribute("aria-checked") === "true").map((found) => found.id)
+
+    it("a tick goes with its row when the rows change places, and nothing is announced as a change", async () => {
+      await start(tableMarkup([row("a"), row("b"), row("c")]))
+      toggle("b")
+      const heard = []
+      for (const type of ["poetry:checkbox:change", "poetry:data-table:selection-change", "change"]) {
+        el("host").addEventListener(type, () => heard.push(type))
+      }
+
+      await morph([row("a"), row("b"), row("c")])
+      expect([checked(), posted(), rowsSaid("aria-selected"), said("all")]).toEqual([["b"], ["b"], ["b"], "mixed"])
+      await morph([row("b"), row("c"), row("a")])
+      expect([checked(), posted(), rowsSaid("aria-selected"), said("all")]).toEqual([["b"], ["b"], ["b"], "mixed"])
+      expect(heard).toEqual([])
+    })
+
+    it("a tick the person took away stays away, and the server's own ticks land", async () => {
+      await start(tableMarkup([row("a", { checked: true }), row("b")]))
+      toggle("a")
+      await morph([row("b", { checked: true }), row("a", { checked: true })])
+      expect([checked(), posted(), said("all")]).toEqual([["b"], ["b"], "mixed"])
+    })
+
+    it("a ticked row that goes is told as a change, and takes its tick with it", async () => {
+      await start(tableMarkup([row("a"), row("b")]))
+      toggle("a")
+      const heard = []
+      el("table").addEventListener("poetry:data-table:selection-change", (event) => heard.push(event.detail))
+
+      await morph([row("c"), row("b")])
+      expect([checked(), posted(), said("all")]).toEqual([[], [], "false"])
+      expect(heard).toEqual([{ count: 0, values: [] }])
+    })
+
+    it("a Shift press after a morph still runs from the row pressed last", async () => {
+      await start(tableMarkup([row("a"), row("b"), row("c"), row("d")]))
+      toggle("a")
+      await morph([row("d"), row("a"), row("b"), row("c")])
+      toggle("c", { shift: true })
+      expect(checked()).toEqual(["a", "b", "c"])
+    })
   })
 })

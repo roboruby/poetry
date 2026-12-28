@@ -1,6 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
+import { useListen } from "@poetry/controllers/behaviors/listen"
 import { announce } from "@poetry/controllers/helpers/announce"
 import { isImeKeydown } from "@poetry/controllers/helpers/escape"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 /**
  * The floating bulk-actions bar (the ActionBar contract): shows
@@ -11,6 +13,8 @@ import { isImeKeydown } from "@poetry/controllers/helpers/escape"
  * appearance; the visible count RETAINS its last non-zero value while the
  * bar animates out (never a "None selected" flash); Escape anywhere
  * inside clears the selection (the table's engine listens for
+ * poetry:data-table:clear-selection). A Turbo morph writes the server's
+ * empty count over the one shown, so the bar writes its own again.
  */
 export default class ActionBarController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -25,6 +29,7 @@ export default class ActionBarController extends Controller {
   }
 
   #announced = false
+  #count = 0
   #focusBefore = null
   #onSelectionChange = (event) => this.#update(event.detail)
   #onFocusin = (event) => {
@@ -45,10 +50,14 @@ export default class ActionBarController extends Controller {
       "poetry:data-table:selection-change", this.#onSelectionChange
     )
     document.addEventListener("focusin", this.#onFocusin)
+    useListen(this, this.element, "turbo:morph-element", (event) => {
+      if (event.target === this.element && this.#count > 0) this.#update({ count: this.#count })
+    })
   }
 
-  /** Unwires both listeners. */
+  /** Unwires the listeners. */
   disconnect() {
+    teardown(this)
     this.element.parentElement?.removeEventListener(
       "poetry:data-table:selection-change", this.#onSelectionChange
     )
@@ -77,6 +86,8 @@ export default class ActionBarController extends Controller {
   }
 
   #update({ count }) {
+    this.#count = count
+
     const open = count > 0
 
     if (open) {

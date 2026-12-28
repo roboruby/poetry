@@ -528,9 +528,6 @@ export default class CalendarController extends Controller {
     if (this.#booted) this.#render()
   }
 
-  // Rewrite the day buttons of every month shown IN PLACE (42 cells each,
-  // stable layout) - date/label/name/outside/today/disabled/selected. Reuses
-  // the existing button DOM; only cells that changed are touched.
   // --- a live update and a form reset ---
 
   /**
@@ -615,6 +612,9 @@ export default class CalendarController extends Controller {
     })
   }
 
+  // Rewrite the day buttons of every month shown IN PLACE (42 cells each,
+  // stable layout) - date/label/name/outside/today/disabled/selected. Reuses
+  // the existing button DOM; only cells that changed are touched.
   #render() {
     this.#months().forEach((month, index) => this.#renderMonth(month, index))
     this.#reflectNavigation()

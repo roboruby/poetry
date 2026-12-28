@@ -31,6 +31,7 @@ Rails.application.routes.draw do
   # The morph state gate (rake test:morph_state) - permanent for the same reason.
   get "/mgate" => "morph_state_gate#index"
   post "/mgate" => "morph_state_gate#save"
+  get "/mgate/choices" => "morph_state_gate#choices"
   get "/mgate/framed" => "morph_state_gate#framed"
   get "/mgate/streamed" => "morph_state_gate#streamed"
   get "/mgate/region" => "morph_state_gate#region"

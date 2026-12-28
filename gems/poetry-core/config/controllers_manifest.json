@@ -30,7 +30,7 @@
     }
   },
   "poetry--core--action-bar": {
-    "doc": "The floating bulk-actions bar (the ActionBar contract): shows while its table's selection is non-empty, and holds the contract rules - focus NEVER moves in on show; if focus was inside when the bar hides, it returns to where it was before entering (the FocusScope restoreFocus equivalent, scoped small); \"Actions available.\" is announced ONCE per appearance; the visible count RETAINS its last non-zero value while the bar animates out (never a \"None selected\" flash); Escape anywhere inside clears the selection (the table's engine listens for",
+    "doc": "The floating bulk-actions bar (the ActionBar contract): shows while its table's selection is non-empty, and holds the contract rules - focus NEVER moves in on show; if focus was inside when the bar hides, it returns to where it was before entering (the FocusScope restoreFocus equivalent, scoped small); \"Actions available.\" is announced ONCE per appearance; the visible count RETAINS its last non-zero value while the bar animates out (never a \"None selected\" flash); Escape anywhere inside clears the selection (the table's engine listens for poetry:data-table:clear-selection). A Turbo morph writes the server's empty count over the one shown, so the bar writes its own again.",
     "targets": [
       "count"
     ],
@@ -54,7 +54,7 @@
     "method_docs": {
       "clear": "The clear affordance (and Escape): asks the table's engine - which owns the state - to clear the selection.",
       "connect": "Subscribes to the table's selection-change on the shared wrapper and starts the focus bookkeeping the hide-restore needs.",
-      "disconnect": "Unwires both listeners.",
+      "disconnect": "Unwires the listeners.",
       "keydown": "The keydown action: Escape anywhere inside clears the selection."
     }
   },
@@ -2382,7 +2382,7 @@
     }
   },
   "poetry--core--table-selection": {
-    "doc": "The table row-selection engine (the SelectionManager contract, checkbox-flavored) over Poetry Checkboxes: each box is a button[role=checkbox] run by its own checked controller, whose native input is the form value (selected_ids[]). This controller adds what a lone checkbox cannot:\n\n- select-all with a real INDETERMINATE middle state, computed over ENABLED rows only (disabled rows are skipped by select-all and ranges - disabledBehavior 'selection'). - Shift-click range selection off the ANCHOR model: the anchor is the last plainly-toggled row; Shift sets every row in anchor..target to the ANCHOR row's state (the checkbox idiom). A row that is hidden (one under a closed parent, in a table whose rows open) is no part of a range: a person ranges over the rows they see. - aria-selected + data-selected mirrored onto rows, count announcements through the announce singleton, and a bubbling selection-change event the ActionBar block feeds on. - poetry:data-table:clear-selection (dispatched by the ActionBar's Escape) clears everything from anywhere inside the wrapper. - A click on a row (rowClick, wired on the body rows when a host opts in) toggles that row's box as a press on it would, Shift ranges included; a click on a link, button, field or other control in the row keeps its own job, as does a click that ends a text selection. The box stays the row's keyboard and assistive-technology path.\n\nIt hears a box through the poetry:checkbox:change its checked controller dispatches, and every state it writes goes back THROUGH that controller (input first, a real change event, aria-checked and the checked triple together - the checkbox_group recipe); the echoes of its own writes are muted while it applies them.",
+    "doc": "The table row-selection engine (the SelectionManager contract, checkbox-flavored) over Poetry Checkboxes: each box is a button[role=checkbox] run by its own checked controller, whose native input is the form value (selected_ids[]). This controller adds what a lone checkbox cannot:\n\n- select-all with a real INDETERMINATE middle state, computed over ENABLED rows only (disabled rows are skipped by select-all and ranges - disabledBehavior 'selection'). - Shift-click range selection off the ANCHOR model: the anchor is the last plainly-toggled row; Shift sets every row in anchor..target to the ANCHOR row's state (the checkbox idiom). A row that is hidden (one under a closed parent, in a table whose rows open) is no part of a range: a person ranges over the rows they see. - aria-selected + data-selected mirrored onto rows, count announcements through the announce singleton, and a bubbling selection-change event the ActionBar block feeds on. - poetry:data-table:clear-selection (dispatched by the ActionBar's Escape) clears everything from anywhere inside the wrapper. - A click on a row (rowClick, wired on the body rows when a host opts in) toggles that row's box as a press on it would, Shift ranges included; a click on a link, button, field or other control in the row keeps its own job, as does a click that ends a text selection. The box stays the row's keyboard and assistive-technology path.\n\nIt hears a box through the poetry:checkbox:change its checked controller dispatches, and every state it writes goes back THROUGH that controller (input first, a real change event, aria-checked and the checked triple together - the checkbox_group recipe); the echoes of its own writes are muted while it applies them.\n\nUnder a Turbo morph a tick belongs to its row, by the value the box posts: a box has no id of its own to be followed by, so the morph puts a new one in its place, or hands one row's box to another when rows come, go or change places. The ticks a person changed are read before the morph writes anything and given back to the rows that are still there; every other box says what the server rendered. The rows' marks and the select-all box are derived again. No box sends an event for it, nothing is announced, and selection-change is sent only when a selected row went or came with the render.",
     "targets": [
       "all"
     ],
@@ -2407,7 +2407,7 @@
     ],
     "method_docs": {
       "connect": "Wires the ActionBar's clear-selection listener and reflects silently.",
-      "disconnect": "Unwires the clear-selection listener.",
+      "disconnect": "Unwires the clear-selection and morph listeners.",
       "press": "The pointerdown/keydown seam: remembers whether the NEXT change was a shift-gesture (the change itself carries no modifiers).",
       "rowClick": "A body row's click action (wired when the host opts in): toggles the row's box by pressing it, so its change runs the same path a press on the box does (Shift ranges off the anchor) and the form hears a native change. A click on a control in the row, on a row whose box is disabled, or one that ends a text selection in the row does nothing here.",
       "toggleAll": "The select-all box's poetry:checkbox:change action: fans its new state out to every ENABLED row and clears the anchor.",
