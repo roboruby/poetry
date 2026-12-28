@@ -48,7 +48,7 @@
     }
   },
   "poetry--charts--adapter": {
-    "doc": "The adapter mount: reads the FROZEN chart-spec v1 the server embedded, hands it to the registered engine adapter, and owns the lifecycle - render on connect, destroy on disconnect (Turbo-safe), themeChanged on dark-mode flips, motionChanged when the page or the system changes its mind about motion. The helpers close the canvas gap: resolveColor turns var(--color-key)/var(--chart-N) into concrete values at paint time (CSS variables cannot reach a canvas), and prefersReducedMotion says whether the engine may animate (no stylesheet can still a canvas).",
+    "doc": "The adapter mount: reads the FROZEN chart-spec v1 the server embedded, hands it to the registered engine adapter, and owns the lifecycle - render on connect, destroy on disconnect (Turbo-safe), themeChanged on dark-mode flips, motionChanged when the page or the system changes its mind about motion. The helpers close the canvas gap: resolveColor turns var(--color-key)/var(--chart-N) into concrete values at paint time (CSS variables cannot reach a canvas), and prefersReducedMotion says whether the engine may animate (no stylesheet can still a canvas).\n\nThe server renders the mount empty, so a Turbo morph would take away what the engine drew in it: the mount keeps that, and the attributes the engine gave it, and a spec the server changed is drawn anew.",
     "targets": [
       "mount",
       "spec"
@@ -68,7 +68,7 @@
     ],
     "method_docs": {
       "connect": "Mounts the declared engine: parses the embedded spec, validates the adapter and its type support (console errors, never throws - a chart must not take the page down), renders, and arms the dark-mode and motion observers.",
-      "disconnect": "Destroys the engine instance and stops the theme and motion observers."
+      "disconnect": "Lets go of the morph and destroys what is drawn."
     }
   },
   "poetry--charts--motion": {

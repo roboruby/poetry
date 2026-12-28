@@ -116,6 +116,85 @@ describe("poetry--charts--adapter", () => {
     expect(error.mock.calls[0][0]).toMatch(/no adapter registered/)
     error.mockRestore()
   })
+
+  // What Turbo asks as it morphs, answered the way it reads the answer.
+  describe("under a morph", () => {
+    const TARGET = "data-poetry--charts--adapter-target"
+    const ask = (element, type, detail) =>
+      element.dispatchEvent(new CustomEvent(type, { bubbles: true, cancelable: true, detail }))
+    const part = (name) => document.querySelector(`[${TARGET}="${name}"]`)
+    const drawing = () => ({
+      render: vi.fn((el, spec) => {
+        const canvas = document.createElement("canvas")
+        el.replaceChildren(canvas)
+        return { canvas, spec }
+      }),
+      destroy: vi.fn()
+    })
+    const passed = () => ask(document.querySelector("[data-controller]"), "turbo:morph-element", {})
+
+    it("keeps what the engine drew and the attributes it gave the mount, and draws nothing again", async () => {
+      const fake = drawing()
+      registerChartAdapter("drawn", fake)
+      await boot("drawn")
+      const mount = part("mount")
+
+      expect(ask(mount.firstElementChild, "turbo:before-morph-element", { currentElement: mount.firstElementChild })).toBe(false)
+      expect(ask(mount, "turbo:before-morph-attribute", { attributeName: "style", mutationType: "remove" })).toBe(false)
+      expect(ask(mount, "turbo:before-morph-attribute", { attributeName: "aria-label", mutationType: "update" })).toBe(true)
+      expect(ask(part("spec"), "turbo:before-morph-attribute", { attributeName: "style", mutationType: "remove" })).toBe(true)
+      expect(ask(mount, "turbo:before-morph-element", { newElement: mount.cloneNode() })).toBe(true)
+      passed()
+      expect(fake.render).toHaveBeenCalledTimes(1)
+    })
+
+    it("draws another spec, and another engine's, once the morph has passed", async () => {
+      const [first, second] = [drawing(), drawing()]
+      registerChartAdapter("first", first)
+      registerChartAdapter("second", second)
+      await boot("first")
+
+      part("spec").textContent = JSON.stringify({ ...SPEC, type: "line" })
+      ask(part("mount"), "turbo:morph-element", {})
+      expect(first.render).toHaveBeenCalledTimes(1)
+      passed()
+      expect(first.destroy).toHaveBeenCalledTimes(1)
+      expect(first.render.mock.calls[1][1].type).toBe("line")
+
+      document.querySelector("[data-controller]").setAttribute("data-poetry--charts--adapter-engine-value", "second")
+      passed()
+      expect(first.destroy).toHaveBeenCalledTimes(2)
+      expect(second.render).toHaveBeenCalledTimes(1)
+    })
+
+    it("tells the chart it drew anew, once, that the motion setting changed", async () => {
+      const motionChanged = vi.fn()
+      const fake = { ...drawing(), motionChanged }
+      registerChartAdapter("anew", fake)
+      await boot("anew")
+
+      part("spec").textContent = JSON.stringify({ ...SPEC, type: "line" })
+      passed()
+      try {
+        document.documentElement.setAttribute("data-motion", "reduce")
+        await nextFrame()
+
+        expect(motionChanged.mock.calls.map(([, spec]) => spec.type)).toEqual(["line"])
+      } finally {
+        document.documentElement.removeAttribute("data-motion")
+      }
+    })
+
+    it("leaves a mount it drew nothing in to the morph", async () => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {})
+      await boot("nobody")
+      part("mount").innerHTML = "<p></p>"
+
+      expect(ask(part("mount").firstElementChild, "turbo:before-morph-element", {})).toBe(true)
+      expect(ask(part("mount"), "turbo:before-morph-attribute", { attributeName: "style", mutationType: "remove" })).toBe(true)
+      error.mockRestore()
+    })
+  })
 })
 
 describe("createChartJsAdapter", () => {
