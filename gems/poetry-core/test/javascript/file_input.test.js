@@ -951,6 +951,12 @@ describe("poetry--core--file-input", () => {
       control.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail }))
       await nextFrame()
     }
+    // A hidden element loses focus to the page when the page next draws,
+    // in a browser as here, so focus is read once a frame has been drawn.
+    const drawn = async () => {
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      await nextFrame()
+    }
 
     it("Enter or Space on the clear button hands focus to the native input", async () => {
       await mount({ multiple: true })
@@ -986,9 +992,10 @@ describe("poetry--core--file-input", () => {
       el("input").files = []
 
       await press(el("clear"), 1)
+      await drawn()
 
       expect(el("clear").hidden).toBe(true)
-      expect(focused()).toBe("clear")
+      expect(focused()).toBe("the page")
 
       await pick(file("b.txt"))
       el("form").insertAdjacentHTML("beforeend", `<button id="beside" type="button">Beside</button>`)
@@ -996,6 +1003,7 @@ describe("poetry--core--file-input", () => {
       el("input").files = []
 
       await press(el("clear"), 1)
+      await drawn()
 
       expect(focused()).toBe("beside")
     })
