@@ -41,6 +41,7 @@
 
 ### Fixed
 
+- The `number-field` controller names its steppers after the field again after a Turbo morph, which left them "Increase" and "Decrease".
 - The `mask` controller follows the server through a Turbo morph. A masked field shows another text than the server rendered (`(555) 123-4567` for `5551234567`), so the morph took one no one had touched for a person's and left the server's new value out. The raw values are compared now: a field that differs from the server's last stays with its caret, and any other shows the server's, masked. `data-raw` and the `pattern` the controller made stay through the morph, which took both away, and a form reset shows the server's last value masked and not as it was rendered. None of it sends an event.
 - The `otp` controller draws the code it posts after a Turbo morph. A morph kept what a person had typed in the input and wrote the server's digits in the cells. The cells are painted from the input once the morph has passed, and after a form reset, with no event: a reset with the caret in the field sent `poetry:otp:change`.
 - The `shimmer` class follows `data-motion` on `<html>` before the system's preference, on any element. It read the system alone: under `data-motion="full"` it stood still where the system asks for less, and on an element of an app's own it went on under `data-motion="reduce"`. `tokens/aliases.css` defines the utility a second time beside the vendored one; an app gets it with its next `poetry:install`.

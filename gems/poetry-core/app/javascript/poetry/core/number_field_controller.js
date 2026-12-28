@@ -31,8 +31,9 @@ const ANNOUNCE_DEBOUNCE = 100
  * person's while it differs from the one the server rendered last, the
  * server's otherwise, as for any form control. The visible input, which
  * never holds what the server rendered once it is formatted, shows that
- * value; text a person is still typing stays while the value does. A form
- * reset gives the server's last. Neither sends an event.
+ * value; text a person is still typing stays while the value does. The
+ * steppers, rendered with their plain names, are named after the field
+ * again. A form reset gives the server's last. Neither sends an event.
  */
 export default class extends Controller {
   static targets = ["input", "hidden", "increment", "decrement"]
@@ -103,7 +104,10 @@ export default class extends Controller {
         shown = { value: this.#value, text: this.inputTarget.value }
         return {}
       },
-      settle: () => this.#adopt(shown)
+      settle: () => {
+        this.#adopt(shown)
+        this.#nameSteppers()
+      }
     })
     useFormReset(this, this.hiddenTarget.form, () => this.#adopt())
   }

@@ -492,6 +492,19 @@ describe("poetry--core--number-field", () => {
       expect(says()).toEqual(["$30.00", "30"])
     })
 
+    it("the steppers keep the field's name, and take the server's new one", async () => {
+      const named = (label) => render("10", { labels: STEPPER_LABELS, before: `<label for="input">${label}</label>` })
+      const [seats, chairs] = [named("Seats"), named("Chairs")]
+      const names = () => ["dec", "inc"].map((id) => el(id).getAttribute("aria-label"))
+      document.body.innerHTML = seats
+      await nextFrame()
+      expect(names()).toEqual(["Decrease Seats", "Increase Seats"])
+      await morph(seats)
+      expect(names()).toEqual(["Decrease Seats", "Increase Seats"])
+      await morph(chairs)
+      expect(names()).toEqual(["Decrease Chairs", "Increase Chairs"])
+    })
+
     it("a field the server empties shows nothing", async () => {
       const [ten, none] = [render("10"), render("").replaceAll('value=""', "")]
       document.body.innerHTML = ten
