@@ -173,6 +173,7 @@
 [scrollbar-width:none]
 [scrollbar-width:thin]
 [transition-duration:var(--tw-duration,0.35s)]
+[transition-duration:var(--tw-duration,300ms)]
 absolute
 active:cursor-grabbing
 after:-inset-2
@@ -940,7 +941,6 @@ divide-y
 duration-100
 duration-1000
 duration-200
-duration-300
 duration-450
 ease-[cubic-bezier(0.22,1,0.36,1)]
 ease-linear
@@ -1071,8 +1071,9 @@ group-data-[orientation=vertical]/timeline:w-px
 group-data-[shortcut]/questionnaire-choice:inline-flex
 group-data-[side=left]:-right-4
 group-data-[side=left]:border-r
+group-data-[side=right]:-left-4
 group-data-[side=right]:border-l
-group-data-[side=right]:left-0
+group-data-[side=right]:group-data-[collapsible=offcanvas]:after:-left-0.5
 group-data-[side=right]:rotate-180
 group-data-[size=default]/avatar:[&>svg]:size-2
 group-data-[size=default]/avatar:size-2.5

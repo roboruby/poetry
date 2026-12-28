@@ -11644,8 +11644,8 @@
         },
         {
           "name": "SIDES",
-          "value": "%i[top right bottom left].freeze",
-          "docstring": "The closed vocabulary for the side axis."
+          "value": "%i[top right bottom left inline-end].freeze",
+          "docstring": "The closed vocabulary for the side axis: the four sides of the\nwindow, and the side a line of text ends on, which is the right, or\nthe left where text runs right to left."
         }
       ]
     },
@@ -11653,7 +11653,7 @@
       "path": "Poetry::Ui::ContextMenu::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A context menu: the same menu anatomy as DropdownMenu, opened by\nright-click or long-press on a SURFACE instead of a button. The\nsurface is NOT a widget - no role, no aria-haspopup, not in the\ntab order (unless focusable_surface: opts in) - and with no JS\nthe browser-native context menu appears untouched. The menu\nanchors at the pointer position; side: picks which side of the\npointer it opens toward (default right), and collisions can\nstill flip it.\n\n**Anatomy** (`data-slot` parts):\n\n- `context-menu` - Root wrapper hosting the context-menu + menu + popper controllers around the surface and content\n- `context-menu-trigger` - The right-click/long-press SURFACE wrapping the logical object - not a widget: no role, no aria-haspopup\n- `context-menu-content` - The role=menu popup panel - anchored at the pointer via popper's virtual-anchor mode; open state and animation ride here\n- `context-menu-group` - role=group semantic grouping between separators\n- `context-menu-label` - Non-interactive heading for a run of items\n- `context-menu-item` - One role=menuitem action row\n- `context-menu-checkbox-item` - A role=menuitemcheckbox toggle row\n- `context-menu-radio-group` - role=group scoping one single-select value\n- `context-menu-radio-item` - A role=menuitemradio row inside a radio group\n- `context-menu-checkbox-item-indicator` - The check glyph inside checkbox items (aria-hidden; the item carries the checked state)\n- `context-menu-radio-item-indicator` - The circle glyph inside radio items (aria-hidden; the item carries the checked state)\n- `context-menu-separator` - role=separator rule between groups\n- `context-menu-shortcut` - The trailing keybinding HINT - aria-hidden, never binds the key\n- `context-menu-item-text` - A described row's label (a row given description:) - the row is named by it through aria-labelledby\n- `context-menu-item-description` - The line under a described row's label - the row is described by it through aria-describedby\n- `context-menu-sub` - A submenu scope - hosts its own popper around the sub trigger/content pair\n- `context-menu-sub-trigger` - The role=menuitem row opening its submenu\n- `context-menu-sub-content` - The nested role=menu panel - its own popper content on the same presence machinery",
+      "docstring": "A context menu: the same menu anatomy as DropdownMenu, opened by\nright-click or long-press on a SURFACE instead of a button. The\nsurface is NOT a widget - no role, no aria-haspopup, not in the\ntab order (unless focusable_surface: opts in) - and with no JS\nthe browser-native context menu appears untouched. The menu\nanchors at the pointer position and opens from it towards the end\nof the line: to the right, or to the left where text runs right to\nleft. side: names another side of the pointer, and collisions can\nstill flip it.\n\n**Anatomy** (`data-slot` parts):\n\n- `context-menu` - Root wrapper hosting the context-menu + menu + popper controllers around the surface and content\n- `context-menu-trigger` - The right-click/long-press SURFACE wrapping the logical object - not a widget: no role, no aria-haspopup\n- `context-menu-content` - The role=menu popup panel - anchored at the pointer via popper's virtual-anchor mode; open state and animation ride here\n- `context-menu-group` - role=group semantic grouping between separators\n- `context-menu-label` - Non-interactive heading for a run of items\n- `context-menu-item` - One role=menuitem action row\n- `context-menu-checkbox-item` - A role=menuitemcheckbox toggle row\n- `context-menu-radio-group` - role=group scoping one single-select value\n- `context-menu-radio-item` - A role=menuitemradio row inside a radio group\n- `context-menu-checkbox-item-indicator` - The check glyph inside checkbox items (aria-hidden; the item carries the checked state)\n- `context-menu-radio-item-indicator` - The circle glyph inside radio items (aria-hidden; the item carries the checked state)\n- `context-menu-separator` - role=separator rule between groups\n- `context-menu-shortcut` - The trailing keybinding HINT - aria-hidden, never binds the key\n- `context-menu-item-text` - A described row's label (a row given description:) - the row is named by it through aria-labelledby\n- `context-menu-item-description` - The line under a described row's label - the row is described by it through aria-describedby\n- `context-menu-sub` - A submenu scope - hosts its own popper around the sub trigger/content pair\n- `context-menu-sub-trigger` - The role=menuitem row opening its submenu\n- `context-menu-sub-content` - The nested role=menu panel - its own popper content on the same presence machinery",
       "examples": [
         {
           "title": "Right-click surface with actions",
@@ -11677,7 +11677,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/context_menu/component.rb",
-          "line": 137
+          "line": 141
         },
         {
           "name": "dir",
@@ -11694,7 +11694,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/context_menu/component.rb",
-          "line": 143
+          "line": 147
         },
         {
           "name": "disabled",
@@ -11711,7 +11711,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/context_menu/component.rb",
-          "line": 136
+          "line": 140
         },
         {
           "name": "focusable_surface",
@@ -11728,7 +11728,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/context_menu/component.rb",
-          "line": 141
+          "line": 145
         },
         {
           "name": "label",
@@ -11745,7 +11745,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/context_menu/component.rb",
-          "line": 140
+          "line": 144
         },
         {
           "name": "long_press_delay",
@@ -11762,7 +11762,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/context_menu/component.rb",
-          "line": 135
+          "line": 139
         },
         {
           "name": "loop",
@@ -11779,7 +11779,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/context_menu/component.rb",
-          "line": 134
+          "line": 138
         },
         {
           "name": "modal",
@@ -11796,7 +11796,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/context_menu/component.rb",
-          "line": 133
+          "line": 137
         },
         {
           "name": "open",
@@ -11813,7 +11813,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/context_menu/component.rb",
-          "line": 130
+          "line": 134
         },
         {
           "name": "root_attributes",
@@ -11825,24 +11825,24 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/context_menu/component.rb",
-          "line": 266
+          "line": 273
         },
         {
           "name": "side",
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "Which side of the pointer the menu opens toward; collisions may still flip it.\n\nConstructor option `side:`.",
+          "docstring": "Which side of the pointer the menu opens toward; collisions may still flip it. The default is the side a line of text ends on: the right, or the left where text runs right to left. :right and :left are the window's, whichever way text runs.\n\nConstructor option `side:`.",
           "params": [],
           "return": {
             "types": [
               "Symbol"
             ],
-            "text": "one of: `top, right, bottom, left`; defaults to `:right`"
+            "text": "one of: `top, right, bottom, left, inline-end`; defaults to `:\"inline-end\"`"
           },
           "examples": [],
           "file": "app/components/poetry/ui/context_menu/component.rb",
-          "line": 144
+          "line": 148
         },
         {
           "name": "trigger",
@@ -11859,7 +11859,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/context_menu/component.rb",
-          "line": 62
+          "line": 66
         },
         {
           "name": "with_trigger",
@@ -11876,7 +11876,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/context_menu/component.rb",
-          "line": 62
+          "line": 66
         }
       ],
       "constants": [
@@ -24056,7 +24056,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/sidebar/style.rb",
-          "line": 150
+          "line": 155
         },
         {
           "name": "mobile_side",
@@ -26873,7 +26873,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/composer.rb",
-          "line": 158
+          "line": 160
         },
         {
           "name": "empty?",
@@ -26940,7 +26940,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/composer.rb",
-          "line": 176
+          "line": 178
         },
         {
           "name": "options",
@@ -26957,7 +26957,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/composer.rb",
-          "line": 184
+          "line": 186
         },
         {
           "name": "references",
@@ -26974,14 +26974,14 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/composer.rb",
-          "line": 194
+          "line": 196
         },
         {
           "name": "remove_attachment",
           "scope": "instance",
           "group": null,
           "signature": "remove_attachment(name)",
-          "docstring": "Removes an attached file by its name and waits for its chip to go.",
+          "docstring": "Removes an attached file by its name and waits for its chip to go.\nOf several files with that name, the first goes and the others stay.",
           "params": [
             {
               "name": "name",
@@ -26999,14 +26999,14 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/composer.rb",
-          "line": 141
+          "line": 142
         },
         {
           "name": "remove_reference",
           "scope": "instance",
           "group": null,
           "signature": "remove_reference(name)",
-          "docstring": "Removes a chosen reference by its name and waits for its chip to go.",
+          "docstring": "Removes a chosen reference by its name and waits for its chip to go.\nOf several references with that name, the first goes and the others stay.",
           "params": [
             {
               "name": "name",
@@ -27024,7 +27024,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/composer.rb",
-          "line": 203
+          "line": 206
         },
         {
           "name": "running?",
@@ -27191,7 +27191,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 109
+          "line": 110
         },
         {
           "name": "deselect",
@@ -27223,7 +27223,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 128
+          "line": 129
         },
         {
           "name": "deselect_all",
@@ -27248,14 +27248,14 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 163
+          "line": 164
         },
         {
           "name": "filter",
           "scope": "instance",
           "group": null,
           "signature": "filter(text)",
-          "docstring": "Types into the filter and submits it with Enter, then waits for\nthe address to carry the text.",
+          "docstring": "Types into the filter and submits it with Enter, then waits for\nthe address to carry the text. A page the form loads is waited for\nas the page a heading's link loads is, however late it comes.",
           "params": [
             {
               "name": "text",
@@ -27273,7 +27273,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 87
+          "line": 88
         },
         {
           "name": "headers",
@@ -27356,7 +27356,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 118
+          "line": 119
         },
         {
           "name": "select_all",
@@ -27381,7 +27381,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 153
+          "line": 154
         },
         {
           "name": "select_range",
@@ -27413,7 +27413,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 139
+          "line": 140
         },
         {
           "name": "selected",
@@ -27430,7 +27430,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 102
+          "line": 103
         },
         {
           "name": "sort_by",

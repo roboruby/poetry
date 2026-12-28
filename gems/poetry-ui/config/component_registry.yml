@@ -1396,7 +1396,7 @@ components:
     - week
     - day_cell
     - day
-    capsule: 1477177e7a78
+    capsule: e5d741c61be6
     controllers:
     - identifier: poetry--core--calendar
       targets:
@@ -4331,9 +4331,12 @@ components:
       - right
       - bottom
       - left
-      default: right
-      description: Which side of the pointer the menu opens toward; collisions may
-        still flip it.
+      - inline-end
+      default: inline-end
+      description: 'Which side of the pointer the menu opens toward; collisions may
+        still flip it. The default is the side a line of text ends on: the right,
+        or the left where text runs right to left. :right and :left are the window''s,
+        whichever way text runs.'
     slots:
     - name: items
       many: true
@@ -4708,8 +4711,9 @@ components:
       opening a menu is DropdownMenu.
     - 'Do not add aria-haspopup or a role to the trigger surface; do not make it focusable
       except via focusable_surface: true.'
-    - 'side: picks which side of the pointer the menu opens toward (top/right/bottom/left,
-      default :right); align and offsets are not API - collisions still flip the side.'
+    - 'side: picks which side of the pointer the menu opens toward (top/right/bottom/left).
+      Leave it out: the default, :"inline-end", is the right, and the left on a right-to-left
+      page. align and offsets are not API - collisions still flip the side.'
     - Wrap the whole logical object (row/card) as the trigger surface, not a fragment.
     - 'Destructive items use variant: :destructive AND still confirm irreversible
       actions via a dialog.'
@@ -4742,8 +4746,8 @@ components:
       - attr: data-closed
         condition: menu is closed or animating out (the server-rendered state)
       - attr: data-side
-        condition: 'the placement side (the side: option, default right; popper re-writes
-          it after collision flips)'
+        condition: 'the placement side (the side: option, by default the side a line
+          ends on; popper re-writes it after collision flips)'
         values:
         - top
         - right
@@ -9728,7 +9732,7 @@ components:
     - viewport_shell
     - viewport_panel
     - link
-    capsule: 93e826e8650b
+    capsule: 06b24068380c
     controllers:
     - identifier: poetry--core--navigation-menu
       targets: []
@@ -12364,7 +12368,7 @@ components:
     - menu_sub
     - menu_sub_item
     - menu_sub_button
-    capsule: 377de6e0337c
+    capsule: a8c4a82f57ce
     controllers:
     - identifier: poetry--core--sidebar
       targets:

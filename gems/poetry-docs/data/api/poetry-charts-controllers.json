@@ -37,7 +37,7 @@
       "path": "@poetry/charts/adapter_registry",
       "type": "module",
       "superclass": null,
-      "docstring": "The BYO-engine seam: adapters register by name and\nimplement the duck-typed protocol over the FROZEN chart-spec v1 -\n\n  {\n    render(el, spec, helpers)  -> instance   (required)\n    destroy(instance, el)                    (required)\n    update(instance, spec)                   (optional - live updates)\n    themeChanged(instance, spec, helpers)    (optional - dark-mode repaint)\n    degradations: [\"...\"]                    (declared, never discovered)\n    supports: [\"area\", \"bar\", ...]           (optional type allowlist)\n  }\n\nThe spec is closed: no engine-specific key ever enters it - a\npass-through options bag would leak engine keys into every call site.\nEngine-specific styling lives INSIDE the adapter.",
+      "docstring": "The BYO-engine seam: adapters register by name and\nimplement the duck-typed protocol over the FROZEN chart-spec v1 -\n\n  {\n    render(el, spec, helpers)  -> instance   (required)\n    destroy(instance, el)                    (required)\n    update(instance, spec)                   (optional - live updates)\n    themeChanged(instance, spec, helpers)    (optional - dark-mode repaint)\n    motionChanged(instance, spec, helpers)   (optional - motion reduced, or allowed again)\n    degradations: [\"...\"]                    (declared, never discovered)\n    supports: [\"area\", \"bar\", ...]           (optional type allowlist)\n  }\n\nhelpers.resolveColor(color) gives a CSS variable's concrete color, and\nhelpers.prefersReducedMotion() whether the engine has to keep still.\n\nThe spec is closed: no engine-specific key ever enters it - a\npass-through options bag would leak engine keys into every call site.\nEngine-specific styling lives INSIDE the adapter.",
       "examples": [],
       "file": "app/javascript/poetry/charts/adapter_registry.js",
       "methods": [
@@ -66,7 +66,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/adapter_registry.js",
-          "line": 28
+          "line": 32
         },
         {
           "name": "chartAdapter",
@@ -91,7 +91,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/charts/adapter_registry.js",
-          "line": 41
+          "line": 45
         },
         {
           "name": "registeredAdapters",
@@ -108,7 +108,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/charts/adapter_registry.js",
-          "line": 50
+          "line": 54
         }
       ],
       "constants": []
@@ -117,7 +117,7 @@
       "path": "@poetry/charts/adapters/chartjs",
       "type": "module",
       "superclass": null,
-      "docstring": "The Chart.js reference adapter: the proof of the seam,\nand the documented escape valve for the one case the SVG default is\nweak on (huge point counts - canvas draws one bitmap). poetry ships NO\nChart.js: the host imports it and passes the constructor in -\n\n  import Chart from \"chart.js/auto\"\n  import { registerChartAdapter, createChartJsAdapter } from \"@poetry/charts\"\n  registerChartAdapter(\"chartjs\", createChartJsAdapter(Chart))\n\nDeclared degradations (the canvas tax, stated instead of discovered):\ntooltips/legends fall back to Chart.js's built-ins (poetry's HTML chrome\ncannot overlay per-point without the engine's hit data), CSS variables\nresolve to frozen pixels at paint (dark-mode flips repaint the whole\nchart), and per-part data-slot styling does not exist on a bitmap.",
+      "docstring": "The Chart.js reference adapter: the proof of the seam,\nand the documented escape valve for the one case the SVG default is\nweak on (huge point counts - canvas draws one bitmap). poetry ships NO\nChart.js: the host imports it and passes the constructor in -\n\n  import Chart from \"chart.js/auto\"\n  import { registerChartAdapter, createChartJsAdapter } from \"@poetry/charts\"\n  registerChartAdapter(\"chartjs\", createChartJsAdapter(Chart))\n\nDeclared degradations (the canvas tax, stated instead of discovered):\ntooltips/legends fall back to Chart.js's built-ins (poetry's HTML chrome\ncannot overlay per-point without the engine's hit data), CSS variables\nresolve to frozen pixels at paint (dark-mode flips repaint the whole\nchart), and per-part data-slot styling does not exist on a bitmap.\n\nMotion: where it is reduced the chart is given animation: false, the one\noption that stills everything the engine draws (the entrance, an update,\na hover, the tooltip). Elsewhere the option is not given, so the host's\nown defaults for the engine stand.",
       "examples": [],
       "file": "app/javascript/poetry/charts/adapters/chartjs.js",
       "methods": [
@@ -144,7 +144,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/charts/adapters/chartjs.js",
-          "line": 22
+          "line": 27
         }
       ],
       "constants": []
@@ -552,7 +552,7 @@
       "path": "@poetry/charts/motion/reduced",
       "type": "module",
       "superclass": null,
-      "docstring": "Whether motion is reduced for this page: what the controllers ask before\nthey tween a chart. The motion stylesheet (poetry-charts.css) reads the\nsame two things for the entrances it draws, so a chart is of one mind.\n\n- data-motion on <html> is the app's own setting and is read first:\n  \"reduce\" stills whatever the system says, and \"full\" keeps motion\n  for a person whose system asks for less. (data-motion on a chart's\n  SVG is something else: the state its motion is in.)\n- Otherwise the system's preference, the prefers-reduced-motion media\n  query. Where there is no matchMedia (an engine with no layout)\n  nothing is reduced.\n\nIt is the policy of poetry-core's controllers and of the motion gem,\nheld here so the charts' JavaScript needs neither. The answer is asked\nfor at the moment of moving and never kept, since either can change\nwhile a page is open.",
+      "docstring": "Whether motion is reduced for this page: what the controllers ask before\nthey tween a chart. The motion stylesheet (poetry-charts.css) reads the\nsame two things for the entrances it draws, so a chart is of one mind.\n\n- data-motion on <html> is the app's own setting and is read first:\n  \"reduce\" stills whatever the system says, and \"full\" keeps motion\n  for a person whose system asks for less. (data-motion on a chart's\n  SVG is something else: the state its motion is in.)\n- Otherwise the system's preference, the prefers-reduced-motion media\n  query. Where there is no matchMedia (an engine with no layout)\n  nothing is reduced.\n\nIt is the policy of poetry-core's controllers and of the motion gem,\nheld here so the charts' JavaScript needs neither. The answer is asked\nfor at the moment of moving and never kept, since either can change\nwhile a page is open. An engine that has to be told beforehand (a canvas\nadapter) is told again by watchReducedMotion.",
       "examples": [],
       "file": "app/javascript/poetry/charts/motion/reduced.js",
       "methods": [
@@ -571,7 +571,32 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/charts/motion/reduced.js",
-          "line": 25
+          "line": 26
+        },
+        {
+          "name": "watchReducedMotion",
+          "scope": "class",
+          "group": null,
+          "signature": "watchReducedMotion(changed)",
+          "docstring": "Calls back each time the answer above changes while the page is open:\nthe page's own setting written, changed or taken away, or the system's\npreference where the page says nothing.",
+          "params": [
+            {
+              "name": "changed",
+              "types": [
+                "Function"
+              ],
+              "text": "called with whether motion is reduced now"
+            }
+          ],
+          "return": {
+            "types": [
+              "Function"
+            ],
+            "text": "stops the watching"
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/charts/motion/reduced.js",
+          "line": 41
         }
       ],
       "constants": []
@@ -820,7 +845,7 @@
       "path": "poetry--charts--adapter",
       "type": "controller",
       "superclass": null,
-      "docstring": "The adapter mount: reads the FROZEN chart-spec v1 the\nserver embedded, hands it to the registered engine adapter, and owns\nthe lifecycle - render on connect, destroy on disconnect (Turbo-safe),\nthemeChanged on dark-mode flips. The helpers close the canvas gap:\nresolveColor turns var(--color-key)/var(--chart-N) into concrete\nvalues at paint time (CSS variables cannot reach a canvas).\n\n**Targets**: `mount`, `spec`\n\n**Values**:\n- `engine` (String): The registered engine adapter that renders the embedded spec.\n\n**Events**: `poetry--charts--adapter:rendered`",
+      "docstring": "The adapter mount: reads the FROZEN chart-spec v1 the\nserver embedded, hands it to the registered engine adapter, and owns\nthe lifecycle - render on connect, destroy on disconnect (Turbo-safe),\nthemeChanged on dark-mode flips, motionChanged when the page or the\nsystem changes its mind about motion. The helpers close the canvas gap:\nresolveColor turns var(--color-key)/var(--chart-N) into concrete\nvalues at paint time (CSS variables cannot reach a canvas), and\nprefersReducedMotion says whether the engine may animate (no stylesheet\ncan still a canvas).\n\nThe server renders the mount empty, so a Turbo morph would take away\nwhat the engine drew in it: the mount keeps that, and the attributes\nthe engine gave it, and a spec the server changed is drawn anew.\n\n**Targets**: `mount`, `spec`\n\n**Values**:\n- `engine` (String): The registered engine adapter that renders the embedded spec.\n\n**Events**: `poetry--charts--adapter:rendered`",
       "examples": [],
       "file": "app/javascript/poetry/charts/adapter_controller.js",
       "methods": [
@@ -829,24 +854,24 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Mounts the declared engine: parses the embedded spec, validates the\nadapter and its type support (console errors, never throws - a\nchart must not take the page down), renders, and arms the dark-mode\nobserver.",
+          "docstring": "Mounts the declared engine: parses the embedded spec, validates the\nadapter and its type support (console errors, never throws - a\nchart must not take the page down), renders, and arms the dark-mode\nand motion observers.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/adapter_controller.js",
-          "line": 29
+          "line": 44
         },
         {
           "name": "disconnect",
           "scope": "instance",
           "group": null,
           "signature": "disconnect()",
-          "docstring": "Destroys the engine instance and stops the theme observer.",
+          "docstring": "Lets go of the morph and destroys what is drawn.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/adapter_controller.js",
-          "line": 52
+          "line": 77
         }
       ],
       "constants": []

@@ -2452,7 +2452,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 339
+          "line": 357
         }
       ],
       "constants": [
@@ -5014,6 +5014,31 @@
           "line": 215
         },
         {
+          "name": "inHourCycle",
+          "scope": "instance",
+          "group": null,
+          "signature": "inHourCycle(hourCycle)",
+          "docstring": "The same value for a field in another hour cycle: 9 PM is 21. An\nempty AM/PM stays empty between two twelve-hour cycles, and an hour\nwithout one reads as AM where the other cycle has none.",
+          "params": [
+            {
+              "name": "hourCycle",
+              "types": [
+                "\"h11\" | \"h12\" | \"h23\" | \"h24\""
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "IncompleteDate"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
+          "line": 241
+        },
+        {
           "name": "toISODate",
           "scope": "instance",
           "group": null,
@@ -5028,7 +5053,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 236
+          "line": 254
         },
         {
           "name": "toISOTime",
@@ -5053,7 +5078,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 247
+          "line": 265
         },
         {
           "name": "setFromISODate",
@@ -5078,7 +5103,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 265
+          "line": 283
         },
         {
           "name": "setFromISOTime",
@@ -5103,7 +5128,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 282
+          "line": 300
         },
         {
           "name": "setFromISODateTime",
@@ -5128,7 +5153,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 300
+          "line": 318
         },
         {
           "name": "toISODateTime",
@@ -5153,7 +5178,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 315
+          "line": 333
         }
       ],
       "constants": []
@@ -5442,7 +5467,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 158
+          "line": 159
         },
         {
           "name": "disconnect",
@@ -5454,7 +5479,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 183
+          "line": 184
         },
         {
           "name": "previousMonth",
@@ -5466,7 +5491,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 188
+          "line": 189
         },
         {
           "name": "nextMonth",
@@ -5478,7 +5503,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 193
+          "line": 194
         },
         {
           "name": "jump",
@@ -5490,7 +5515,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 275
+          "line": 276
         },
         {
           "name": "select",
@@ -5510,14 +5535,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 293
+          "line": 294
         },
         {
           "name": "keydown",
           "scope": "instance",
           "group": null,
           "signature": "keydown(event)",
-          "docstring": "The grid's keydown action: arrows move focus by day/week, PageUp/Down\nto the same day a month away, Home/End to the week edges.",
+          "docstring": "The grid's keydown action: arrows move focus by day/week, each to the\nday on its side (under dir=\"rtl\" the next day is to the left),\nPageUp/Down to the same day a month away, Home/End to the week edges.",
           "params": [
             {
               "name": "event",
@@ -5535,7 +5560,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 390
+          "line": 392
         },
         {
           "name": "selectedValueChanged",
@@ -5547,7 +5572,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 510
+          "line": 513
         },
         {
           "name": "monthValueChanged",
@@ -5559,7 +5584,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 518
+          "line": 521
         },
         {
           "name": "unavailableValueChanged",
@@ -5571,7 +5596,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 527
+          "line": 530
         }
       ],
       "constants": []
@@ -7002,7 +7027,7 @@
       "path": "poetry--core--date-field",
       "type": "controller",
       "superclass": null,
-      "docstring": "The segmented date/time editor. The component renders a real native\n<input type=date|time> that IS the form value (no JS = native pickers;\nits ISO value format is exactly the wire contract), plus an empty group.\nThis controller builds per-segment role=spinbutton spans from\nIntl.DateTimeFormat.formatToParts - so the LOCALE decides segment order\nand literals - and syncs segments -> native input eagerly whenever the\nvalue is complete and valid, constraining on blur (February 31st is\nrepresentable mid-edit; commit clamps).\n\nHour is stored in the locale's hour cycle with a separate dayPeriod\nsegment; the cycle itself is INFERRED by formatting (two Intl bugs make\nresolvedOptions() untrustworthy - helpers/incomplete_date.js).\n\nLatin-digit typing only (the NumberField documented divergence); the\nDISPLAY uses Intl.NumberFormat, so locales that render non-latin digits\nstill see their own numerals.\n\nA chord is the platform's, never a segment's: with Alt, Ctrl or Meta\nheld, no key steps a segment, moves to another, advances or erases. The\nkey is left to the browser, unprevented, since the chord belongs to the\nplatform and to assistive technology (Alt with ArrowDown opens a picker,\nAlt with ArrowLeft goes back a page, Ctrl or Meta with Enter is a page's\nown shortcut). The keydown still bubbles, so a wrapper can open a\ncalendar on it. A chord's Backspace or Delete comes back from the\nbrowser as a request to delete a word or a line, and that request is\nrefused: a segment holds a value, not text. Shift is no chord.\n\n**Targets**: `group`, `input`\n\n**Values**:\n- `locale` (String, default: \"\"): The BCP 47 locale the segments format in; empty follows the document language.\n- `hourCycle` (String, default: \"\"): The clock convention, h12 or h23; empty follows the locale.\n- `seconds` (Boolean, default: false): optional pin: h11|h12|h23|h24\n- `placeholder` (String, default: \"\"): The ISO value the segments open on before the field has one.\n- `labels` (Object, default: {}): ISO seed for arrow fills\n- `placeholders` (Object, default: {}): segment-name fallbacks (i18n)\n\n**Events**: `poetry:date-field:change`",
+      "docstring": "The segmented date/time editor. The component renders a real native\n<input type=date|time> that IS the form value (no JS = native pickers;\nits ISO value format is exactly the wire contract), plus an empty group.\nThis controller builds per-segment role=spinbutton spans from\nIntl.DateTimeFormat.formatToParts - so the LOCALE decides segment order\nand literals - and syncs segments -> native input eagerly whenever the\nvalue is complete and valid, constraining on blur (February 31st is\nrepresentable mid-edit; commit clamps).\n\nHour is stored in the locale's hour cycle with a separate dayPeriod\nsegment; the cycle itself is INFERRED by formatting (two Intl bugs make\nresolvedOptions() untrustworthy - helpers/incomplete_date.js).\n\nLatin-digit typing only (the NumberField documented divergence); the\nDISPLAY uses Intl.NumberFormat, so locales that render non-latin digits\nstill see their own numerals.\n\nA chord is the platform's, never a segment's: with Alt, Ctrl or Meta\nheld, no key steps a segment, moves to another, advances or erases. The\nkey is left to the browser, unprevented, since the chord belongs to the\nplatform and to assistive technology (Alt with ArrowDown opens a picker,\nAlt with ArrowLeft goes back a page, Ctrl or Meta with Enter is a page's\nown shortcut). The keydown still bubbles, so a wrapper can open a\ncalendar on it. A chord's Backspace or Delete comes back from the\nbrowser as a request to delete a word or a line, and that request is\nrefused: a segment holds a value, not text. Shift is no chord.\n\nUnder a Turbo morph the segments stay, with the focus and the digits\ntyped so far: the server renders their group empty, which says nothing\nof them. The value is the person's while the segments differ from what\nthe server rendered last, a half-typed one too, which the input that\nposts cannot hold; otherwise it is the server's. The segments are drawn\nagain only for another locale, clock or kind of input. A form reset\ngives the server's last. Neither sends an event.\n\n**Targets**: `group`, `input`\n\n**Values**:\n- `locale` (String, default: \"\"): The BCP 47 locale the segments format in; empty follows the document language.\n- `hourCycle` (String, default: \"\"): The clock convention, h12 or h23; empty follows the locale.\n- `seconds` (Boolean, default: false): optional pin: h11|h12|h23|h24\n- `placeholder` (String, default: \"\"): The ISO value the segments open on before the field has one.\n- `labels` (Object, default: {}): ISO seed for arrow fills\n- `placeholders` (Object, default: {}): segment-name fallbacks (i18n)\n\n**Events**: `poetry:date-field:change`",
       "examples": [],
       "file": "app/javascript/poetry/core/date_field_controller.js",
       "methods": [
@@ -7011,12 +7036,12 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Builds the locale-driven segment row from formatToParts, marks the\nfield enhanced, retires the native input from the tab order (it stays\nthe form value and the constraint-validation carrier), routes\nnative invalid to the first empty segment, and hands focus given to\nthe input on to the first segment.",
+          "docstring": "Builds the locale-driven segment row from formatToParts, marks the\nfield enhanced, retires the native input from the tab order (it stays\nthe form value and the constraint-validation carrier), routes\nnative invalid to the first empty segment, and hands focus given to\nthe input on to the first segment. A field moved on its page, which\nconnects again, keeps its segments and what is typed in them.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_field_controller.js",
-          "line": 87
+          "line": 113
         },
         {
           "name": "disconnect",
@@ -7028,7 +7053,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_field_controller.js",
-          "line": 110
+          "line": 145
         },
         {
           "name": "focusGap",
@@ -7048,7 +7073,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_field_controller.js",
-          "line": 126
+          "line": 161
         },
         {
           "name": "settle",
@@ -7068,7 +7093,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_field_controller.js",
-          "line": 612
+          "line": 901
         }
       ],
       "constants": []
@@ -8209,7 +8234,7 @@
       "path": "poetry--core--mask",
       "type": "controller",
       "superclass": null,
-      "docstring": "The input-mask machine (the engine is adapted from an MIT-licensed\nsource - source and license in THIRD_PARTY_NOTICES.md) on a bare native\n<input> - this.element IS the input. Three layers:\n\n1. THE PRIMARY PATH is keydown with preventDefault: a printable char\n   skips forward over literals from the caret and pattern-tests (a\n   failing char is a NO-OP, it never reaches the field), a selection is\n   replaced via a raw rebuild, and the caret lands past the next literal\n   run. Backspace scans BACKWARD over literals (the caret lands at the\n   deleted token), Delete scans FORWARD (the caret stays),\n   Cmd/Ctrl+Backspace kills to start, arrows hop literal runs. Because\n   preventDefault kills the native undo stack, a custom\n   {raw, selectionStart} history (max 100, deduped) backs\n   Cmd/Ctrl+Z / Shift+Cmd/Ctrl+Z / Ctrl+Y.\n\n2. THE FALLBACK is the input-event diff (IME, mobile keyboards,\n   autofill, password managers - paths that never emit clean keydowns):\n   the longest common prefix+suffix against the previous display\n   isolates the inserted text and the removed span, the value is rebuilt\n   from raw pieces, re-masked, and the caret lands after the insertion.\n\n3. THE DISPLAY: skeleton padding (\"__/__\") shows on focus\n   (showMaskOnFocus, default) or permanently (alwaysShowMask); blur\n   strips it back to the filled region - or clears the field entirely\n   when autoClear is set and the mask is incomplete. A COLLAPSED caret\n   is clamped into [first token, end of filled region] on focus (rAF),\n   mousedown (rAF) and mouseup; selections are never touched.\n\nA deliberate divergence from the adapted source: every programmatic value write dispatches a\nnative bubbling `input` event (#painting guards the controller against\nits own echo) so Rails/Turbo listeners stay live. The raw value mirrors\nto data-raw after every change; `pattern` is set on connect from\ngeneratePattern(\"full-inexact\") unless the input already carries one.\n\n**Values**:\n- `mask` (String): The mask pattern the typed value is formatted against.\n- `slotChar` (String, default: \"_\"): The character shown in an unfilled slot of the mask.\n- `alwaysShowMask` (Boolean): Whether the mask's slots stay visible while the input is empty and unfocused.\n- `showMaskOnFocus` (Boolean, default: true): Whether the mask's slots appear when the input gains focus.\n- `autoClear` (Boolean): Whether an incomplete value is cleared when the input loses focus.\n- `upcase` (Boolean): Whether typed letters are upcased as they fill the mask.\n\n**Events**: `poetry:mask:change`, `poetry:mask:complete`",
+      "docstring": "The input-mask machine (the engine is adapted from an MIT-licensed\nsource - source and license in THIRD_PARTY_NOTICES.md) on a bare native\n<input> - this.element IS the input. Three layers:\n\n1. THE PRIMARY PATH is keydown with preventDefault: a printable char\n   skips forward over literals from the caret and pattern-tests (a\n   failing char is a NO-OP, it never reaches the field), a selection is\n   replaced via a raw rebuild, and the caret lands past the next literal\n   run. Backspace scans BACKWARD over literals (the caret lands at the\n   deleted token), Delete scans FORWARD (the caret stays),\n   Cmd/Ctrl+Backspace kills to start, arrows hop literal runs. Because\n   preventDefault kills the native undo stack, a custom\n   {raw, selectionStart} history (max 100, deduped) backs\n   Cmd/Ctrl+Z / Shift+Cmd/Ctrl+Z / Ctrl+Y.\n\n2. THE FALLBACK is the input-event diff (IME, mobile keyboards,\n   autofill, password managers - paths that never emit clean keydowns):\n   the longest common prefix+suffix against the previous display\n   isolates the inserted text and the removed span, the value is rebuilt\n   from raw pieces, re-masked, and the caret lands after the insertion.\n\n3. THE DISPLAY: skeleton padding (\"__/__\") shows on focus\n   (showMaskOnFocus, default) or permanently (alwaysShowMask); blur\n   strips it back to the filled region - or clears the field entirely\n   when autoClear is set and the mask is incomplete. A COLLAPSED caret\n   is clamped into [first token, end of filled region] on focus (rAF),\n   mousedown (rAF) and mouseup; selections are never touched.\n\nA deliberate divergence from the adapted source: every programmatic value write dispatches a\nnative bubbling `input` event (#painting guards the controller against\nits own echo) so Rails/Turbo listeners stay live. The raw value mirrors\nto data-raw after every change; `pattern` is set on connect from\ngeneratePattern(\"full-inexact\") unless the input already carries one.\n\nUnder a Turbo morph the field is the person's while its raw value\ndiffers from the raw value the server rendered last, and the server's\notherwise: the text itself never says, since the server may render\n\"5551234567\" and the field shows \"(555) 123-4567\". What the server\nbrings, there or by a form reset, is masked as a rendered value is on\nconnect, with no event.\n\n**Values**:\n- `mask` (String): The mask pattern the typed value is formatted against.\n- `slotChar` (String, default: \"_\"): The character shown in an unfilled slot of the mask.\n- `alwaysShowMask` (Boolean): Whether the mask's slots stay visible while the input is empty and unfocused.\n- `showMaskOnFocus` (Boolean, default: true): Whether the mask's slots appear when the input gains focus.\n- `autoClear` (Boolean): Whether an incomplete value is cleared when the input loses focus.\n- `upcase` (Boolean): Whether typed letters are upcased as they fill the mask.\n\n**Events**: `poetry:mask:change`, `poetry:mask:complete`",
       "examples": [],
       "file": "app/javascript/poetry/core/mask_controller.js",
       "methods": [
@@ -8223,7 +8248,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/mask_controller.js",
-          "line": 88
+          "line": 98
         },
         {
           "name": "disconnect",
@@ -8235,7 +8260,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/mask_controller.js",
-          "line": 105
+          "line": 135
         }
       ],
       "constants": []
@@ -9040,7 +9065,7 @@
       "path": "poetry--core--number-field",
       "type": "controller",
       "superclass": null,
-      "docstring": "NumberField: a formatted\nvisible <input type=text> over a hidden <input type=number> that is the\nform/validation truth - the spinbutton ARIA pattern is deliberately\nnot used. The controller owns stepping (arrows, steppers with\npress-and-hold, opt-in wheel), parse/clamp/format, and the two-input\nsync. Number | null value model: empty is null, never NaN. A textbox's\nvalue is not re-read when a key or a stepper changes it, so a stepped\nvalue is said through the shared polite live region, and each stepper\nis named after the field (\"Increase Quantity\").\n\nDeliberate v1 boundaries (documented in the component):\nno scrub area, Latin-digit parsing only (locale separators and\ncurrency/percent symbols ARE handled via Intl.formatToParts), and the\nserver renders the raw number - the display formats on connect.\n\nUnder a Turbo morph the hidden input alone says whose the value is: the\nperson's while it differs from the one the server rendered last, the\nserver's otherwise, as for any form control. The visible input, which\nnever holds what the server rendered once it is formatted, shows that\nvalue; text a person is still typing stays while the value does. A form\nreset gives the server's last. Neither sends an event.\n\n**Targets**: `decrement`, `hidden`, `increment`, `input`\n\n**Values**:\n- `min` (Number): The lowest value accepted; typing or stepping below it clamps.\n- `max` (Number): The highest value accepted; typing or stepping above it clamps.\n- `step` (Number, default: 1): The amount an arrow key or a stepper changes the value by.\n- `largeStep` (Number, default: 10): The step with Shift held.\n- `smallStep` (Number, default: 0.1): The step with Alt held.\n- `snap` (Boolean): Whether a typed value snaps to the nearest step.\n- `wheel` (Boolean): Whether the mouse wheel changes the value while the input is focused.\n- `format` (Object): Intl.NumberFormat options the visible value is formatted with (a style, a currency, the digits).\n- `locale` (String): The locale the visible value is formatted in; empty follows the browser.\n- `stepperLabels` (Object): The steppers' localized names around the field's name, keyed increment and decrement, each holding %{label} (\"Increase %{label}\").\n\n**Events**: `poetry:number-field:change`, `poetry:number-field:commit`",
+      "docstring": "NumberField: a formatted\nvisible <input type=text> over a hidden <input type=number> that is the\nform/validation truth - the spinbutton ARIA pattern is deliberately\nnot used. The controller owns stepping (arrows, steppers with\npress-and-hold, opt-in wheel), parse/clamp/format, and the two-input\nsync. Number | null value model: empty is null, never NaN. A textbox's\nvalue is not re-read when a key or a stepper changes it, so a stepped\nvalue is said through the shared polite live region, and each stepper\nis named after the field (\"Increase Quantity\").\n\nDeliberate v1 boundaries (documented in the component):\nno scrub area, Latin-digit parsing only (locale separators and\ncurrency/percent symbols ARE handled via Intl.formatToParts), and the\nserver renders the raw number - the display formats on connect.\n\nUnder a Turbo morph the hidden input alone says whose the value is: the\nperson's while it differs from the one the server rendered last, the\nserver's otherwise, as for any form control. The visible input, which\nnever holds what the server rendered once it is formatted, shows that\nvalue; text a person is still typing stays while the value does. The\nsteppers, rendered with their plain names, are named after the field\nagain. A form reset gives the server's last. Neither sends an event.\n\n**Targets**: `decrement`, `hidden`, `increment`, `input`\n\n**Values**:\n- `min` (Number): The lowest value accepted; typing or stepping below it clamps.\n- `max` (Number): The highest value accepted; typing or stepping above it clamps.\n- `step` (Number, default: 1): The amount an arrow key or a stepper changes the value by.\n- `largeStep` (Number, default: 10): The step with Shift held.\n- `smallStep` (Number, default: 0.1): The step with Alt held.\n- `snap` (Boolean): Whether a typed value snaps to the nearest step.\n- `wheel` (Boolean): Whether the mouse wheel changes the value while the input is focused.\n- `format` (Object): Intl.NumberFormat options the visible value is formatted with (a style, a currency, the digits).\n- `locale` (String): The locale the visible value is formatted in; empty follows the browser.\n- `stepperLabels` (Object): The steppers' localized names around the field's name, keyed increment and decrement, each holding %{label} (\"Increase %{label}\").\n\n**Events**: `poetry:number-field:change`, `poetry:number-field:commit`",
       "examples": [],
       "file": "app/javascript/poetry/core/number_field_controller.js",
       "methods": [
@@ -9054,7 +9079,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 83
+          "line": 84
         },
         {
           "name": "disconnect",
@@ -9066,7 +9091,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 115
+          "line": 119
         },
         {
           "name": "keydown",
@@ -9086,7 +9111,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 134
+          "line": 138
         },
         {
           "name": "input",
@@ -9098,7 +9123,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 166
+          "line": 170
         },
         {
           "name": "blur",
@@ -9110,7 +9135,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 182
+          "line": 186
         },
         {
           "name": "press",
@@ -9130,7 +9155,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 205
+          "line": 209
         },
         {
           "name": "tap",
@@ -9150,7 +9175,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 229
+          "line": 233
         },
         {
           "name": "leave",
@@ -9162,7 +9187,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 241
+          "line": 245
         },
         {
           "name": "hiddenChanged",
@@ -9174,7 +9199,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 564
+          "line": 568
         }
       ],
       "constants": []
@@ -9226,7 +9251,7 @@
       "path": "poetry--core--otp",
       "type": "controller",
       "superclass": null,
-      "docstring": "The InputOTP projection (the single-input architecture, poetry's own\nbuild - no npm dependency): ONE real native <input> holds the whole\nvalue, stretched invisibly over the slot row, so paste, SMS autofill,\nIME, constraint validation and form serialization are all native and AT\nsees ONE text field. The n slot cells are an aria-hidden MIRROR painted\nhere - this controller contains ZERO editing logic:\n\n- #sync filters input.value per-character through the pattern + truncates\n  to length (writing back only when filtering changed it - that one line\n  IS paste splitting: \"123-456\" under digits becomes \"123456\"), paints\n  slot[i] with value[i], and projects the caret: the active cell is\n  min(selectionStart, length - 1) while focused (data-active), with the\n  fake blinking caret element visible only on the active EMPTY cell.\n- Auto-advance and backspace-retreat are not features: typing moves the\n  native caret forward, Backspace moves it back - the active cell is a\n  PROJECTION of selectionStart. Arrows/Home/End/IME: native, re-projected\n  via the document-level selectionchange listener (bound on focus,\n  unbound on blur - n OTP fields must not all re-project on every caret\n  move anywhere).\n- poetry:otp:change fires per accepted mutation; poetry:otp:complete\n  fires once when the value reaches length and re-arms below it (the\n  enable-the-submit-button hook - it never submits).\n\n**Targets**: `input`, `slot`\n\n**Values**:\n- `length` (Number, default: 6): The number of characters the code has.\n- `pattern` (String, default: \"\\\\d\"): The regular expression one character must match; digits by default.\n\n**Events**: `poetry:otp:change`, `poetry:otp:complete`",
+      "docstring": "The InputOTP projection (the single-input architecture, poetry's own\nbuild - no npm dependency): ONE real native <input> holds the whole\nvalue, stretched invisibly over the slot row, so paste, SMS autofill,\nIME, constraint validation and form serialization are all native and AT\nsees ONE text field. The n slot cells are an aria-hidden MIRROR painted\nhere - this controller contains ZERO editing logic:\n\n- #sync filters input.value per-character through the pattern + truncates\n  to length (writing back only when filtering changed it - that one line\n  IS paste splitting: \"123-456\" under digits becomes \"123456\"), paints\n  slot[i] with value[i], and projects the caret: the active cell is\n  min(selectionStart, length - 1) while focused (data-active), with the\n  fake blinking caret element visible only on the active EMPTY cell.\n- Auto-advance and backspace-retreat are not features: typing moves the\n  native caret forward, Backspace moves it back - the active cell is a\n  PROJECTION of selectionStart. Arrows/Home/End/IME: native, re-projected\n  via the document-level selectionchange listener (bound on focus,\n  unbound on blur - n OTP fields must not all re-project on every caret\n  move anywhere).\n- poetry:otp:change fires per accepted mutation; poetry:otp:complete\n  fires once when the value reaches length and re-arms below it (the\n  enable-the-submit-button hook - it never submits).\n\nThrough a Turbo morph the input answers for itself, as any form control\ndoes: the code is the person's while it differs from what the server\nrendered last, the server's otherwise. The morph writes the server's\ndigits into the cells either way, so they are painted again from the\ninput once it has passed, and after a form reset. Neither sends an event.\n\n**Targets**: `input`, `slot`\n\n**Values**:\n- `length` (Number, default: 6): The number of characters the code has.\n- `pattern` (String, default: \"\\\\d\"): The regular expression one character must match; digits by default.\n\n**Events**: `poetry:otp:change`, `poetry:otp:complete`",
       "examples": [],
       "file": "app/javascript/poetry/core/otp_controller.js",
       "methods": [
@@ -9240,19 +9265,19 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/otp_controller.js",
-          "line": 50
+          "line": 59
         },
         {
           "name": "disconnect",
           "scope": "instance",
           "group": null,
           "signature": "disconnect()",
-          "docstring": "Unbinds the document-level selectionchange listener.",
+          "docstring": "Unbinds the document-level selectionchange listener and the morph's and the form's.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/otp_controller.js",
-          "line": 58
+          "line": 68
         },
         {
           "name": "sync",
@@ -9272,7 +9297,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/otp_controller.js",
-          "line": 69
+          "line": 80
         },
         {
           "name": "paste",
@@ -9292,7 +9317,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/otp_controller.js",
-          "line": 86
+          "line": 97
         },
         {
           "name": "focusInput",
@@ -9304,7 +9329,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/otp_controller.js",
-          "line": 110
+          "line": 121
         }
       ],
       "constants": []
@@ -9612,7 +9637,7 @@
       "path": "poetry--core--questionnaire",
       "type": "controller",
       "superclass": null,
-      "docstring": "The Questionnaire machine, adapted from an MIT-licensed source (source\nand license in THIRD_PARTY_NOTICES.md): a native <form> of fieldset\nitems shown ONE at a\ntime. The server renders the complete initial state (active item,\nstatuses, shortcuts, button visibility); this controller owns the\nruntime transitions - navigation (validate-gated Next, Skip for\noptional items, submit validates every item and jumps to the first\ninvalid), answer tracking (choice change / text input -> status), the\nkeyboard map (Cmd/Ctrl+Enter confirm, ArrowUp/Down answer focus,\nArrowLeft/Right item navigation, Enter-on-filled-answer confirm,\nletter/number shortcuts), and the data-attribute stamps the styling\ncontract reads. Answers are native radio/checkbox/text inputs - the\nform serializes with zero JS.\n\n**Targets**: `next`, `previous`, `progress`, `skip`, `submit`\n\n**Values**:\n- `shortcuts` (String, default: \"\"): \"letters\" | \"numbers\" | \"\" - gates the shortcut KEY HANDLING; the key labels themselves are server-rendered (data-shortcut).\n\n**Events**: `poetry:questionnaire:item-change`, `poetry:questionnaire:status-change`",
+      "docstring": "The Questionnaire machine, adapted from an MIT-licensed source (source\nand license in THIRD_PARTY_NOTICES.md): a native <form> of fieldset\nitems shown ONE at a\ntime. The server renders the complete initial state (active item,\nstatuses, shortcuts, button visibility); this controller owns the\nruntime transitions - navigation (validate-gated Next, Skip for\noptional items, submit validates every item and jumps to the first\ninvalid), answer tracking (choice change / text input -> status), the\nkeyboard map (Cmd/Ctrl+Enter confirm, ArrowUp/Down answer focus,\nArrowLeft/Right item navigation, Enter-on-filled-answer confirm,\nletter/number shortcuts), and the data-attribute stamps the styling\ncontract reads. Answers are native radio/checkbox/text inputs - the\nform serializes with zero JS.\n\nUnder a Turbo morph each answer is kept or not as any form control is,\nand every stamp is derived again from the answers once it has passed,\nwith no event. The question a person went to stays open until a full\nrender, with what they skipped and what they were told is missing; one\nwho has gone nowhere follows the question the server opens.\n\n**Targets**: `next`, `previous`, `progress`, `skip`, `submit`\n\n**Values**:\n- `shortcuts` (String, default: \"\"): \"letters\" | \"numbers\" | \"\" - gates the shortcut KEY HANDLING; the key labels themselves are server-rendered (data-shortcut).\n\n**Events**: `poetry:questionnaire:item-change`, `poetry:questionnaire:status-change`",
       "examples": [],
       "file": "app/javascript/poetry/core/questionnaire_controller.js",
       "methods": [
@@ -9626,7 +9651,19 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/questionnaire_controller.js",
-          "line": 44
+          "line": 54
+        },
+        {
+          "name": "disconnect",
+          "scope": "instance",
+          "group": null,
+          "signature": "disconnect()",
+          "docstring": "Unwires the morph listeners.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/questionnaire_controller.js",
+          "line": 69
         },
         {
           "name": "previous",
@@ -9638,7 +9675,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/questionnaire_controller.js",
-          "line": 51
+          "line": 76
         },
         {
           "name": "next",
@@ -9655,7 +9692,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/questionnaire_controller.js",
-          "line": 65
+          "line": 90
         },
         {
           "name": "skip",
@@ -9672,7 +9709,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/questionnaire_controller.js",
-          "line": 82
+          "line": 107
         },
         {
           "name": "submit",
@@ -9692,7 +9729,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/questionnaire_controller.js",
-          "line": 101
+          "line": 126
         },
         {
           "name": "reset",
@@ -9704,7 +9741,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/questionnaire_controller.js",
-          "line": 114
+          "line": 139
         },
         {
           "name": "change",
@@ -9724,7 +9761,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/questionnaire_controller.js",
-          "line": 136
+          "line": 161
         },
         {
           "name": "input",
@@ -9744,14 +9781,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/questionnaire_controller.js",
-          "line": 156
+          "line": 178
         },
         {
           "name": "keydown",
           "scope": "instance",
           "group": null,
           "signature": "keydown(event)",
-          "docstring": "The form's keydown action (the primitive's full map): Cmd/Ctrl+Enter\nconfirms, ArrowUp/Down move answer focus, ArrowLeft/Right navigate\nitems (outside text entry and radios), Enter on a filled answer\nconfirms, and letter/number shortcuts pick choices.",
+          "docstring": "The form's keydown action (the primitive's full map): Cmd/Ctrl+Enter\nconfirms, ArrowUp/Down move answer focus, ArrowLeft/Right navigate\nitems (outside text entry and radios), each as the button on its side\ndoes (under dir=\"rtl\" Previous is on the right), Enter on a filled\nanswer confirms, and letter/number shortcuts pick choices.",
           "params": [
             {
               "name": "event",
@@ -9764,7 +9801,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/questionnaire_controller.js",
-          "line": 178
+          "line": 201
         }
       ],
       "constants": []
