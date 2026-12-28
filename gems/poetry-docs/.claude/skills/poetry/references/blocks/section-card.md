@@ -23,7 +23,7 @@ Source (adapt freely - the sample content is meant to be replaced):
             trailing arrow - the affordance the judged card pairs kept
             rewarding. %>
         <%= poetry_link(href: "/docs/billing", underline: :always, class: "inline-flex items-center gap-1") do %>
-          Learn more <%= poetry_icon(name: :"arrow-right", class: "size-3.5") %>
+          Learn more <%= poetry_icon(name: :"arrow-right", class: "size-3.5 cn-rtl-flip") %>
         <% end %>
       </div>
     <% end %>

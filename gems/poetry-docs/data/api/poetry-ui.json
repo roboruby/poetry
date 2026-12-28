@@ -24056,7 +24056,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/sidebar/style.rb",
-          "line": 149
+          "line": 150
         },
         {
           "name": "mobile_side",
@@ -24068,7 +24068,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/sidebar/style.rb",
-          "line": 46
+          "line": 47
         }
       ],
       "constants": []
@@ -26704,14 +26704,14 @@
           "scope": "instance",
           "group": null,
           "signature": "remove_chip(text)",
-          "docstring": "Remove a chip by its accessible text (multiple mode).",
+          "docstring": "Remove a chip by its exact visible text (multiple mode).",
           "params": [
             {
               "name": "text",
               "types": [
                 "String"
               ],
-              "text": "the chip's accessible text"
+              "text": "the chip's exact visible text"
             }
           ],
           "return": {
@@ -26722,7 +26722,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/combobox.rb",
-          "line": 113
+          "line": 114
         },
         {
           "name": "select_option",
@@ -26873,7 +26873,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/composer.rb",
-          "line": 157
+          "line": 158
         },
         {
           "name": "empty?",
@@ -26940,7 +26940,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/composer.rb",
-          "line": 175
+          "line": 176
         },
         {
           "name": "options",
@@ -26957,7 +26957,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/composer.rb",
-          "line": 183
+          "line": 184
         },
         {
           "name": "references",
@@ -26974,7 +26974,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/composer.rb",
-          "line": 193
+          "line": 194
         },
         {
           "name": "remove_attachment",
@@ -26988,7 +26988,7 @@
               "types": [
                 "String"
               ],
-              "text": "the file's name, as its chip shows it"
+              "text": "the file's whole name, as its chip shows it"
             }
           ],
           "return": {
@@ -26999,7 +26999,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/composer.rb",
-          "line": 140
+          "line": 141
         },
         {
           "name": "remove_reference",
@@ -27013,7 +27013,7 @@
               "types": [
                 "String"
               ],
-              "text": "the reference's name, as its chip shows it"
+              "text": "the reference's whole name, as its chip shows it"
             }
           ],
           "return": {
@@ -27024,7 +27024,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/composer.rb",
-          "line": 201
+          "line": 203
         },
         {
           "name": "running?",
@@ -27191,7 +27191,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 98
+          "line": 105
         },
         {
           "name": "deselect",
@@ -27223,7 +27223,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 117
+          "line": 124
         },
         {
           "name": "deselect_all",
@@ -27248,7 +27248,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 152
+          "line": 159
         },
         {
           "name": "filter",
@@ -27273,7 +27273,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 76
+          "line": 83
         },
         {
           "name": "headers",
@@ -27290,7 +27290,24 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 31
+          "line": 38
+        },
+        {
+          "name": "root",
+          "scope": "instance",
+          "group": null,
+          "signature": "root",
+          "docstring": "The table's root, found again on every access, a node too: sorting\nand filtering each load a page, and the node a tester was given\nbelongs to the page that is gone.",
+          "params": [],
+          "return": {
+            "types": [
+              "Capybara::Node::Element"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/ui/testing/data_table.rb",
+          "line": 33
         },
         {
           "name": "rows",
@@ -27307,7 +27324,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 38
+          "line": 45
         },
         {
           "name": "select",
@@ -27339,7 +27356,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 107
+          "line": 114
         },
         {
           "name": "select_all",
@@ -27364,7 +27381,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 142
+          "line": 149
         },
         {
           "name": "select_range",
@@ -27396,7 +27413,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 128
+          "line": 135
         },
         {
           "name": "selected",
@@ -27413,7 +27430,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 91
+          "line": 98
         },
         {
           "name": "sort_by",
@@ -27438,7 +27455,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 57
+          "line": 64
         },
         {
           "name": "sorted",
@@ -27456,7 +27473,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 47
+          "line": 54
         }
       ],
       "constants": [
@@ -27585,14 +27602,14 @@
           "scope": "instance",
           "group": null,
           "signature": "choose(text, via: :mouse)",
-          "docstring": "Opens first when closed; activates by exact visible text.",
+          "docstring": "Opens first when closed, then activates the item of that name: the\none whose label it is, whatever stands beside the label (a\nshortcut, a badge) or under it (a description). A part of an\nitem's text does where only that item holds it.",
           "params": [
             {
               "name": "text",
               "types": [
                 "String"
               ],
-              "text": "the item's exact visible text"
+              "text": "the item's label"
             },
             {
               "name": "via",
@@ -27610,7 +27627,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/menu.rb",
-          "line": 65
+          "line": 69
         },
         {
           "name": "close",
@@ -27644,7 +27661,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/menu.rb",
-          "line": 81
+          "line": 85
         },
         {
           "name": "open",
@@ -28476,7 +28493,7 @@
           "scope": "instance",
           "group": null,
           "signature": "root",
-          "docstring": "The component root node, re-found on every access so Turbo\nre-renders never leave the tester holding a stale element.",
+          "docstring": "The component root node. A CSS locator is found again on every\naccess, so a re-render never leaves the tester holding a stale\nelement. A node given in its place is kept: Capybara finds it\nagain when a lookup under it fails, and not before.",
           "params": [],
           "return": {
             "types": [
@@ -28486,7 +28503,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/tester.rb",
-          "line": 27
+          "line": 29
         },
         {
           "name": "session",

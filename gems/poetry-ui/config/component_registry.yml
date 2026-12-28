@@ -833,7 +833,7 @@ components:
     - badge
     - group
     - group_count
-    capsule: 51971e7f585d
+    capsule: 609cbbce387b
     agent_rules:
     - 'label: (the person''s name) is the avatar''s accessible name (role=img); without
       one the avatar renders decorative (aria-hidden) - right beside the visible name,
@@ -1425,6 +1425,7 @@ components:
       - rangeEnd
       - rangeStart
       - selected
+      - served
       - today
       - unavailable
       - weekStart
@@ -1439,6 +1440,7 @@ components:
       - unavailableValueChanged
       events:
       - poetry:calendar:change
+      - poetry:calendar:restore
     agent_rules:
     - 'name: makes it a form control (the chosen date posts as an ISO string in a
       hidden input; range mode posts name[start] + name[end]).'
@@ -4637,7 +4639,7 @@ components:
     - indicator_check
     - indicator_circle
     - sub_indicator
-    capsule: bdde3f55026b
+    capsule: cc68a84442a9
     controllers:
     - identifier: poetry--core--context-menu
       targets: []
@@ -6560,7 +6562,7 @@ components:
     - indicator_check
     - indicator_circle
     - sub_indicator
-    capsule: bf8127327b9d
+    capsule: a8fbdb8b9469
     controllers:
     - identifier: poetry--core--menu
       targets: []
@@ -8866,7 +8868,7 @@ components:
     - indicator_check
     - indicator_circle
     - sub_indicator
-    capsule: 405668fc81f6
+    capsule: 0f865ccebc39
     controllers:
     - identifier: poetry--core--menu
       targets: []
@@ -9726,7 +9728,7 @@ components:
     - viewport_shell
     - viewport_panel
     - link
-    capsule: 647e135fad39
+    capsule: 93e826e8650b
     controllers:
     - identifier: poetry--core--navigation-menu
       targets: []
@@ -11082,7 +11084,7 @@ components:
     - content
     - form
     - status
-    capsule: e3c4aac5a6c4
+    capsule: 338969e566b0
     controllers:
     - identifier: poetry--core--reorderable-list
       targets:
@@ -12362,7 +12364,7 @@ components:
     - menu_sub
     - menu_sub_item
     - menu_sub_button
-    capsule: eb3bd4cb4703
+    capsule: 377de6e0337c
     controllers:
     - identifier: poetry--core--sidebar
       targets:
@@ -12698,6 +12700,7 @@ components:
       - min
       - minStepsBetweenThumbs
       - orientation
+      - served
       - step
       - thumbAlignment
       - value
@@ -13664,7 +13667,7 @@ components:
     - remove
     - link
     - empty
-    capsule: 55d72937dbcd
+    capsule: 4562993352ef
     controllers:
     - identifier: poetry--core--roving-focus
       targets: []
@@ -14031,7 +14034,7 @@ components:
     - title
     - time
     - content
-    capsule: 70bf132a2f6e
+    capsule: 5a7d4a5b4199
     agent_rules:
     - A sequence of dated events (activity feed, order status, deploy history) is
       a Timeline - never a hand-rolled stack of dots and left borders (this is the
@@ -15047,7 +15050,7 @@ components:
     - chevron
     - collapsible_content
     - collapsible_content_inner
-    capsule: f58195f9f5e4
+    capsule: c782ebf740cc
     controllers:
     - identifier: poetry--core--state
       targets:

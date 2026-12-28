@@ -21,8 +21,7 @@
 *:has-[>[data-slot=trace-line]]:w-fit
 -bottom-12
 -end-12
--ml-1
--mr-0.5
+-me-0.5
 -ms-1
 -ms-2.5
 -ms-4
@@ -845,6 +844,7 @@ data-[side=bottom]:-bottom-4.5
 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]
 data-[side=left]:left-0
 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]
+data-[side=right]:order-last
 data-[side=right]:right-0
 data-[side=top]:-top-4.5
 data-[side]:visible
@@ -891,8 +891,8 @@ data-ending-style:backdrop:duration-[calc(var(--drawer-swipe-strength,1)*400ms)]
 data-ending-style:backdrop:opacity-0
 data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*400ms)]
 data-ending-style:h-0
-data-ending-style:left-0
 data-ending-style:opacity-0
+data-ending-style:start-0
 data-ending-style:top-0
 data-ending-style:transform-(--closed-transform)
 data-hidden:opacity-40
@@ -942,7 +942,6 @@ duration-1000
 duration-200
 duration-300
 duration-450
-duration-[0.35s]
 ease-[cubic-bezier(0.22,1,0.36,1)]
 ease-linear
 ease-out
@@ -1055,18 +1054,18 @@ group-data-[enhanced]/date-field:sr-only
 group-data-[expanded]/tree-item:rotate-90
 group-data-[orientation=horizontal]/timeline:-translate-y-1/2
 group-data-[orientation=horizontal]/timeline:h-px
-group-data-[orientation=horizontal]/timeline:left-7
 group-data-[orientation=horizontal]/timeline:not-last:pe-8
 group-data-[orientation=horizontal]/timeline:pt-9
+group-data-[orientation=horizontal]/timeline:start-7
 group-data-[orientation=horizontal]/timeline:top-3
 group-data-[orientation=horizontal]/timeline:w-[calc(100%-2rem)]
 group-data-[orientation=vertical]/attachment:*:data-[slot=spinner]:size-6!
 group-data-[orientation=vertical]/timeline:-translate-x-1/2
 group-data-[orientation=vertical]/timeline:h-[calc(100%-2rem)]
-group-data-[orientation=vertical]/timeline:left-3
 group-data-[orientation=vertical]/timeline:min-h-6
 group-data-[orientation=vertical]/timeline:not-last:pb-7
 group-data-[orientation=vertical]/timeline:ps-9
+group-data-[orientation=vertical]/timeline:start-3
 group-data-[orientation=vertical]/timeline:top-7
 group-data-[orientation=vertical]/timeline:w-px
 group-data-[shortcut]/questionnaire-choice:inline-flex
@@ -1096,7 +1095,6 @@ group-data-[variant=line]/tabs-list:data-active:after:opacity-100
 group-data-[variant=line]/tabs-list:data-active:bg-transparent
 group-data-[variant=success]/progress:bg-success
 group-data-[variant=warning]/progress:bg-warning
-group-data-[viewport=false]/navigation-menu:duration-300
 group-data-[viewport=true]/navigation-menu:h-full
 group-data-checked/questionnaire-choice:block
 group-data-empty/swipe:block
@@ -1357,8 +1355,8 @@ min-w-max
 ml-(--drawer-inset,0px)
 ml-auto
 motion-off:animate-pulse
+motion-off:shimmer-none
 motion-off:start-[30%]
-motion-reduce:shimmer-none
 mr-(--drawer-inset,0px)
 mr-auto
 ms-auto
@@ -1415,6 +1413,7 @@ p-6
 p-8
 pb-16
 pb-2
+pe-1.5
 pe-2
 pe-[calc(var(--cell-size)+--spacing(1))]
 peer
@@ -1425,14 +1424,12 @@ peer-data-active/menu-button:text-sidebar-accent-foreground
 peer-disabled:cursor-not-allowed
 peer/field-label
 peer/menu-button
-pl-2
 place-content-center
 place-items-center
 place-self-center
 placeholder:text-muted-foreground
 pointer-events-auto
 pointer-events-none
-pr-1.5
 ps-1
 ps-2
 ps-4
@@ -1485,6 +1482,8 @@ rtl:data-[orientation=horizontal]:translate-x-(--slider-end)
 rtl:data-[orientation=horizontal]:translate-x-(--slider-mid)
 rtl:data-[orientation=horizontal]:translate-x-(--slider-start)
 rtl:data-[side=left]:order-last
+rtl:data-[side=right]:order-none
+rtl:group-data-[orientation=vertical]/timeline:translate-x-1/2
 rtl:rotate-180
 rtl:slide-in-from-right-[350%]
 rtl:translate-x-1/2

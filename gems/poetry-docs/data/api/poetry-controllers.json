@@ -694,6 +694,51 @@
       ]
     },
     {
+      "path": "@poetry/controllers/behaviors/form_reset",
+      "type": "module",
+      "superclass": null,
+      "docstring": "useFormReset: a control drawn over a hidden input, through a reset of\nits form. The browser puts the inputs back to what the server rendered\nlast and knows nothing of what is drawn from them.",
+      "examples": [],
+      "file": "app/javascript/poetry/core/behaviors/form_reset.js",
+      "methods": [
+        {
+          "name": "useFormReset",
+          "scope": "class",
+          "group": null,
+          "signature": "useFormReset(controller, form, restore)",
+          "docstring": "Runs `restore` once a reset of `form` has put its fields back, until\nteardown(controller): a frame later, since reset fires before they are.\nA reset an app prevented restores nothing.",
+          "params": [
+            {
+              "name": "controller",
+              "types": [
+                "Object"
+              ],
+              "text": "the Stimulus controller instance"
+            },
+            {
+              "name": "form",
+              "types": [
+                "HTMLFormElement | null | undefined"
+              ],
+              "text": "the form the control posts with, if any"
+            },
+            {
+              "name": "restore",
+              "types": [
+                "() => void"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/behaviors/form_reset.js",
+          "line": 15
+        }
+      ],
+      "constants": []
+    },
+    {
       "path": "@poetry/controllers/behaviors/in_view",
       "type": "module",
       "superclass": null,
@@ -1028,6 +1073,83 @@
           "examples": [],
           "file": "app/javascript/poetry/core/behaviors/mobile.js",
           "line": 14
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "@poetry/controllers/behaviors/morph_choice",
+      "type": "module",
+      "superclass": null,
+      "docstring": "useMorphChoice: a control whose choice is written in several places -\na value on its root, marks and aria on its parts, a hidden input that\nposts - through a Turbo morph. The morph guard (helpers/morph_guard.js)\nanswers for one attribute or one form control at a time; the value on\nthe root is an attribute like any other to it, so the server's landed\nthere and the controller wrote it over the person's choice everywhere.\n\nHere the whole choice is decided once, as the morph reaches the root\nand before anything in it is written, by the guard's own rule: what\ndiffers from the server's last render is the person's and stays, what\ndoes not follows the server. The attributes the decision names land on\nthe root in place of the server's, and once the morph has passed the\ncontroller writes the choice to every part, with no event: no one\nchose anything. A morph is synchronous, so a microtask queued as it\nreaches the root runs after it. A value callback may come before that\nmicrotask; a controller whose callback writes, or tells an app, asks\nmorphUnderway first.",
+      "examples": [],
+      "file": "app/javascript/poetry/core/behaviors/morph_choice.js",
+      "methods": [
+        {
+          "name": "morphUnderway",
+          "scope": "class",
+          "group": null,
+          "signature": "morphUnderway(controller)",
+          "docstring": "Whether a morph has reached the controller's element and its choice is\nnot yet settled.",
+          "params": [
+            {
+              "name": "controller",
+              "types": [
+                "Object"
+              ],
+              "text": "the Stimulus controller instance"
+            }
+          ],
+          "return": {
+            "types": [
+              "boolean"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/behaviors/morph_choice.js",
+          "line": 30
+        },
+        {
+          "name": "useMorphChoice",
+          "scope": "class",
+          "group": null,
+          "signature": "useMorphChoice(controller, { choose, settle })",
+          "docstring": "Settles a controller's choice through every morph of its element, until\nteardown(controller).",
+          "params": [
+            {
+              "name": "controller",
+              "types": [
+                "Object"
+              ],
+              "text": "the Stimulus controller instance"
+            },
+            {
+              "name": "options",
+              "types": [
+                "Object"
+              ],
+              "text": ""
+            },
+            {
+              "name": "options.choose",
+              "types": [
+                "(served: Element) => Record<string, string | null>"
+              ],
+              "text": "given the element the server rendered for this one, the attributes its root ends with by name; null for one it ends without"
+            },
+            {
+              "name": "options.settle",
+              "types": [
+                "() => void"
+              ],
+              "text": "writes the choice the root now says to every part, with no event"
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/behaviors/morph_choice.js",
+          "line": 46
         }
       ],
       "constants": []
@@ -3164,7 +3286,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/presence.js",
-          "line": 35
+          "line": 40
         },
         {
           "name": "measurePresence",
@@ -3203,7 +3325,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/presence.js",
-          "line": 56
+          "line": 61
         },
         {
           "name": "enterPresence",
@@ -3249,14 +3371,14 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/presence.js",
-          "line": 94
+          "line": 99
         },
         {
           "name": "exitPresence",
           "scope": "class",
           "group": null,
           "signature": "exitPresence(element, { onRemove, measure = false, property } = {})",
-          "docstring": "Runs the exit: flips the pair to data-closed and HOLDS the node in the\nDOM until its CSS exit animation/transition finishes, then hands\nremoval back to the caller (this module never removes DOM). onRemove\nruns at most once, on the first of animationend / transitionend (on the\nelement itself, not a child and not one of its pseudo-elements) or the\nsafety timeout - or synchronously when no exit animation exists.\ndata-ending-style rides the whole exit.",
+          "docstring": "Runs the exit: flips the pair to data-closed and HOLDS the node in the\nDOM until its CSS exit animation/transition finishes, then hands\nremoval back to the caller (this module never removes DOM). onRemove\nruns at most once, on the first of animationend / transitionend (on the\nelement itself, not a child and not one of its pseudo-elements) or the\nsafety timeout, which waits on (a second at most) for an exit still\nrunning - or synchronously when no exit animation exists.\ndata-ending-style rides the whole exit.",
           "params": [
             {
               "name": "element",
@@ -3302,7 +3424,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/presence.js",
-          "line": 133
+          "line": 139
         },
         {
           "name": "presenceMotionMs",
@@ -3327,7 +3449,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/presence.js",
-          "line": 206
+          "line": 222
         }
       ],
       "constants": []
@@ -4281,6 +4403,154 @@
       ]
     },
     {
+      "path": "@poetry/controllers/helpers/served_options",
+      "type": "module",
+      "superclass": null,
+      "docstring": "What a hidden native select says of a choice through a Turbo morph, for\nthe controls drawn over one (Select and Combobox): the options the\nserver rendered selected are its defaults, and an option whose state\ndiffers from its default is the person's.",
+      "examples": [],
+      "file": "app/javascript/poetry/core/helpers/served_options.js",
+      "methods": [
+        {
+          "name": "servedValues",
+          "scope": "class",
+          "group": null,
+          "signature": "servedValues(native)",
+          "docstring": "The values the server rendered selected, in the options' order.",
+          "params": [
+            {
+              "name": "native",
+              "types": [
+                "HTMLSelectElement | null"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "string[]"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/served_options.js",
+          "line": 12
+        },
+        {
+          "name": "valueAfterMorph",
+          "scope": "class",
+          "group": null,
+          "signature": "valueAfterMorph(native, served, said)",
+          "docstring": "The value a select that takes one ends a morph with: the person's when\nit differs from the one the server rendered last and the new render\nstill offers it, else the new render's.",
+          "params": [
+            {
+              "name": "native",
+              "types": [
+                "HTMLSelectElement | null"
+              ],
+              "text": "the select on the page, not yet morphed"
+            },
+            {
+              "name": "served",
+              "types": [
+                "HTMLSelectElement | null"
+              ],
+              "text": "the one the server renders now"
+            },
+            {
+              "name": "said",
+              "types": [
+                "string"
+              ],
+              "text": "the value the new render says"
+            }
+          ],
+          "return": {
+            "types": [
+              "string"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/served_options.js",
+          "line": 26
+        },
+        {
+          "name": "valuesAfterMorph",
+          "scope": "class",
+          "group": null,
+          "signature": "valuesAfterMorph(native, served, live, said)",
+          "docstring": "The list a select that takes several ends a morph with. Each value is\nits own choice, as each option is to the morph guard: one the person\nadded or took out stays so, and the rest are the new render's. The\nperson's order leads; an untouched list is the new render's as it is.",
+          "params": [
+            {
+              "name": "native",
+              "types": [
+                "HTMLSelectElement | null"
+              ],
+              "text": "the select on the page, not yet morphed"
+            },
+            {
+              "name": "served",
+              "types": [
+                "HTMLSelectElement | null"
+              ],
+              "text": "the one the server renders now"
+            },
+            {
+              "name": "live",
+              "types": [
+                "string[]"
+              ],
+              "text": "the list on the page, in its order"
+            },
+            {
+              "name": "said",
+              "types": [
+                "string[]"
+              ],
+              "text": "the list the new render says, in its order"
+            }
+          ],
+          "return": {
+            "types": [
+              "string[]"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/served_options.js",
+          "line": 44
+        },
+        {
+          "name": "carryPicked",
+          "scope": "class",
+          "group": null,
+          "signature": "carryPicked(native, served)",
+          "docstring": "Puts the options a person picked, and the new render does not list,\ninto that render, unselected: for a list loaded as one types, whose\npage never lists what was loaded. Called before the morph has reached\nthe select, which then keeps each as an option the server offers.",
+          "params": [
+            {
+              "name": "native",
+              "types": [
+                "HTMLSelectElement | null"
+              ],
+              "text": "the select on the page, not yet morphed"
+            },
+            {
+              "name": "served",
+              "types": [
+                "HTMLSelectElement | null"
+              ],
+              "text": "the one the server renders now"
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/served_options.js",
+          "line": 66
+        }
+      ],
+      "constants": []
+    },
+    {
       "path": "@poetry/controllers/helpers/state",
       "type": "module",
       "superclass": null,
@@ -4947,7 +5217,7 @@
       "path": "poetry--core--action-bar",
       "type": "controller",
       "superclass": null,
-      "docstring": "The floating bulk-actions bar (the ActionBar contract): shows\nwhile its table's selection is non-empty, and holds the contract rules -\nfocus NEVER moves in on show; if focus was inside when the bar hides,\nit returns to where it was before entering (the FocusScope restoreFocus\nequivalent, scoped small); \"Actions available.\" is announced ONCE per\nappearance; the visible count RETAINS its last non-zero value while the\nbar animates out (never a \"None selected\" flash); Escape anywhere\ninside clears the selection (the table's engine listens for\n\n**Targets**: `count`\n\n**Values**:\n- `label` (String, default: \"%{count} selected\"): The count announcement, with %{count} replaced by the number of selected rows.\n\n**Events**: `poetry:data-table:clear-selection`",
+      "docstring": "The floating bulk-actions bar (the ActionBar contract): shows\nwhile its table's selection is non-empty, and holds the contract rules -\nfocus NEVER moves in on show; if focus was inside when the bar hides,\nit returns to where it was before entering (the FocusScope restoreFocus\nequivalent, scoped small); \"Actions available.\" is announced ONCE per\nappearance; the visible count RETAINS its last non-zero value while the\nbar animates out (never a \"None selected\" flash); Escape anywhere\ninside clears the selection (the table's engine listens for\npoetry:data-table:clear-selection). A Turbo morph writes the server's\nempty count over the one shown, so the bar writes its own again.\n\n**Targets**: `count`\n\n**Values**:\n- `label` (String, default: \"%{count} selected\"): The count announcement, with %{count} replaced by the number of selected rows.\n\n**Events**: `poetry:data-table:clear-selection`",
       "examples": [],
       "file": "app/javascript/poetry/core/action_bar_controller.js",
       "methods": [
@@ -4961,19 +5231,19 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/action_bar_controller.js",
-          "line": 41
+          "line": 46
         },
         {
           "name": "disconnect",
           "scope": "instance",
           "group": null,
           "signature": "disconnect()",
-          "docstring": "Unwires both listeners.",
+          "docstring": "Unwires the listeners.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/action_bar_controller.js",
-          "line": 51
+          "line": 59
         },
         {
           "name": "keydown",
@@ -4993,7 +5263,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/action_bar_controller.js",
-          "line": 63
+          "line": 72
         },
         {
           "name": "clear",
@@ -5005,7 +5275,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/action_bar_controller.js",
-          "line": 75
+          "line": 84
         }
       ],
       "constants": []
@@ -5158,7 +5428,7 @@
       "path": "poetry--core--calendar",
       "type": "controller",
       "superclass": null,
-      "docstring": "The Calendar engine, decided OWN-THE-ENGINE: no date-picker library\n(a heavy JS dep). The month grid is SERVER-RENDERED (Ruby Date math) so a\nno-JS page shows a valid calendar; this controller adds month navigation\n(regenerating the 42-cell grid from plain Date math - reusing the day\nbutton DOM, no innerHTML churn), single-date selection (writing the\nhidden input + the data-selected/aria vocabulary), and roving arrow-key\nfocus over the days. Selection is a real form value; the DatePicker\ncomposes this inside a Popover.\n\nRange mode: mode=\"range\" swaps the click path for a\ntranscription of an MIT-licensed range-selection algorithm (source and\nlicense in THIRD_PARTY_NOTICES.md) and the reflection\nfor the range vocabulary (data-range-start/middle/end - dictionary\nclasses that shipped inert until range mode). The form value is TWO\nhidden inputs (name[start]/name[end] - the wire shape is poetry's).\nThe transcribed semantics hold exactly: an incomplete\nstart-only pick renders as a plain selected single day; the range\nvocabulary appears only once the range completes.\n\nDropdown caption (caption_layout: :dropdown), the invisible-select overlay\npattern: each [data-calendar-unit=month|year] wrapper holds a visible\ntext label (calendar-dropdown-value) with the real select stretched\ninvisibly over it - #jump reads the selects, #render reflects\nnavigation back into both select values AND label text (no caption\ntarget in that mode). Week numbers: one role=rowheader per week; each\nrow's Thursday decides the ISO number (matches Ruby Date#cweek under\nany week_start).\n\nWhat it keeps true as the month changes: each day's accessible name (its\nfull date with the weekday, from the server's strftime format and\nlocalized names), the grid's name (the month shown), the arrows'\naria-disabled (a turn that can reach no day between min and max is\nrefused), the rows the month needs (fixedWeeks false hides the others)\nand the neighbouring months' days disabled (outsideDays \"disabled\").\nToday is the browser's local date unless the server gave one. In range\nmode the selection target (the grid's aria-describedby) says the chosen\nrange as it changes.\n\nSeveral months: the server renders one grid target per month, each with\nits own caption target, 42 day targets and six week rows, in order. The\nmonth value is the FIRST month shown and the others follow it, so the\ncount is read from the grid targets and never stored. A day two months\nshow (the fill of one, a day of the other) is two buttons with one date:\nselection, the range and today mark both, and focus and the tab stop go\nto the one in the day's own month. The previous arrow is refused by the\nfirst month's edge and the next by the last month's; arrow keys cross\nbetween the months shown with no turn, and a key that leaves them turns\nas the arrow that way would - one month, or the months shown under\npagedNavigation, where the months stay between min and max.\n\nUnavailable days: the unavailable value lists the days that cannot be\npicked - a weekday number, a day, or two days and every day between\nthem. Such a day is a second state beside disabled: its button wears\ndata-unavailable and aria-disabled and is never natively disabled for\nit, so focus, the arrow keys and the tab stop treat it as any day, and\nonly a pick is refused. Every month change stamps the days again from\nthe list, and a list written from outside redraws. In range mode,\nwhile contiguous is true, a pick that would make a range holding an\nunavailable day starts a new range at the picked day; contiguous false\nlets the range run across, and the days inside keep the range's marks.\n\n**Targets**: `caption`, `day`, `endInput`, `grid`, `input`, `nextButton`, `previousButton`, `selection`, `startInput`\n\n**Values**:\n- `month` (String): The displayed month as YYYY-MM; navigation moves it, and a selection outside it follows.\n- `selected` (String): the visible month, \"YYYY-MM\"\n- `mode` (String, default: \"single\"): the chosen date, \"YYYY-MM-DD\" (or \"\")\n- `rangeStart` (String): \"single\" | \"range\"\n- `rangeEnd` (String): \"YYYY-MM-DD\" (or \"\")\n- `weekStart` (Number, default: 0): The first day of the week, 0 for Sunday through 6 for Saturday.\n- `min` (String): 0 = Sunday\n- `max` (String): The latest selectable date as ISO; later days are disabled.\n- `today` (String): The server's today as ISO, only when the page pinned one; empty, today is the browser's local date.\n- `fixedWeeks` (Boolean, default: true): Six week rows in every month (true), or only the rows the month needs.\n- `outsideDays` (String, default: \"selectable\"): \"selectable\" keeps the neighbouring months' days live; \"disabled\" disables them.\n- `pagedNavigation` (Boolean, default: false): With several months: an arrow turns by the months shown (true) or by one month (false).\n- `unavailable` (Array, default: []): The days that cannot be picked, from the server: a number is a weekday (0 for Sunday), \"YYYY-MM-DD\" a day, and \"from/to\" two days and every day between them (a side left empty has no bound).\n- `contiguous` (Boolean, default: true): Range mode: a range may not hold an unavailable day (true), or may run across one (false).\n- `monthNames` (Array, default: [\"January\", \"February\", \"March\", \"April\", \"May\", \"June\", \"July\", \"August\", \"September\", \"October\", \"November\", \"December\"]): The localized month names, handed down by the SERVER (Ruby I18n) so the JS caption needs no Intl - correct under app locale AND in the Intl-less dommy engine. English is the fallback.\n- `dayNames` (Array, default: [\"Sunday\", \"Monday\", \"Tuesday\", \"Wednesday\", \"Thursday\", \"Friday\", \"Saturday\"]): The localized day names, Sunday first, from the server like the month names.\n- `dayLabelFormat` (String, default: \"%A, %B %-d, %Y\"): A day's accessible name as strftime (the server's locale format): %A, %B, %d, %-d, %e, %m, %-m, %Y and %% are read, anything else is kept.\n- `rangeDescription` (String, default: \"Selected range: {start} to {end}\"): Range mode's description of a complete range, {start} and {end} the two days' names (the server's locale text).\n\n**Events**: `poetry:calendar:change`",
+      "docstring": "The Calendar engine, decided OWN-THE-ENGINE: no date-picker library\n(a heavy JS dep). The month grid is SERVER-RENDERED (Ruby Date math) so a\nno-JS page shows a valid calendar; this controller adds month navigation\n(regenerating the 42-cell grid from plain Date math - reusing the day\nbutton DOM, no innerHTML churn), single-date selection (writing the\nhidden input + the data-selected/aria vocabulary), and roving arrow-key\nfocus over the days. Selection is a real form value; the DatePicker\ncomposes this inside a Popover.\n\nRange mode: mode=\"range\" swaps the click path for a\ntranscription of an MIT-licensed range-selection algorithm (source and\nlicense in THIRD_PARTY_NOTICES.md) and the reflection\nfor the range vocabulary (data-range-start/middle/end - dictionary\nclasses that shipped inert until range mode). The form value is TWO\nhidden inputs (name[start]/name[end] - the wire shape is poetry's).\nThe transcribed semantics hold exactly: an incomplete\nstart-only pick renders as a plain selected single day; the range\nvocabulary appears only once the range completes.\n\nDropdown caption (caption_layout: :dropdown), the invisible-select overlay\npattern: each [data-calendar-unit=month|year] wrapper holds a visible\ntext label (calendar-dropdown-value) with the real select stretched\ninvisibly over it - #jump reads the selects, #render reflects\nnavigation back into both select values AND label text (no caption\ntarget in that mode). Week numbers: one role=rowheader per week; each\nrow's Thursday decides the ISO number (matches Ruby Date#cweek under\nany week_start).\n\nWhat it keeps true as the month changes: each day's accessible name (its\nfull date with the weekday, from the server's strftime format and\nlocalized names), the grid's name (the month shown), the arrows'\naria-disabled (a turn that can reach no day between min and max is\nrefused), the rows the month needs (fixedWeeks false hides the others)\nand the neighbouring months' days disabled (outsideDays \"disabled\").\nToday is the browser's local date unless the server gave one. In range\nmode the selection target (the grid's aria-describedby) says the chosen\nrange as it changes.\n\nSeveral months: the server renders one grid target per month, each with\nits own caption target, 42 day targets and six week rows, in order. The\nmonth value is the FIRST month shown and the others follow it, so the\ncount is read from the grid targets and never stored. A day two months\nshow (the fill of one, a day of the other) is two buttons with one date:\nselection, the range and today mark both, and focus and the tab stop go\nto the one in the day's own month. The previous arrow is refused by the\nfirst month's edge and the next by the last month's; arrow keys cross\nbetween the months shown with no turn, and a key that leaves them turns\nas the arrow that way would - one month, or the months shown under\npagedNavigation, where the months stay between min and max.\n\nUnavailable days: the unavailable value lists the days that cannot be\npicked - a weekday number, a day, or two days and every day between\nthem. Such a day is a second state beside disabled: its button wears\ndata-unavailable and aria-disabled and is never natively disabled for\nit, so focus, the arrow keys and the tab stop treat it as any day, and\nonly a pick is refused. Every month change stamps the days again from\nthe list, and a list written from outside redraws. In range mode,\nwhile contiguous is true, a pick that would make a range holding an\nunavailable day starts a new range at the picked day; contiguous false\nlets the range run across, and the days inside keep the range's marks.\n\nUnder a Turbo morph the pick is the person's while it differs from the\none the server rendered last, and the months they turned to stay with\nit; otherwise both are the server's. A form reset gives the server's\nlast. A hidden input has no default to compare with, so the served\nvalue holds the server's pick while another stands in its place.\nNeither is a pick, so neither sends the change event: the restore event\ntells whatever draws the pick (the DatePicker) to draw it again.\n\n**Targets**: `caption`, `day`, `endInput`, `grid`, `input`, `nextButton`, `previousButton`, `selection`, `startInput`\n\n**Values**:\n- `month` (String): The displayed month as YYYY-MM; navigation moves it, and a selection outside it follows.\n- `selected` (String): the visible month, \"YYYY-MM\"\n- `mode` (String, default: \"single\"): the chosen date, \"YYYY-MM-DD\" (or \"\")\n- `rangeStart` (String): \"single\" | \"range\"\n- `rangeEnd` (String): \"YYYY-MM-DD\" (or \"\")\n- `served` (String): The server's last pick while another stands in its place, a range as \"start/end\"; written by the controller, never by the server.\n- `weekStart` (Number, default: 0): The first day of the week, 0 for Sunday through 6 for Saturday.\n- `min` (String): 0 = Sunday\n- `max` (String): The latest selectable date as ISO; later days are disabled.\n- `today` (String): The server's today as ISO, only when the page pinned one; empty, today is the browser's local date.\n- `fixedWeeks` (Boolean, default: true): Six week rows in every month (true), or only the rows the month needs.\n- `outsideDays` (String, default: \"selectable\"): \"selectable\" keeps the neighbouring months' days live; \"disabled\" disables them.\n- `pagedNavigation` (Boolean, default: false): With several months: an arrow turns by the months shown (true) or by one month (false).\n- `unavailable` (Array, default: []): The days that cannot be picked, from the server: a number is a weekday (0 for Sunday), \"YYYY-MM-DD\" a day, and \"from/to\" two days and every day between them (a side left empty has no bound).\n- `contiguous` (Boolean, default: true): Range mode: a range may not hold an unavailable day (true), or may run across one (false).\n- `monthNames` (Array, default: [\"January\", \"February\", \"March\", \"April\", \"May\", \"June\", \"July\", \"August\", \"September\", \"October\", \"November\", \"December\"]): The localized month names, handed down by the SERVER (Ruby I18n) so the JS caption needs no Intl - correct under app locale AND in the Intl-less dommy engine. English is the fallback.\n- `dayNames` (Array, default: [\"Sunday\", \"Monday\", \"Tuesday\", \"Wednesday\", \"Thursday\", \"Friday\", \"Saturday\"]): The localized day names, Sunday first, from the server like the month names.\n- `dayLabelFormat` (String, default: \"%A, %B %-d, %Y\"): A day's accessible name as strftime (the server's locale format): %A, %B, %d, %-d, %e, %m, %-m, %Y and %% are read, anything else is kept.\n- `rangeDescription` (String, default: \"Selected range: {start} to {end}\"): Range mode's description of a complete range, {start} and {end} the two days' names (the server's locale text).\n\n**Events**: `poetry:calendar:change`, `poetry:calendar:restore`",
       "examples": [],
       "file": "app/javascript/poetry/core/calendar_controller.js",
       "methods": [
@@ -5172,7 +5442,19 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 142
+          "line": 158
+        },
+        {
+          "name": "disconnect",
+          "scope": "instance",
+          "group": null,
+          "signature": "disconnect()",
+          "docstring": "Unwires the morph and form-reset listeners.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/calendar_controller.js",
+          "line": 183
         },
         {
           "name": "previousMonth",
@@ -5184,7 +5466,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 150
+          "line": 188
         },
         {
           "name": "nextMonth",
@@ -5196,7 +5478,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 155
+          "line": 193
         },
         {
           "name": "jump",
@@ -5208,7 +5490,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 237
+          "line": 275
         },
         {
           "name": "select",
@@ -5228,7 +5510,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 255
+          "line": 293
         },
         {
           "name": "keydown",
@@ -5253,7 +5535,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 350
+          "line": 390
         },
         {
           "name": "selectedValueChanged",
@@ -5265,7 +5547,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 470
+          "line": 510
         },
         {
           "name": "monthValueChanged",
@@ -5277,7 +5559,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 475
+          "line": 518
         },
         {
           "name": "unavailableValueChanged",
@@ -5289,7 +5571,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/calendar_controller.js",
-          "line": 484
+          "line": 527
         }
       ],
       "constants": []
@@ -5609,7 +5891,7 @@
       "path": "poetry--core--combobox",
       "type": "controller",
       "superclass": null,
-      "docstring": "The Combobox ORCHESTRATOR: Select's shell\nx Command's engine, composed VIA THE EVENT CONTRACT ONLY - this thin\ncontroller owns open/close + the commit pipeline + autofill adoption and\nlistens for the embedded engine's poetry:command:select; it contains NO\nfilter/highlight/scoring code (Command owns those) and Command gained no\ncombobox code (engine purity, fenced both directions by the conformance\ngreps). What it shares with SelectController is the SKELETON, the\noverlay machine in behaviors/overlay.js (show and hide sequencing,\nthe late portal, the layer tokens, the vetoes); the policies (the\nnative-first 5-step pipeline, the adoption path, the three deltas\nbelow) stay here. A facade over the policies was evaluated and\ndeclined once, and that call stands: only the sequence is shared.\n\nTHE THREE DELIBERATE DELTAS vs Select, each pinned by tests so neither\nsibling's rules leak:\n- open focuses the COMMAND INPUT for every reason (a combobox session is\n  a TYPING session - APG editable combobox); the selected option gets the\n  HIGHLIGHT (activedescendant, via the Command controller) + scroll, not\n  DOM focus;\n- Tab while open CLOSES WITHOUT COMMIT and lets focus proceed (Popover\n  semantics, modal:false default; modal:true restores the trap) - Select\n  is Tab-inert;\n- a printable key on the CLOSED trigger OPENS and SEEDS the filter\n  (typing filters, never blind-commits) - Select's closed-trigger\n  typeahead-commit does NOT port.\n\nTWO MEANINGS, TWO ATTRIBUTES, ONE LIST: data-highlighted +\naria-activedescendant = position (Command's, never aria-selected);\naria-selected + data-selected + the indicator = the COMMITTED value\n(Select's twin-write, written only here, in the pipeline).\n\nTHE SYNC INVARIANT (Select's, inherited): native_select.value, the value\nValue, the twin-write, and the display never diverge - every write path\nfunnels through #apply, NATIVE FIRST (serialization truth is never\nbehind the facade), with real bubbling change/input on the native so\nTurbo auto-submit and form listeners work unmodified.\n\nMULTIPLE (the input-inside layout): the value is a\nLIST (the value Value carries a JSON array over the same String seam),\nthe native is a <select multiple> posting name[], and the trigger is\nreplaced by the chips FIELD - one chip per committed value IN VALUE\nORDER with the filter input inline after them (data-slot=combobox-chip-input,\nwhich the engine resolves too; the engine itself rides the ROOT).\nSelection TOGGLES and the popup STAYS OPEN; chips take REAL DOM focus\n(:focus-visible styles it - never data-highlighted) and focusing a chip\ncloses the popup; Backspace on the empty input removes the last chip;\nEscape on the CLOSED popup clears the query and wipes the selection.\nThe input NEVER mirrors selection text; single-mode paths are\nbehavior-identical.\n\n**Values**:\n- `open` (Boolean, default: false): Whether the popup is open.\n- `value` (String, default: \"\"): Single: the committed value. multiple: a JSON array over the same String seam (parsed by #listValues, serialized by #applyValues).\n- `modal` (Boolean, default: false): DEFAULT FALSE - Popover semantics (Tab-out closes, no scrim); true restores the focus-scope trap for dialog-critical pickers.\n- `multiple` (Boolean, default: false): multiple: the value is a LIST, the trigger is the chips field, selection toggles, the popup stays open on select.\n\n**Events**: `poetry:combobox:change`, `poetry:combobox:closed`, `poetry:combobox:open`, `poetry:combobox:select`",
+      "docstring": "The Combobox ORCHESTRATOR: Select's shell\nx Command's engine, composed VIA THE EVENT CONTRACT ONLY - this thin\ncontroller owns open/close + the commit pipeline + autofill adoption and\nlistens for the embedded engine's poetry:command:select; it contains NO\nfilter/highlight/scoring code (Command owns those) and Command gained no\ncombobox code (engine purity, fenced both directions by the conformance\ngreps). What it shares with SelectController is the SKELETON, the\noverlay machine in behaviors/overlay.js (show and hide sequencing,\nthe late portal, the layer tokens, the vetoes); the policies (the\nnative-first 5-step pipeline, the adoption path, the three deltas\nbelow) stay here. A facade over the policies was evaluated and\ndeclined once, and that call stands: only the sequence is shared.\n\nTHE THREE DELIBERATE DELTAS vs Select, each pinned by tests so neither\nsibling's rules leak:\n- open focuses the COMMAND INPUT for every reason (a combobox session is\n  a TYPING session - APG editable combobox); the selected option gets the\n  HIGHLIGHT (activedescendant, via the Command controller) + scroll, not\n  DOM focus;\n- Tab while open CLOSES WITHOUT COMMIT and lets focus proceed (Popover\n  semantics, modal:false default; modal:true restores the trap) - Select\n  is Tab-inert;\n- a printable key on the CLOSED trigger OPENS and SEEDS the filter\n  (typing filters, never blind-commits) - Select's closed-trigger\n  typeahead-commit does NOT port.\n\nTWO MEANINGS, TWO ATTRIBUTES, ONE LIST: data-highlighted +\naria-activedescendant = position (Command's, never aria-selected);\naria-selected + data-selected + the indicator = the COMMITTED value\n(Select's twin-write, written only here, in the pipeline).\n\nTHE SYNC INVARIANT (Select's, inherited): native_select.value, the value\nValue, the twin-write, and the display never diverge - every write path\nfunnels through #apply, NATIVE FIRST (serialization truth is never\nbehind the facade), with real bubbling change/input on the native so\nTurbo auto-submit and form listeners work unmodified.\n\nMULTIPLE (the input-inside layout): the value is a\nLIST (the value Value carries a JSON array over the same String seam),\nthe native is a <select multiple> posting name[], and the trigger is\nreplaced by the chips FIELD - one chip per committed value IN VALUE\nORDER with the filter input inline after them (data-slot=combobox-chip-input,\nwhich the engine resolves too; the engine itself rides the ROOT).\nSelection TOGGLES and the popup STAYS OPEN; chips take REAL DOM focus\n(:focus-visible styles it - never data-highlighted) and focusing a chip\ncloses the popup; Backspace on the empty input removes the last chip;\nEscape on the CLOSED popup clears the query and wipes the selection.\nThe input NEVER mirrors selection text; single-mode paths are\nbehavior-identical.\n\nUnder a Turbo morph the choice is the person's while it differs from the\none the server rendered last, and the server's otherwise; where several\nare taken each option is asked about on its own. A form reset gives the\nserver's last. Neither is a person's change, so neither sends an event.\nAn option the new render no longer lists is let go, except where the\nserver loads the list as one types (the engine's filter off): there the\npage never listed it, and the person's pick stays with its option.\n\n**Values**:\n- `open` (Boolean, default: false): Whether the popup is open.\n- `value` (String, default: \"\"): Single: the committed value. multiple: a JSON array over the same String seam (parsed by #listValues, serialized by #applyValues).\n- `modal` (Boolean, default: false): DEFAULT FALSE - Popover semantics (Tab-out closes, no scrim); true restores the focus-scope trap for dialog-critical pickers.\n- `multiple` (Boolean, default: false): multiple: the value is a LIST, the trigger is the chips field, selection toggles, the popup stays open on select.\n\n**Events**: `poetry:combobox:change`, `poetry:combobox:closed`, `poetry:combobox:open`, `poetry:combobox:select`",
       "examples": [],
       "file": "app/javascript/poetry/core/combobox_controller.js",
       "methods": [
@@ -5623,7 +5905,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 116
+          "line": 130
         },
         {
           "name": "disconnect",
@@ -5635,7 +5917,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 171
+          "line": 193
         },
         {
           "name": "openValueChanged",
@@ -5655,7 +5937,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 183
+          "line": 205
         },
         {
           "name": "valueValueChanged",
@@ -5675,7 +5957,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 196
+          "line": 218
         },
         {
           "name": "toggle",
@@ -5687,7 +5969,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 216
+          "line": 238
         },
         {
           "name": "triggerKeydown",
@@ -5707,7 +5989,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 231
+          "line": 253
         },
         {
           "name": "chipsPointerdown",
@@ -5727,7 +6009,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 256
+          "line": 278
         },
         {
           "name": "inputKeydown",
@@ -5747,7 +6029,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 281
+          "line": 303
         },
         {
           "name": "chipKeydown",
@@ -5767,7 +6049,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 337
+          "line": 359
         },
         {
           "name": "removeChip",
@@ -5787,7 +6069,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 390
+          "line": 412
         },
         {
           "name": "clear",
@@ -5804,7 +6086,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 419
+          "line": 441
         },
         {
           "name": "open",
@@ -5838,7 +6120,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 441
+          "line": 463
         },
         {
           "name": "close",
@@ -5858,7 +6140,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 451
+          "line": 473
         },
         {
           "name": "setValue",
@@ -5883,7 +6165,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 463
+          "line": 485
         },
         {
           "name": "nativeChanged",
@@ -5895,7 +6177,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 493
+          "line": 515
         }
       ],
       "constants": []
@@ -6795,10 +7077,34 @@
       "path": "poetry--core--date-picker",
       "type": "controller",
       "superclass": null,
-      "docstring": "The DatePicker glue: the thin coordinator between a Popover and\nthe Calendar it wraps. The Calendar owns selection + the form value (its\nname: hidden input); this controller only reacts to the calendar's change\nevent to (a) write the human-formatted date into the trigger label and\n(b) close the popover so the pick feels complete. Everything hard is\nalready done by poetry--core--calendar and poetry--core--popover.\n\n**Targets**: `input`, `label`\n\n**Values**:\n- `placeholder` (String, default: \"Pick a date\"): The trigger text while no date is chosen.\n- `mode` (String, default: \"single\"): single picks one date; range picks a start and an end.\n- `locale` (String, default: \"en-US\"): The locale the chosen date is formatted in.",
+      "docstring": "The DatePicker glue: the thin coordinator between a Popover and\nthe Calendar it wraps. The Calendar owns selection + the form value (its\nname: hidden input); this controller only reacts to the calendar's change\nevent to (a) write the human-formatted date into the trigger label and\n(b) close the popover so the pick feels complete. Everything hard is\nalready done by poetry--core--calendar and poetry--core--popover. After a\nTurbo morph or a form reset the calendar says which pick it kept or took\nback, and the label, or the text of the input variant, is written again\nfrom it; the popover stays as it is.\n\n**Targets**: `input`, `label`\n\n**Values**:\n- `placeholder` (String, default: \"Pick a date\"): The trigger text while no date is chosen.\n- `mode` (String, default: \"single\"): single picks one date; range picks a start and an end.\n- `locale` (String, default: \"en-US\"): The locale the chosen date is formatted in.",
       "examples": [],
       "file": "app/javascript/poetry/core/date_picker_controller.js",
       "methods": [
+        {
+          "name": "connect",
+          "scope": "instance",
+          "group": null,
+          "signature": "connect()",
+          "docstring": "Hears a morph reach the picker and the calendar settle after it.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/date_picker_controller.js",
+          "line": 32
+        },
+        {
+          "name": "disconnect",
+          "scope": "instance",
+          "group": null,
+          "signature": "disconnect()",
+          "docstring": "Unwires both listeners.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/date_picker_controller.js",
+          "line": 42
+        },
         {
           "name": "picked",
           "scope": "instance",
@@ -6817,7 +7123,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_picker_controller.js",
-          "line": 32
+          "line": 56
         },
         {
           "name": "inputChanged",
@@ -6829,7 +7135,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_picker_controller.js",
-          "line": 61
+          "line": 79
         },
         {
           "name": "inputKeydown",
@@ -6849,7 +7155,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_picker_controller.js",
-          "line": 83
+          "line": 96
         },
         {
           "name": "triggerKeydown",
@@ -6869,7 +7175,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_picker_controller.js",
-          "line": 97
+          "line": 110
         }
       ],
       "constants": []
@@ -8601,7 +8907,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 61
+          "line": 62
         },
         {
           "name": "disconnect",
@@ -8613,7 +8919,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 91
+          "line": 92
         },
         {
           "name": "toggle",
@@ -8633,7 +8939,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 106
+          "line": 107
         },
         {
           "name": "scheduleOpen",
@@ -8653,7 +8959,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 128
+          "line": 129
         },
         {
           "name": "scheduleClose",
@@ -8673,7 +8979,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 151
+          "line": 152
         },
         {
           "name": "cancelClose",
@@ -8685,14 +8991,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 163
+          "line": 164
         },
         {
           "name": "keydown",
           "scope": "instance",
           "group": null,
           "signature": "keydown(event)",
-          "docstring": "The root's keydown action: Escape closes and refocuses the trigger;\nArrowLeft/Right move between the bar's stops (triggers and top-level\nlinks).",
+          "docstring": "The root's keydown action: Escape closes and refocuses the trigger;\nArrowLeft/Right move between the bar's stops (triggers and top-level\nlinks), each to the stop on its side: under dir=\"rtl\" the next one is\nto the left.",
           "params": [
             {
               "name": "event",
@@ -8705,7 +9011,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 174
+          "line": 176
         },
         {
           "name": "focusLeft",
@@ -8725,7 +9031,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 219
+          "line": 222
         }
       ],
       "constants": []
@@ -8734,7 +9040,7 @@
       "path": "poetry--core--number-field",
       "type": "controller",
       "superclass": null,
-      "docstring": "NumberField: a formatted\nvisible <input type=text> over a hidden <input type=number> that is the\nform/validation truth - the spinbutton ARIA pattern is deliberately\nnot used. The controller owns stepping (arrows, steppers with\npress-and-hold, opt-in wheel), parse/clamp/format, and the two-input\nsync. Number | null value model: empty is null, never NaN. A textbox's\nvalue is not re-read when a key or a stepper changes it, so a stepped\nvalue is said through the shared polite live region, and each stepper\nis named after the field (\"Increase Quantity\").\n\nDeliberate v1 boundaries (documented in the component):\nno scrub area, Latin-digit parsing only (locale separators and\ncurrency/percent symbols ARE handled via Intl.formatToParts), and the\nserver renders the raw number - the display formats on connect.\n\n**Targets**: `decrement`, `hidden`, `increment`, `input`\n\n**Values**:\n- `min` (Number): The lowest value accepted; typing or stepping below it clamps.\n- `max` (Number): The highest value accepted; typing or stepping above it clamps.\n- `step` (Number, default: 1): The amount an arrow key or a stepper changes the value by.\n- `largeStep` (Number, default: 10): The step with Shift held.\n- `smallStep` (Number, default: 0.1): The step with Alt held.\n- `snap` (Boolean): Whether a typed value snaps to the nearest step.\n- `wheel` (Boolean): Whether the mouse wheel changes the value while the input is focused.\n- `format` (Object): Intl.NumberFormat options the visible value is formatted with (a style, a currency, the digits).\n- `locale` (String): The locale the visible value is formatted in; empty follows the browser.\n- `stepperLabels` (Object): The steppers' localized names around the field's name, keyed increment and decrement, each holding %{label} (\"Increase %{label}\").\n\n**Events**: `poetry:number-field:change`, `poetry:number-field:commit`",
+      "docstring": "NumberField: a formatted\nvisible <input type=text> over a hidden <input type=number> that is the\nform/validation truth - the spinbutton ARIA pattern is deliberately\nnot used. The controller owns stepping (arrows, steppers with\npress-and-hold, opt-in wheel), parse/clamp/format, and the two-input\nsync. Number | null value model: empty is null, never NaN. A textbox's\nvalue is not re-read when a key or a stepper changes it, so a stepped\nvalue is said through the shared polite live region, and each stepper\nis named after the field (\"Increase Quantity\").\n\nDeliberate v1 boundaries (documented in the component):\nno scrub area, Latin-digit parsing only (locale separators and\ncurrency/percent symbols ARE handled via Intl.formatToParts), and the\nserver renders the raw number - the display formats on connect.\n\nUnder a Turbo morph the hidden input alone says whose the value is: the\nperson's while it differs from the one the server rendered last, the\nserver's otherwise, as for any form control. The visible input, which\nnever holds what the server rendered once it is formatted, shows that\nvalue; text a person is still typing stays while the value does. A form\nreset gives the server's last. Neither sends an event.\n\n**Targets**: `decrement`, `hidden`, `increment`, `input`\n\n**Values**:\n- `min` (Number): The lowest value accepted; typing or stepping below it clamps.\n- `max` (Number): The highest value accepted; typing or stepping above it clamps.\n- `step` (Number, default: 1): The amount an arrow key or a stepper changes the value by.\n- `largeStep` (Number, default: 10): The step with Shift held.\n- `smallStep` (Number, default: 0.1): The step with Alt held.\n- `snap` (Boolean): Whether a typed value snaps to the nearest step.\n- `wheel` (Boolean): Whether the mouse wheel changes the value while the input is focused.\n- `format` (Object): Intl.NumberFormat options the visible value is formatted with (a style, a currency, the digits).\n- `locale` (String): The locale the visible value is formatted in; empty follows the browser.\n- `stepperLabels` (Object): The steppers' localized names around the field's name, keyed increment and decrement, each holding %{label} (\"Increase %{label}\").\n\n**Events**: `poetry:number-field:change`, `poetry:number-field:commit`",
       "examples": [],
       "file": "app/javascript/poetry/core/number_field_controller.js",
       "methods": [
@@ -8748,7 +9054,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 74
+          "line": 83
         },
         {
           "name": "disconnect",
@@ -8760,7 +9066,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 95
+          "line": 115
         },
         {
           "name": "keydown",
@@ -8780,7 +9086,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 114
+          "line": 134
         },
         {
           "name": "input",
@@ -8792,7 +9098,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 146
+          "line": 166
         },
         {
           "name": "blur",
@@ -8804,7 +9110,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 162
+          "line": 182
         },
         {
           "name": "press",
@@ -8824,7 +9130,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 185
+          "line": 205
         },
         {
           "name": "tap",
@@ -8844,7 +9150,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 209
+          "line": 229
         },
         {
           "name": "leave",
@@ -8856,7 +9162,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 221
+          "line": 241
         },
         {
           "name": "hiddenChanged",
@@ -8868,7 +9174,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 526
+          "line": 564
         }
       ],
       "constants": []
@@ -9106,7 +9412,7 @@
       "path": "poetry--core--popper",
       "type": "controller",
       "superclass": null,
-      "docstring": "The anchored-positioning primitive: one\ncontroller over the VENDORED @floating-ui/dom. A fixed middleware\npipeline - offset -> shift -> flip (both gated on avoidCollisions)\n-> size -> arrow (when an arrow target exists) -> hide - and a fixed\noutput contract: data-side / data-align mirror the RESOLVED placement\n(after flip), and the content gets the sizing CSS vars\n(--transform-origin / -available-width / -available-height /\n-anchor-width / -anchor-height) so ported Tailwind classes like\ndata-[side=top]:slide-in-from-bottom-2 and\nmax-h-[var(--available-height)] work unchanged.\n\nThe Arrow stays a markup primitive: any [data-slot=popper-arrow]\nmarked as the arrow target is positioned + given data-side here; the SVG\nitself is poetry-ui's business.\n\nVIRTUAL-ANCHOR mode (the ContextMenu contract): a non-empty anchorPoint\nvalue - canonically the data-poetry--core--popper-anchor-point=\"x,y\"\nattribute on the controller root (the DOM is the store) - floats against a\nfloating-ui VirtualElement: a zero-size rect at (x,y) client coords.\nThe resolved ELEMENT anchor rides along as\ncontextElement so autoUpdate still tracks ancestor scroll/resize.\nsetAnchor(x, y) is the ergonomics wrapper ContextMenu calls from its\ncontextmenu / long-press handlers; clearing the value returns to plain\nelement anchoring.\n\nConsumers: Popover, Dropdown/Context Menu, Tooltip, HoverCard, Select,\nCombobox, Menubar.\n\n**Targets**: `anchor`, `arrow`, `content`\n\n**Values**:\n- `anchor` (String, default: \"\"): Anchor fallback chain: anchor target -> this selector -> the element's previousElementSibling (the natural trigger-then-content markup shape).\n- `anchorPoint` (String, default: \"\"): \"x,y\" client coords -> virtual-anchor mode (see the header). Empty = element anchoring. Reactive: changing it re-arms autoUpdate.\n- `side` (String, default: \"bottom\"): The side of the anchor the content opens on: top, right, bottom or left.\n- `align` (String, default: \"center\"): top | right | bottom | left\n- `sideOffset` (Number, default: 0): start | center | end\n- `alignOffset` (Number, default: 0): The offset, in pixels, along the alignment axis.\n- `avoidCollisions` (Boolean, default: true): Whether the placement flips and shifts to stay inside the viewport.\n- `strategy` (String, default: \"fixed\"): The CSS positioning strategy, fixed or absolute.",
+      "docstring": "The anchored-positioning primitive: one\ncontroller over the VENDORED @floating-ui/dom. A fixed middleware\npipeline - offset -> shift -> flip (both gated on avoidCollisions)\n-> size -> arrow (when an arrow target exists) -> hide - and a fixed\noutput contract: data-side / data-align mirror the RESOLVED placement\n(after flip), and the content gets the sizing CSS vars\n(--transform-origin / -available-width / -available-height /\n-anchor-width / -anchor-height) so ported Tailwind classes like\ndata-[side=top]:slide-in-from-bottom-2 and\nmax-h-[var(--available-height)] work unchanged.\n\nThe Arrow stays a markup primitive: any [data-slot=popper-arrow]\nmarked as the arrow target is positioned + given data-side here; the SVG\nitself is poetry-ui's business.\n\nVIRTUAL-ANCHOR mode (the ContextMenu contract): a non-empty anchorPoint\nvalue - canonically the data-poetry--core--popper-anchor-point=\"x,y\"\nattribute on the controller root (the DOM is the store) - floats against a\nfloating-ui VirtualElement: a zero-size rect at (x,y) client coords.\nThe resolved ELEMENT anchor rides along as\ncontextElement so autoUpdate still tracks ancestor scroll/resize.\nsetAnchor(x, y) is the ergonomics wrapper ContextMenu calls from its\ncontextmenu / long-press handlers; clearing the value returns to plain\nelement anchoring.\n\nConsumers: Popover, Dropdown/Context Menu, Tooltip, HoverCard, Select,\nCombobox, Menubar.\n\n**Targets**: `anchor`, `arrow`, `content`\n\n**Values**:\n- `anchor` (String, default: \"\"): Anchor fallback chain: anchor target -> this selector -> the element's previousElementSibling (the natural trigger-then-content markup shape).\n- `anchorPoint` (String, default: \"\"): \"x,y\" client coords -> virtual-anchor mode (see the header). Empty = element anchoring. Reactive: changing it re-arms autoUpdate.\n- `side` (String, default: \"bottom\"): The side of the anchor the content opens on: top, right, bottom or left, or inline-start or inline-end, the side its text starts from or the one it ends on.\n- `align` (String, default: \"center\"): top | right | bottom | left | inline-start | inline-end\n- `sideOffset` (Number, default: 0): start | center | end\n- `alignOffset` (Number, default: 0): The offset, in pixels, along the alignment axis.\n- `avoidCollisions` (Boolean, default: true): Whether the placement flips and shifts to stay inside the viewport.\n- `strategy` (String, default: \"fixed\"): The CSS positioning strategy, fixed or absolute.",
       "examples": [],
       "file": "app/javascript/poetry/core/popper_controller.js",
       "methods": [
@@ -9120,7 +9426,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/popper_controller.js",
-          "line": 94
+          "line": 103
         },
         {
           "name": "disconnect",
@@ -9132,7 +9438,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/popper_controller.js",
-          "line": 100
+          "line": 109
         },
         {
           "name": "anchorPointValueChanged",
@@ -9144,7 +9450,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/popper_controller.js",
-          "line": 112
+          "line": 121
         },
         {
           "name": "strategyValueChanged",
@@ -9156,7 +9462,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/popper_controller.js",
-          "line": 124
+          "line": 133
         },
         {
           "name": "reposition",
@@ -9173,7 +9479,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/popper_controller.js",
-          "line": 138
+          "line": 147
         },
         {
           "name": "setAnchor",
@@ -9205,7 +9511,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/popper_controller.js",
-          "line": 152
+          "line": 161
         },
         {
           "name": "setAnchorElement",
@@ -9230,7 +9536,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/popper_controller.js",
-          "line": 168
+          "line": 177
         }
       ],
       "constants": []
@@ -9467,7 +9773,7 @@
       "path": "poetry--core--radio-group",
       "type": "controller",
       "superclass": null,
-      "docstring": "The RadioGroup checked-value machine (the Accordion composition shape):\nthis controller owns ONLY the value + attribute/input writes - ZERO\nkeyboard code. The shared poetry--core--roving-focus runs on the same\nroot in its DEFAULT tabindex-managing mode (one Tab stop) with the\norientation: \"both\" extension (all four arrows, APG radio), and this\ncontroller consumes its cancelable entry event to implement SELECTION\nFOLLOWS FOCUS: entry fires only on arrow/Home/End navigation - never on\nTab or click-focus - so checking on entry is exactly the APG contract\n(Tab into the group never changes the value; contractual).\n\nThe form story is the hidden-native-input rule: one <input type=radio>\nper item, shared name (aria-hidden, tabindex=-1) - native radio\nserialization, byte-identical to collection_radio_buttons. check() writes\nevery item's aria-checked/checked pair/indicator, sets the hidden input's\n.checked (the native group unchecks siblings; written explicitly anyway -\nbelt and braces), moves the roving tab stop to the checked item, and\ndispatches poetry:radio-group:change + native input/change on the newly\nchecked hidden input (Rails autosave/change-tracking listeners fire).\n\n**Targets**: `input`\n\n**Values**:\n- `value` (String, default: \"\"): The checked item's value; empty when none is checked.\n\n**Events**: `poetry:radio-group:change`",
+      "docstring": "The RadioGroup checked-value machine (the Accordion composition shape):\nthis controller owns ONLY the value + attribute/input writes - ZERO\nkeyboard code. The shared poetry--core--roving-focus runs on the same\nroot in its DEFAULT tabindex-managing mode (one Tab stop) with the\norientation: \"both\" extension (all four arrows, APG radio), and this\ncontroller consumes its cancelable entry event to implement SELECTION\nFOLLOWS FOCUS: entry fires only on arrow/Home/End navigation - never on\nTab or click-focus - so checking on entry is exactly the APG contract\n(Tab into the group never changes the value; contractual).\n\nThe form story is the hidden-native-input rule: one <input type=radio>\nper item, shared name (aria-hidden, tabindex=-1) - native radio\nserialization, byte-identical to collection_radio_buttons. check() writes\nevery item's aria-checked/checked pair/indicator, sets the hidden input's\n.checked (the native group unchecks siblings; written explicitly anyway -\nbelt and braces), moves the roving tab stop to the checked item, and\ndispatches poetry:radio-group:change + native input/change on the newly\nchecked hidden input (Rails autosave/change-tracking listeners fire).\n\nUnder a Turbo morph the group is one choice: the person's while it\ndiffers from the one the server rendered last (the inputs' defaults)\nand the new render still has its item, the server's otherwise. A form\nreset gives the server's last. Neither sends an event.\n\n**Targets**: `input`\n\n**Values**:\n- `value` (String, default: \"\"): The checked item's value; empty when none is checked.\n\n**Events**: `poetry:radio-group:change`",
       "examples": [],
       "file": "app/javascript/poetry/core/radio_group_controller.js",
       "methods": [
@@ -9481,7 +9787,19 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/radio_group_controller.js",
-          "line": 46
+          "line": 54
+        },
+        {
+          "name": "disconnect",
+          "scope": "instance",
+          "group": null,
+          "signature": "disconnect()",
+          "docstring": "Unwires the morph and form-reset listeners.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/radio_group_controller.js",
+          "line": 78
         },
         {
           "name": "check",
@@ -9501,7 +9819,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/radio_group_controller.js",
-          "line": 69
+          "line": 90
         },
         {
           "name": "entryCheck",
@@ -9521,7 +9839,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/radio_group_controller.js",
-          "line": 83
+          "line": 104
         },
         {
           "name": "setValue",
@@ -9541,7 +9859,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/radio_group_controller.js",
-          "line": 97
+          "line": 118
         },
         {
           "name": "valueValueChanged",
@@ -9568,7 +9886,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/radio_group_controller.js",
-          "line": 115
+          "line": 136
         }
       ],
       "constants": []
@@ -10067,7 +10385,7 @@
       "path": "poetry--core--select",
       "type": "controller",
       "superclass": null,
-      "docstring": "The Select listbox controller - the APG select-only combobox on the menus\nMACHINERY (popper markup-owned + focus-scope/dismissable/roving-focus\nactivated as layers + the shared typeahead helper) but deliberately NOT a\nmode of poetry--core--menu: everything menu-specific (submenus,\nclose_on_select, checkbox/radio aria-checked, edge-navigate, Tab-closes,\npointer-open-no-focus) is wrong for a listbox, and everything here is\ndead weight for menus.\n\nTHE SYNC INVARIANT (the component): native_select.value, the value Value,\naria-selected/data-selected on options, and the display text never diverge -\nevery write path (commit, closed-trigger typeahead, autofill adoption,\nprogrammatic setValue) funnels through #apply, which writes the NATIVE\nSELECT FIRST (serialization truth is never behind the facade), dispatches\nreal bubbling change/input on it (Turbo auto-submit and friends work\nunmodified), flips aria-selected + data-selected TOGETHER on every option,\nsyncs the value display from the option's item-text (data-text-value\noverride), toggles trigger[data-placeholder], then fires\npoetry:select:change.\n\nThree deltas vs the menu family, all deliberate and contractual:\n- Tab while open is INERT (a value picker resolves by commit or Esc);\n- open focuses the SELECTED option for EVERY reason, pointer included;\n- typeahead on the CLOSED trigger COMMITS the match without opening\n  (native <select> behavior), while open typeahead only moves focus.\n\nSEVERAL VALUES (the multiple Value): the value is a LIST, carried as a\nJSON array over the same String Value, and the native control is a\nselect that takes several. A press, Enter or Space on an option adds\nit to the list or takes it out, and the listbox STAYS OPEN: Escape, a\npress outside or the trigger closes it. The trigger shows the chosen\noptions' labels in the list's order, joined by the separator the value\ndisplay carries (data-separator, the server's translation), and the\nplaceholder for an empty list. A printable key on the closed trigger\ndoes nothing. The same invariant holds through #applyValues, native\nfirst; a change on the native select is adopted by membership, never\nby order, and a value no option carries is dropped from the list.\nThe change event's value, label and previous are then lists.\n\n**Values**:\n- `open` (Boolean, default: false): Whether the listbox is open.\n- `value` (String, default: \"\"): The selected option's value; empty when none is selected. With multiple, a JSON array of the selected values.\n- `multiple` (Boolean, default: false): Whether the select takes several values: a press toggles an option and the listbox stays open.\n- `modal` (Boolean, default: true): Whether the open listbox traps focus and blocks outside pointer events.\n- `loop` (Boolean, default: false): Whether arrow keys wrap from the last option to the first, and back.\n- `typeaheadTimeout` (Number, default: 1000): How long, in milliseconds, typed characters accumulate into one typeahead search.\n- `alignItemWithTrigger` (Boolean, default: false): Whether the listbox opens with the selected option over the trigger (fine pointers only).\n\n**Events**: `poetry:select:change`, `poetry:select:closed`, `poetry:select:open`, `poetry:select:select`",
+      "docstring": "The Select listbox controller - the APG select-only combobox on the menus\nMACHINERY (popper markup-owned + focus-scope/dismissable/roving-focus\nactivated as layers + the shared typeahead helper) but deliberately NOT a\nmode of poetry--core--menu: everything menu-specific (submenus,\nclose_on_select, checkbox/radio aria-checked, edge-navigate, Tab-closes,\npointer-open-no-focus) is wrong for a listbox, and everything here is\ndead weight for menus.\n\nTHE SYNC INVARIANT (the component): native_select.value, the value Value,\naria-selected/data-selected on options, and the display text never diverge -\nevery write path (commit, closed-trigger typeahead, autofill adoption,\nprogrammatic setValue) funnels through #apply, which writes the NATIVE\nSELECT FIRST (serialization truth is never behind the facade), dispatches\nreal bubbling change/input on it (Turbo auto-submit and friends work\nunmodified), flips aria-selected + data-selected TOGETHER on every option,\nsyncs the value display from the option's item-text (data-text-value\noverride), toggles trigger[data-placeholder], then fires\npoetry:select:change.\n\nThree deltas vs the menu family, all deliberate and contractual:\n- Tab while open is INERT (a value picker resolves by commit or Esc);\n- open focuses the SELECTED option for EVERY reason, pointer included;\n- typeahead on the CLOSED trigger COMMITS the match without opening\n  (native <select> behavior), while open typeahead only moves focus.\n\nSEVERAL VALUES (the multiple Value): the value is a LIST, carried as a\nJSON array over the same String Value, and the native control is a\nselect that takes several. A press, Enter or Space on an option adds\nit to the list or takes it out, and the listbox STAYS OPEN: Escape, a\npress outside or the trigger closes it. The trigger shows the chosen\noptions' labels in the list's order, joined by the separator the value\ndisplay carries (data-separator, the server's translation), and the\nplaceholder for an empty list. A printable key on the closed trigger\ndoes nothing. The same invariant holds through #applyValues, native\nfirst; a change on the native select is adopted by membership, never\nby order, and a value no option carries is dropped from the list.\nThe change event's value, label and previous are then lists.\n\nUnder a Turbo morph the choice is the person's while it differs from the\none the server rendered last, and the server's otherwise; where several\nare taken each option is asked about on its own. A form reset gives the\nserver's last. Neither is a person's change, so neither sends an event.\n\n**Values**:\n- `open` (Boolean, default: false): Whether the listbox is open.\n- `value` (String, default: \"\"): The selected option's value; empty when none is selected. With multiple, a JSON array of the selected values.\n- `multiple` (Boolean, default: false): Whether the select takes several values: a press toggles an option and the listbox stays open.\n- `modal` (Boolean, default: true): Whether the open listbox traps focus and blocks outside pointer events.\n- `loop` (Boolean, default: false): Whether arrow keys wrap from the last option to the first, and back.\n- `typeaheadTimeout` (Number, default: 1000): How long, in milliseconds, typed characters accumulate into one typeahead search.\n- `alignItemWithTrigger` (Boolean, default: false): Whether the listbox opens with the selected option over the trigger (fine pointers only).\n\n**Events**: `poetry:select:change`, `poetry:select:closed`, `poetry:select:open`, `poetry:select:select`",
       "examples": [],
       "file": "app/javascript/poetry/core/select_controller.js",
       "methods": [
@@ -10081,7 +10399,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 121
+          "line": 132
         },
         {
           "name": "disconnect",
@@ -10093,7 +10411,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 186
+          "line": 205
         },
         {
           "name": "openValueChanged",
@@ -10113,7 +10431,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 199
+          "line": 218
         },
         {
           "name": "valueValueChanged",
@@ -10133,7 +10451,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 213
+          "line": 232
         },
         {
           "name": "toggle",
@@ -10145,7 +10463,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 222
+          "line": 241
         },
         {
           "name": "triggerKeydown",
@@ -10165,7 +10483,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 237
+          "line": 256
         },
         {
           "name": "open",
@@ -10199,7 +10517,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 268
+          "line": 287
         },
         {
           "name": "close",
@@ -10219,7 +10537,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 279
+          "line": 298
         },
         {
           "name": "setValue",
@@ -10239,7 +10557,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 291
+          "line": 310
         },
         {
           "name": "commit",
@@ -10259,7 +10577,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 310
+          "line": 329
         },
         {
           "name": "keydown",
@@ -10279,7 +10597,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 333
+          "line": 352
         },
         {
           "name": "nativeChanged",
@@ -10291,7 +10609,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 385
+          "line": 404
         },
         {
           "name": "syncScrollButtons",
@@ -10303,7 +10621,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 407
+          "line": 426
         },
         {
           "name": "scrollHoldStart",
@@ -10323,7 +10641,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 426
+          "line": 445
         },
         {
           "name": "scrollHoldStop",
@@ -10335,7 +10653,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 445
+          "line": 464
         }
       ],
       "constants": []
@@ -10613,7 +10931,7 @@
       "path": "poetry--core--slider",
       "type": "controller",
       "superclass": null,
-      "docstring": "The Slider machine - the only form control with real math. Three concerns,\nnothing else:\n\n1. THE VALUE MATH (the pure core, unit-tested exhaustively): snap to the\n   step grid with decimal-precision rounding (a 0.1 grid lands on\n   0.3, never 0.30000000000000004), clamp to\n   [min, max], and clamp against neighbor thumbs +- the min gap\n   (minStepsBetweenThumbs * step) so range thumbs can never cross.\n\n2. TWO INPUT PATHS feeding it: the APG keyboard map per thumb (arrows\n   +-step, Shift+Arrow / PageUp / PageDown +-step*10, Home/End to the\n   thumb's EFFECTIVE min/max) with the orientation x RTL x inverted\n   resolution - horizontal RTL swaps Left/Right only, inverted flips the\n   whole axis, both compose (rtl + inverted = ltr math); and pointer\n   capture on the root - pointerdown jumps the NEAREST thumb (ties to\n   the later index, so stacked thumbs stay separable), the track\n   box is read ONCE at pointerdown (no per-frame layout), pointermove\n   projects the value ABSOLUTELY from the pointer position (overshoot\n   past a neighbor clamps, never swaps), pointerup or pointercancel commits.\n\n3. THE DOM PROJECTION: aria-valuemin/max/now per role=slider thumb - the\n   range bounds are DYNAMIC (neighbor-clamped, rewritten on every\n   neighbor move: APG multithumb), the --slider-start/--slider-end\n   geometry vars consumed by the calc() rules, and one hidden native\n   input per thumb. poetry:slider:change fires per mutation; commit\n   (pointerup / each keydown) syncs the\n   hidden inputs + dispatches native input/change so Rails listeners get\n   one event per gesture, not per frame. Each thumb's aria-valuetext is\n   rewritten with its value from the valueText format; with no format\n   (none given, or a server-side formatter that cannot travel) the\n   server's words stay while the thumb stands where they were written\n   for, and once it moves the thumb says its bare number. The readout\n   (the output target) carries the same words, a range as low-high\n   with an en dash.\n\nA thumb kept inside the track (thumbAlignment edge) has its centre\ntravel the track less one thumb, so the pointer is read over that span:\nthe thumb stays under the pointer at the ends as in the middle.\n\n**Targets**: `input`, `output`, `range`, `thumb`, `track`\n\n**Values**:\n- `min` (Number, default: 0): The lowest value of the track.\n- `max` (Number, default: 100): The highest value of the track.\n- `step` (Number, default: 1): The amount an arrow key changes a thumb by.\n- `value` (Array, default: []): The thumb values, one per thumb, in order.\n- `minStepsBetweenThumbs` (Number, default: 0): The least number of steps two thumbs keep between them.\n- `orientation` (String, default: \"horizontal\"): horizontal runs the track left to right; vertical runs it bottom to top.\n- `inverted` (Boolean, default: false): Whether the track runs in the opposite direction.\n- `thumbAlignment` (String, default: \"center\"): center seats a thumb's centre on its value; edge keeps the thumb inside the track, its centre travelling the track less one thumb.\n- `valueText` (String, default: \"\"): The words a thumb's value is put in, %{value} standing for the number (aria-valuetext and the readout); empty keeps the server's words only while the thumb stands where they were written for.\n\n**Events**: `poetry:slider:change`, `poetry:slider:commit`",
+      "docstring": "The Slider machine - the only form control with real math. Three concerns,\nnothing else:\n\n1. THE VALUE MATH (the pure core, unit-tested exhaustively): snap to the\n   step grid with decimal-precision rounding (a 0.1 grid lands on\n   0.3, never 0.30000000000000004), clamp to\n   [min, max], and clamp against neighbor thumbs +- the min gap\n   (minStepsBetweenThumbs * step) so range thumbs can never cross.\n\n2. TWO INPUT PATHS feeding it: the APG keyboard map per thumb (arrows\n   +-step, Shift+Arrow / PageUp / PageDown +-step*10, Home/End to the\n   thumb's EFFECTIVE min/max) with the orientation x RTL x inverted\n   resolution - horizontal RTL swaps Left/Right only, inverted flips the\n   whole axis, both compose (rtl + inverted = ltr math); and pointer\n   capture on the root - pointerdown jumps the NEAREST thumb (ties to\n   the later index, so stacked thumbs stay separable), the track\n   box is read ONCE at pointerdown (no per-frame layout), pointermove\n   projects the value ABSOLUTELY from the pointer position (overshoot\n   past a neighbor clamps, never swaps), pointerup or pointercancel commits.\n\n3. THE DOM PROJECTION: aria-valuemin/max/now per role=slider thumb - the\n   range bounds are DYNAMIC (neighbor-clamped, rewritten on every\n   neighbor move: APG multithumb), the --slider-start/--slider-end\n   geometry vars consumed by the calc() rules, and one hidden native\n   input per thumb. poetry:slider:change fires per mutation; commit\n   (pointerup / each keydown) syncs the\n   hidden inputs + dispatches native input/change so Rails listeners get\n   one event per gesture, not per frame. Each thumb's aria-valuetext is\n   rewritten with its value from the valueText format; with no format\n   (none given, or a server-side formatter that cannot travel) the\n   server's words stay while the thumb stands where they were written\n   for, and once it moves the thumb says its bare number. The readout\n   (the output target) carries the same words, a range as low-high\n   with an en dash.\n\nA thumb kept inside the track (thumbAlignment edge) has its centre\ntravel the track less one thumb, so the pointer is read over that span:\nthe thumb stays under the pointer at the ends as in the middle.\n\nUnder a Turbo morph the thumbs are one choice: the person's while it\ndiffers from the one the server rendered last, the server's otherwise,\nand a form reset gives the server's last. A hidden input has no\ndefault to compare with, so the served Value holds the server's while\nanother stands in its place. Neither sends an event.\n\n**Targets**: `input`, `output`, `range`, `thumb`, `track`\n\n**Values**:\n- `min` (Number, default: 0): The lowest value of the track.\n- `max` (Number, default: 100): The highest value of the track.\n- `step` (Number, default: 1): The amount an arrow key changes a thumb by.\n- `value` (Array, default: []): The thumb values, one per thumb, in order.\n- `served` (Array): What the server rendered last, while the value is a person's; written by the controller, never by the server.\n- `minStepsBetweenThumbs` (Number, default: 0): The least number of steps two thumbs keep between them.\n- `orientation` (String, default: \"horizontal\"): horizontal runs the track left to right; vertical runs it bottom to top.\n- `inverted` (Boolean, default: false): Whether the track runs in the opposite direction.\n- `thumbAlignment` (String, default: \"center\"): center seats a thumb's centre on its value; edge keeps the thumb inside the track, its centre travelling the track less one thumb.\n- `valueText` (String, default: \"\"): The words a thumb's value is put in, %{value} standing for the number (aria-valuetext and the readout); empty keeps the server's words only while the thumb stands where they were written for.\n\n**Events**: `poetry:slider:change`, `poetry:slider:commit`",
       "examples": [],
       "file": "app/javascript/poetry/core/slider_controller.js",
       "methods": [
@@ -10627,29 +10945,36 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/slider_controller.js",
-          "line": 90
+          "line": 102
         },
         {
           "name": "disconnect",
           "scope": "instance",
           "group": null,
           "signature": "disconnect()",
-          "docstring": "Ends any in-flight gesture without committing.",
+          "docstring": "Ends any in-flight gesture without committing and unwires the listeners.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/slider_controller.js",
-          "line": 102
+          "line": 123
         },
         {
           "name": "valueValueChanged",
           "scope": "instance",
           "group": null,
-          "signature": "valueValueChanged(value)",
+          "signature": "valueValueChanged(value, previous)",
           "docstring": "Stimulus value callback - controllable state: a host (outlet / Turbo\nStream) may own the value.",
           "params": [
             {
               "name": "value",
+              "types": [
+                "number[]"
+              ],
+              "text": ""
+            },
+            {
+              "name": "previous",
               "types": [
                 "number[]"
               ],
@@ -10659,7 +10984,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/slider_controller.js",
-          "line": 113
+          "line": 136
         },
         {
           "name": "keydown",
@@ -10679,7 +11004,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/slider_controller.js",
-          "line": 131
+          "line": 225
         },
         {
           "name": "pointerdown",
@@ -10699,7 +11024,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/slider_controller.js",
-          "line": 194
+          "line": 288
         },
         {
           "name": "setValue",
@@ -10719,7 +11044,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/slider_controller.js",
-          "line": 306
+          "line": 400
         }
       ],
       "constants": []
@@ -10966,7 +11291,7 @@
       "path": "poetry--core--table-selection",
       "type": "controller",
       "superclass": null,
-      "docstring": "The table row-selection engine (the SelectionManager\ncontract, checkbox-flavored) over Poetry Checkboxes: each box is a\nbutton[role=checkbox] run by its own checked controller, whose native\ninput is the form value (selected_ids[]). This controller adds what a\nlone checkbox cannot:\n\n- select-all with a real INDETERMINATE middle state, computed over\n  ENABLED rows only (disabled rows are skipped by select-all and\n  ranges - disabledBehavior 'selection').\n- Shift-click range selection off the ANCHOR model: the\n  anchor is the last plainly-toggled row; Shift sets every row in\n  anchor..target to the ANCHOR row's state (the checkbox idiom). A\n  row that is hidden (one under a closed parent, in a table whose\n  rows open) is no part of a range: a person ranges over the rows\n  they see.\n- aria-selected + data-selected mirrored onto rows, count announcements\n  through the announce singleton, and a bubbling selection-change event\n  the ActionBar block feeds on.\n- poetry:data-table:clear-selection (dispatched by the ActionBar's\n  Escape) clears everything from anywhere inside the wrapper.\n- A click on a row (rowClick, wired on the body rows when a host opts\n  in) toggles that row's box as a press on it would, Shift ranges\n  included; a click on a link, button, field or other control in the\n  row keeps its own job, as does a click that ends a text selection.\n  The box stays the row's keyboard and assistive-technology path.\n\nIt hears a box through the poetry:checkbox:change its checked\ncontroller dispatches, and every state it writes goes back THROUGH that\ncontroller (input first, a real change event, aria-checked and the\nchecked triple together - the checkbox_group recipe); the echoes of its\nown writes are muted while it applies them.\n\n**Targets**: `all`\n\n**Values**:\n- `label` (String, default: \"%{count} selected\"): The selection announcement, with %{count} replaced by the number of selected rows.\n\n**Events**: `poetry:data-table:selection-change`",
+      "docstring": "The table row-selection engine (the SelectionManager\ncontract, checkbox-flavored) over Poetry Checkboxes: each box is a\nbutton[role=checkbox] run by its own checked controller, whose native\ninput is the form value (selected_ids[]). This controller adds what a\nlone checkbox cannot:\n\n- select-all with a real INDETERMINATE middle state, computed over\n  ENABLED rows only (disabled rows are skipped by select-all and\n  ranges - disabledBehavior 'selection').\n- Shift-click range selection off the ANCHOR model: the\n  anchor is the last plainly-toggled row; Shift sets every row in\n  anchor..target to the ANCHOR row's state (the checkbox idiom). A\n  row that is hidden (one under a closed parent, in a table whose\n  rows open) is no part of a range: a person ranges over the rows\n  they see.\n- aria-selected + data-selected mirrored onto rows, count announcements\n  through the announce singleton, and a bubbling selection-change event\n  the ActionBar block feeds on.\n- poetry:data-table:clear-selection (dispatched by the ActionBar's\n  Escape) clears everything from anywhere inside the wrapper.\n- A click on a row (rowClick, wired on the body rows when a host opts\n  in) toggles that row's box as a press on it would, Shift ranges\n  included; a click on a link, button, field or other control in the\n  row keeps its own job, as does a click that ends a text selection.\n  The box stays the row's keyboard and assistive-technology path.\n\nIt hears a box through the poetry:checkbox:change its checked\ncontroller dispatches, and every state it writes goes back THROUGH that\ncontroller (input first, a real change event, aria-checked and the\nchecked triple together - the checkbox_group recipe); the echoes of its\nown writes are muted while it applies them.\n\nUnder a Turbo morph a tick belongs to its row, by the value the box\nposts: a box has no id of its own to be followed by, so the morph puts\na new one in its place, or hands one row's box to another when rows\ncome, go or change places. The ticks a person changed are read before\nthe morph writes anything and given back to the rows that are still\nthere; every other box says what the server rendered. The rows' marks\nand the select-all box are derived again. No box sends an event for it,\nnothing is announced, and selection-change is sent only when a selected\nrow went or came with the render.\n\n**Targets**: `all`\n\n**Values**:\n- `label` (String, default: \"%{count} selected\"): The selection announcement, with %{count} replaced by the number of selected rows.\n\n**Events**: `poetry:data-table:selection-change`",
       "examples": [],
       "file": "app/javascript/poetry/core/table_selection_controller.js",
       "methods": [
@@ -10980,19 +11305,19 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_selection_controller.js",
-          "line": 70
+          "line": 84
         },
         {
           "name": "disconnect",
           "scope": "instance",
           "group": null,
           "signature": "disconnect()",
-          "docstring": "Unwires the clear-selection listener.",
+          "docstring": "Unwires the clear-selection and morph listeners.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_selection_controller.js",
-          "line": 76
+          "line": 92
         },
         {
           "name": "toggled",
@@ -11012,7 +11337,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_selection_controller.js",
-          "line": 88
+          "line": 105
         },
         {
           "name": "press",
@@ -11032,7 +11357,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_selection_controller.js",
-          "line": 109
+          "line": 126
         },
         {
           "name": "rowClick",
@@ -11052,7 +11377,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_selection_controller.js",
-          "line": 123
+          "line": 140
         },
         {
           "name": "toggleAll",
@@ -11072,7 +11397,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/table_selection_controller.js",
-          "line": 140
+          "line": 157
         }
       ],
       "constants": []
@@ -11492,7 +11817,7 @@
       "path": "poetry--core--toggle-group",
       "type": "controller",
       "superclass": null,
-      "docstring": "The ToggleGroup value-set machine (the Accordion composition, second\nconsumer): this controller owns ONLY the pressed-values set + attribute\nwrites; the shared poetry--core--roving-focus on the same root owns the\nkeyboard (default tabindex-managing mode - one Tab stop). Items are DUMB\nbuttons (data-action -> group#toggle; poetry--core--pressed is NOT\nattached in group context - one owner, no event soup).\n\nThe role/vocabulary split, enforced here: type=single is\nRADIO semantics - items carry aria-checked (aria-pressed stripped) and\nre-pressing the sole pressed item deselects to EMPTY;\ntype=multiple is toolbar semantics - independent aria-pressed items. The\ncontroller reads type once and never mixes vocabularies; the bare\ndata-pressed presence boolean styles both types identically (Toggle's\nclasses just work).\n\nAfter every transition the PRESSED item becomes the roving tab stop\n(re-entering the group lands on the selection) -\nwritten directly as the tabindex stamp roving-focus adopts. A group\nwhose root has no roving focus of its own (a toolbar's toggle group)\nleaves the stops to the toolbar, whose arrows reach its items.\n\n**Values**:\n- `type` (String, default: \"single\"): single presses one item at a time; multiple lets any number stay pressed.\n\n**Events**: `poetry:toggle-group:change`",
+      "docstring": "The ToggleGroup value-set machine (the Accordion composition, second\nconsumer): this controller owns ONLY the pressed-values set + attribute\nwrites; the shared poetry--core--roving-focus on the same root owns the\nkeyboard (default tabindex-managing mode - one Tab stop). Items are DUMB\nbuttons (data-action -> group#toggle; poetry--core--pressed is NOT\nattached in group context - one owner, no event soup).\n\nThe role/vocabulary split, enforced here: type=single is\nRADIO semantics - items carry aria-checked (aria-pressed stripped) and\nre-pressing the sole pressed item deselects to EMPTY;\ntype=multiple is toolbar semantics - independent aria-pressed items. The\ncontroller reads type once and never mixes vocabularies; the bare\ndata-pressed presence boolean styles both types identically (Toggle's\nclasses just work).\n\nAfter every transition the PRESSED item becomes the roving tab stop\n(re-entering the group lands on the selection) -\nwritten directly as the tabindex stamp roving-focus adopts. A group\nwhose root has no roving focus of its own (a toolbar's toggle group)\nleaves the stops to the toolbar, whose arrows reach its items.\n\nUnder a Turbo morph a group that takes one is one choice: once a person\nhas pressed any item it stays as they left it until a full render, and\nuntil then it follows the server. The morph guard keeps the items a\nperson changed one by one, which left the item the server pressed\nbeside the person's. A pressed item the new render no longer has takes\nthe choice with it.\n\n**Values**:\n- `type` (String, default: \"single\"): single presses one item at a time; multiple lets any number stay pressed.\n\n**Events**: `poetry:toggle-group:change`",
       "examples": [],
       "file": "app/javascript/poetry/core/toggle_group_controller.js",
       "methods": [
@@ -11506,7 +11831,19 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/toggle_group_controller.js",
-          "line": 45
+          "line": 55
+        },
+        {
+          "name": "disconnect",
+          "scope": "instance",
+          "group": null,
+          "signature": "disconnect()",
+          "docstring": "Unwires the morph listeners.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/toggle_group_controller.js",
+          "line": 81
         },
         {
           "name": "toggle",
@@ -11526,7 +11863,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/toggle_group_controller.js",
-          "line": 63
+          "line": 94
         },
         {
           "name": "setValue",
@@ -11546,7 +11883,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/toggle_group_controller.js",
-          "line": 85
+          "line": 116
         }
       ],
       "constants": []
