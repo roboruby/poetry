@@ -1,4 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
+import { useFormReset } from "@poetry/controllers/behaviors/form_reset"
+import { useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 /**
  * The InputOTP projection (the single-input architecture, poetry's own
@@ -23,6 +26,12 @@ import { Controller } from "@hotwired/stimulus"
  * - poetry:otp:change fires per accepted mutation; poetry:otp:complete
  *   fires once when the value reaches length and re-arms below it (the
  *   enable-the-submit-button hook - it never submits).
+ *
+ * Through a Turbo morph the input answers for itself, as any form control
+ * does: the code is the person's while it differs from what the server
+ * rendered last, the server's otherwise. The morph writes the server's
+ * digits into the cells either way, so they are painted again from the
+ * input once it has passed, and after a form reset. Neither sends an event.
  */
 export default class OtpController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -49,14 +58,16 @@ export default class OtpController extends Controller {
    */
   connect() {
     this.#regex = this.#compile()
-    this.#lastValue = this.inputTarget.value
-    this.#completed = this.inputTarget.value.length >= this.lengthValue
-    this.#sync({ dispatch: false })
+    this.#adopt()
+
+    useMorphChoice(this, { choose: () => ({}), settle: () => this.#adopt() })
+    useFormReset(this, this.inputTarget.form, () => this.#adopt())
   }
 
-  /** Unbinds the document-level selectionchange listener. */
+  /** Unbinds the document-level selectionchange listener and the morph's and the form's. */
   disconnect() {
     this.#unbindSelection()
+    teardown(this)
   }
 
   /**
@@ -114,6 +125,13 @@ export default class OtpController extends Controller {
   }
 
   // --- the projection ---
+
+  /** Takes the input's value as it stands and paints it, with no event. */
+  #adopt() {
+    this.#sync({ dispatch: false })
+    this.#lastValue = this.inputTarget.value
+    this.#completed = this.#lastValue.length >= this.lengthValue
+  }
 
   #sync({ dispatch = true } = {}) {
     const input = this.inputTarget
@@ -193,12 +211,14 @@ export default class OtpController extends Controller {
   }
 
   // selectionchange is DOCUMENT-level: bind on focus, unbind on blur (the
-  // leak guard) - arrows/Home/End re-project without any input event.
+  // leak guard) - arrows/Home/End re-project without any input event. A
+  // caret that moves is no edit: a form reset moves it too, and what the
+  // reset put back is not the person's to be told of.
   #bindSelection() {
     if (this.#selectionListener) return
 
     this.#selectionListener = () => {
-      if (document.activeElement === this.inputTarget) this.#sync()
+      if (document.activeElement === this.inputTarget) this.#sync({ dispatch: false })
     }
     document.addEventListener("selectionchange", this.#selectionListener)
   }

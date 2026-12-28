@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
+import { morphChildren } from "./support/morph"
 
 // poetry--core--otp JS-unit: the projection invariant (input.value ==
 // painted cells, always), pattern filtering + paste splitting + truncation,
@@ -287,5 +288,60 @@ describe("poetry--core--otp", () => {
 
     expect(painted()).toBe("555555")
     expect(el("otp").value).toBe(painted())
+  })
+
+  describe("under a morph and a form reset", () => {
+    const serve = (value) => morphChildren(document.body, markup({ length: 4, value }))
+    const said = () => [painted(), el("otp").value]
+    const listen = () => {
+      const heard = []
+      for (const name of ["change", "complete"]) el("container").addEventListener(`poetry:otp:${name}`, () => heard.push(name))
+      return heard
+    }
+
+    beforeEach(async () => {
+      application.stop()
+      application = await mount({ length: 4, value: "1111" })
+    })
+
+    it("a code no one touched is the server's, drawn and posted", async () => {
+      const heard = listen()
+
+      await serve("33")
+      expect(said()).toEqual(["33", "33"])
+      await serve("4444")
+      expect(said()).toEqual(["4444", "4444"])
+      expect(heard).toEqual([])
+    })
+
+    it("the person's stays with its caret, and a reset gives the server's last, with no event", async () => {
+      focus()
+      write("2222", 1)
+      const heard = listen()
+
+      for (const value of ["1111", "3333"]) {
+        await serve(value)
+        expect(said()).toEqual(["2222", "2222"])
+        expect(el("otp").selectionStart).toBe(1)
+        expect(actives()).toEqual(["false", "true", "false", "false"])
+      }
+
+      el("form").reset()
+      // The browser says the caret moved before the next frame.
+      document.dispatchEvent(new Event("selectionchange"))
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      expect(said()).toEqual(["3333", "3333"])
+      expect(heard).toEqual([])
+    })
+
+    it("a code the server brings is where the next edit starts from", async () => {
+      await serve("33")
+      const heard = listen()
+
+      write("33")
+      expect(heard).toEqual([])
+      write("3334")
+      expect(heard).toEqual(["change", "complete"])
+    })
   })
 })

@@ -41,6 +41,7 @@
 
 ### Fixed
 
+- The `otp` controller draws the code it posts after a Turbo morph. A morph kept what a person had typed in the input and wrote the server's digits in the cells. The cells are painted from the input once the morph has passed, and after a form reset, with no event: a reset with the caret in the field sent `poetry:otp:change`.
 - The `shimmer` class follows `data-motion` on `<html>` before the system's preference, on any element. It read the system alone: under `data-motion="full"` it stood still where the system asks for less, and on an element of an app's own it went on under `data-motion="reduce"`. `tokens/aliases.css` defines the utility a second time beside the vendored one; an app gets it with its next `poetry:install`.
 - `tokens/aliases.css` holds how long a Navigation Menu's panel takes where a theme names no length, as `--tw-duration` in Tailwind's `theme` layer, under every theme's own rules.
 - A closing part runs its exit to the end on a slow device. `exitPresence` hides an element once the time its exit declares, and a tenth of a second more, is over, and it counted that time from before the first frame was drawn: where that frame came late, a popover or a dialog was gone at 80 to 90% of its exit. While the exit still runs, the wait now goes on, for a second at most.
