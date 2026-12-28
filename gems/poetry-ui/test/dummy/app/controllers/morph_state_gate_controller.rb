@@ -49,8 +49,10 @@ class MorphStateGateController < ApplicationController
   end
 
   # The fields that draw what is typed, and a questionnaire, by the picks
-  # cookie; the question cookie names the question the server opens.
+  # cookie; the question cookie names the question the server opens, and
+  # the code cookie a code of its own.
   def fields
+    @code = cookies[:code].presence
     @picks = cookies[:picks].presence || "a"
     @question = cookies[:question].presence || "one"
   end

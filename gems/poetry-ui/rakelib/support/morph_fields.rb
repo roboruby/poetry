@@ -111,9 +111,11 @@ class PoetryMorphFields
     question
     opened_again
     skipped_and_refused
+    refused_characters
     @failures
   ensure
-    @session.execute_script("document.cookie = 'picks=a; path=/'; document.cookie = 'question=one; path=/'")
+    @session.execute_script("document.cookie = 'picks=a; path=/'; document.cookie = 'question=one; path=/'; " \
+                            "document.cookie = 'code=; path=/'")
   end
 
   private
@@ -234,6 +236,28 @@ class PoetryMorphFields
     reset("a")
     expect("a reset after the server opened another", OPEN["words"])
   end
+
+  # What the pattern refuses in the server's own code is no one's typing.
+  def refused_characters
+    start("a")
+    { "12-3" => "123", "5678" => "5678", "ab" => "", "4321" => "4321" }.each do |code, taken|
+      say_code(code)
+      serve("a")
+      expect("the server's code is #{code}", "code" => taken)
+    end
+    say_code("12-3")
+    @session.visit("/mgate/fields")
+    raise "fields path: the page never booted" unless @session.has_css?("html[data-poetry-ready]", wait: 10)
+
+    @session.execute_script(WATCH)
+    expect("arrived with 12-3", "code" => "123")
+    say_code("5678")
+    serve("a")
+    expect("arrived with 12-3, then 5678", "code" => "5678")
+    say_code("")
+  end
+
+  def say_code(code) = @session.execute_script("document.cookie = 'code=#{code}; path=/'")
 
   def skipped_and_refused
     start("b")

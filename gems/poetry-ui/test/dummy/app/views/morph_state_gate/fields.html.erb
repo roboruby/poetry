@@ -1,8 +1,9 @@
 <%# Fields that draw what is typed into them, each rendered by the picks
-    cookie (a, b or c), and a questionnaire, which is a form of its own. %>
+    cookie (a, b or c), and a questionnaire, which is a form of its own.
+    The code cookie is another code. %>
 <% digit = { "a" => "1", "b" => "2", "c" => "3" }.fetch(@picks) %>
 <form id="gate-fields" class="mx-auto flex max-w-xl flex-col gap-6 p-8">
-  <%= poetry_input_otp(id: "gate-code", name: "code", length: 4, groups: [2, 2], value: digit * 4, "aria-label": "Code") %>
+  <%= poetry_input_otp(id: "gate-code", name: "code", length: 4, groups: [2, 2], value: @code || (digit * 4), "aria-label": "Code") %>
   <%= poetry_input(id: "gate-phone", name: "phone", mask: "(999) 999-9999", value: digit * 10, "aria-label": "Phone") %>
   <%# Half filled, its empty places always drawn. %>
   <%= poetry_input(id: "gate-day", name: "day", mask: "99/99", value: digit * 2, "aria-label": "Day",

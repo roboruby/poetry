@@ -41,6 +41,8 @@
 
 ### Fixed
 
+- The `otp` controller takes the characters its pattern refuses out of the server's own value too. They counted as typed, so after a Turbo morph the field kept the old code and the server's next one never arrived.
+
 - The `questionnaire` controller goes back to the question the server opened the form on when the form is reset, and no longer always to the first. It reads that question from its new `default-item` value; with none, or one that is not asked, the first question opens as before.
 
 - The `questionnaire` controller draws what is taken after a Turbo morph. A person's choice stayed taken and drawn, and the server's was drawn beside it; a text answer lost its mark, and its question said it was unanswered. The question a person went to stays open and can be used until a full render, with its place in the progress and its buttons, and so do a skip and the word that an answer is missing: a morph left that question on show but inert, with the first one's buttons. A person who has gone nowhere follows the question the server opens. A form reset draws the choices it puts back. A morph sends no `item-change` and no `status-change`.

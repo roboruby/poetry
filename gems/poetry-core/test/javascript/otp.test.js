@@ -334,6 +334,34 @@ describe("poetry--core--otp", () => {
       expect(heard).toEqual([])
     })
 
+    it("characters the pattern refuses in the server's code are no one's typing", async () => {
+      const heard = listen()
+
+      await serve("1-2")
+      expect(said()).toEqual(["12", "12"])
+      await serve("4444")
+      expect(said()).toEqual(["4444", "4444"])
+
+      await serve("55-5")
+      el("form").reset()
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      expect(said()).toEqual(["555", "555"])
+      expect(heard).toEqual([])
+
+      focus()
+      write("2222")
+      await serve("6-6")
+      expect(said()).toEqual(["2222", "2222"])
+    })
+
+    it("they are not on arrival either", async () => {
+      application.stop()
+      application = await mount({ length: 4, value: "1-2" })
+      expect(said()).toEqual(["12", "12"])
+      await serve("4444")
+      expect(said()).toEqual(["4444", "4444"])
+    })
+
     it("a code the server brings is where the next edit starts from", async () => {
       await serve("33")
       const heard = listen()

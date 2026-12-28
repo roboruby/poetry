@@ -32,6 +32,8 @@ import { teardown } from "@poetry/controllers/helpers/scope"
  * rendered last, the server's otherwise. The morph writes the server's
  * digits into the cells either way, so they are painted again from the
  * input once it has passed, and after a form reset. Neither sends an event.
+ * Characters the pattern refuses in the server's own value are taken out
+ * of what it rendered too, so that no one is taken to have typed over it.
  */
 export default class OtpController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -128,18 +130,30 @@ export default class OtpController extends Controller {
 
   /** Takes the input's value as it stands and paints it, with no event. */
   #adopt() {
+    const input = this.inputTarget
+    const served = this.#accepted(input.defaultValue)
+
+    if (input.defaultValue !== served) input.defaultValue = served
     this.#sync({ dispatch: false })
     this.#lastValue = this.inputTarget.value
     this.#completed = this.#lastValue.length >= this.lengthValue
   }
 
+  /**
+   * What the field takes of a text: the characters its pattern matches,
+   * as many as the code has.
+   *
+   * @param {string} text
+   * @returns {string}
+   */
+  #accepted(text) {
+    return Array.from(text).filter((char) => this.#regex.test(char)).join("").slice(0, this.lengthValue)
+  }
+
   #sync({ dispatch = true } = {}) {
     const input = this.inputTarget
     const raw = input.value
-    const filtered = Array.from(raw)
-      .filter((char) => this.#regex.test(char))
-      .join("")
-      .slice(0, this.lengthValue)
+    const filtered = this.#accepted(raw)
 
     // Write back only when filtering changed it (paste splitting +
     // pattern rejection); the caret lands after the accepted text.

@@ -53,6 +53,8 @@
 
 ### Fixed
 
+- `poetry_input_otp` takes the server's next code after a live update where the one before had characters the field refuses, such as the dash of `value: "12-34"`. It went on showing and posting the old one.
+
 - A reset of a `poetry_questionnaire` with a `default_item:` goes back to that question. It went to the first one. The form says which it is in `data-poetry--core--questionnaire-default-item-value`, only where one is given.
 
 - `poetry_questionnaire` draws one choice where one is taken after a live update, and keeps the question a person went to open. The server's choice was drawn beside theirs, and after any update past the first question the one on show took no press and its Next button was gone.
