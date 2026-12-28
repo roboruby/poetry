@@ -1,0 +1,24 @@
+<%# The date and time fields, whose segments the browser draws. The fields
+    cookie is what the server says of each, as JSON: options by the
+    field's name, null for a field it does not render, and `order` for the
+    fields in another order. Due has its name from a label of its
+    own, and Plain no id of the caller's: each render gives it another. %>
+<form id="gate-fields" class="mx-auto flex max-w-xl flex-col gap-6 p-8">
+  <% @order.each do |name| %>
+    <% options = @fields.fetch(name) %>
+    <% next unless options %>
+    <% case name %>
+    <% when "due" %>
+      <%= poetry_label(for_id: "gate-due") { @due_label } %>
+      <%= poetry_date_field(name: "due", id: "gate-due", **options) %>
+    <% when "at" %>
+      <%= poetry_time_field(name: "at", id: "gate-at", label: "At", **options) %>
+    <% when "starts" %>
+      <%= poetry_date_time_field(name: "starts", id: "gate-starts", label: "Starts", **options) %>
+    <% when "plain" %>
+      <%= poetry_date_field(name: "plain", label: "Plain", **options) %>
+    <% else %>
+      <%= poetry_date_field(name: name, id: "gate-#{name}", label: name.capitalize, **options) %>
+    <% end %>
+  <% end %>
+</form>

@@ -52,11 +52,19 @@ function syncControl(current, served) {
   }
 }
 
+// Turbo asks about a node it is about to remove as it does about one it
+// morphs, with no new element; refused, the node stays.
+function removeChild(child) {
+  const detail = { currentElement: child, newElement: undefined }
+
+  if (child.dispatchEvent(new CustomEvent("turbo:before-morph-element", { bubbles: true, cancelable: true, detail }))) child.remove()
+}
+
 function syncChildren(current, served) {
   const wanted = [...served.children]
 
   ;[...current.children].forEach((child, index) => {
-    if (!wanted[index]) child.remove()
+    if (!wanted[index]) removeChild(child)
     else if (child.tagName !== wanted[index].tagName) child.replaceWith(wanted[index])
     else morphElement(child, wanted[index])
   })

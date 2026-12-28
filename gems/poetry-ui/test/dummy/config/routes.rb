@@ -32,6 +32,7 @@ Rails.application.routes.draw do
   get "/mgate" => "morph_state_gate#index"
   post "/mgate" => "morph_state_gate#save"
   get "/mgate/choices" => "morph_state_gate#choices"
+  get "/mgate/dates" => "morph_state_gate#dates"
   get "/mgate/framed" => "morph_state_gate#framed"
   get "/mgate/streamed" => "morph_state_gate#streamed"
   get "/mgate/region" => "morph_state_gate#region"

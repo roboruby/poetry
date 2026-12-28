@@ -230,6 +230,24 @@ export class IncompleteDate {
     }
   }
 
+  /**
+   * The same value for a field in another hour cycle: 9 PM is 21. An
+   * empty AM/PM stays empty between two twelve-hour cycles, and an hour
+   * without one reads as AM where the other cycle has none.
+   *
+   * @param {"h11" | "h12" | "h23" | "h24"} hourCycle
+   * @returns {IncompleteDate}
+   */
+  inHourCycle(hourCycle) {
+    const other = new IncompleteDate(hourCycle)
+
+    for (const type of ["year", "month", "day", "minute", "second"]) other[type] = this[type]
+    if (this.hour !== null) other.setFromH23(this.hourInH23())
+    if (this.twelveHour && other.twelveHour) other.dayPeriod = this.dayPeriod
+
+    return other
+  }
+
   // --- ISO serialization (the native input's value format) ---
 
   /** @returns {string | null} "YYYY-MM-DD", or null while incomplete */

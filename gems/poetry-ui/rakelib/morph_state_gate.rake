@@ -18,10 +18,12 @@
 # person's or the server's, and a reset gives the server's last. Poetry's
 # own controls over a hidden input are held to the same on a page of their
 # own, with a table whose ticks stay with their rows
-# (support/morph_choices.rb).
+# (support/morph_choices.rb), and the date and time fields, whose segments
+# the browser builds, on another (support/morph_dates.rb).
 # Browser-gated like morph_identity.
 
 require_relative "support/morph_choices"
+require_relative "support/morph_dates"
 
 namespace :test do
   desc "Morph state gate: client-changed state survives a Turbo morph, server changes still land"
@@ -545,13 +547,16 @@ namespace :test do
     log = session.evaluate_script("window.__mgateLog")
 
     failures.concat(PoetryMorphChoices.new(session).failures)
+    failures.concat(PoetryMorphDates.new(session).failures)
 
     if failures.any?
       abort "Morph state gate FAILED:\n  #{failures.join("\n  ")}\n  after: #{after.inspect}\n  " \
             "final: #{final.inspect}\n  log: #{log.inspect}"
     end
 
-    puts "Morph state gate: the client's tab, value, disclosure and modal dialog survive a Turbo morph; " \
+    puts "Morph state gate: date and time fields keep their segments, what a person typed in them, whole " \
+         "or half, and their focus, and take what the server changes; the client's tab, value, " \
+         "disclosure and modal dialog survive a Turbo morph; " \
          "the server's change lands; the dialog closes on its own submit; a dialog the server opens is " \
          "modal, stays through the next render, stays closed once a person closes it, and closes when " \
          "the server says so; a dialog that lands in a frame or a stream already open opens as a modal; " \

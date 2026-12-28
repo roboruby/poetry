@@ -9,6 +9,32 @@ import {
 // Intl bugs make resolvedOptions() untrustworthy).
 
 describe("helpers/incomplete_date", () => {
+  describe("inHourCycle", () => {
+    const at = (cycle, fields) => Object.assign(new IncompleteDate(cycle), fields)
+
+    it("keeps the time and every other segment", () => {
+      const evening = at("h12", { year: 2026, month: 2, day: 31, hour: 9, minute: 5, second: 7, dayPeriod: 1 })
+
+      expect({ ...evening.inHourCycle("h23") }).toEqual({
+        hourCycle: "h23", year: 2026, month: 2, day: 31, hour: 21, minute: 5, second: 7, dayPeriod: null
+      })
+      expect({ ...evening.inHourCycle("h23").inHourCycle("h12") }).toEqual({ ...evening })
+      expect(evening.hour).toBe(9)
+    })
+
+    it("an hour with no AM/PM keeps it empty in another twelve-hour cycle, and reads as AM elsewhere", () => {
+      const nine = at("h12", { hour: 9 })
+
+      expect(nine.inHourCycle("h11")).toMatchObject({ hour: 9, dayPeriod: null })
+      expect(nine.inHourCycle("h23")).toMatchObject({ hour: 9, dayPeriod: null })
+    })
+
+    it("an AM/PM with no hour stays between twelve-hour cycles", () => {
+      expect(at("h12", { dayPeriod: 1 }).inHourCycle("h11")).toMatchObject({ hour: null, dayPeriod: 1 })
+      expect(at("h23", {}).inHourCycle("h12")).toMatchObject({ hour: null, dayPeriod: null })
+    })
+  })
+
   describe("cycle", () => {
     it("the first arrow on an EMPTY segment fills the placeholder; the second one steps", () => {
       const value = new IncompleteDate()

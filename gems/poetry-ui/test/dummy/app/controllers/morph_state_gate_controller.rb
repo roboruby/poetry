@@ -12,7 +12,8 @@
 # folders the server renders open in a table whose rows open, and the
 # files_extra cookie adds a file to the first of them. The picks cookie
 # (a, b or c) is what the server has chosen in a form of boxes, tags and
-# native controls.
+# native controls. The fields cookie says what the server renders of the
+# date and time fields, on a page of their own.
 class MorphStateGateController < ApplicationController
   layout "stable_id_gate"
 
@@ -32,6 +33,19 @@ class MorphStateGateController < ApplicationController
     @picks = cookies[:picks].presence || "a"
     @files_state = Poetry::Ui::DataTable::State.from_params({}, sortable: [])
     @rows = (cookies[:rows].presence || "one.two.three").split(".")
+  end
+
+  # The date and time fields, by the fields cookie: what it says of a
+  # field is added to the value it has when nothing is said.
+  def dates
+    said = JSON.parse(cookies[:fields].presence || "{}")
+    served = { "extra" => nil, "due" => { value: "2026-06-10" }, "empty" => {}, "at" => { value: "09:30" },
+               "starts" => { value: "2026-06-10T09:30" }, "plain" => { value: "2026-06-10" } }
+    @order = said.fetch("order", served.keys)
+    @due_label = said.fetch("label", "Due")
+    @fields = served.to_h do |name, options|
+      [name, said.key?(name) ? said[name] && (options || {}).merge(said[name].symbolize_keys) : options]
+    end
   end
 
   def save

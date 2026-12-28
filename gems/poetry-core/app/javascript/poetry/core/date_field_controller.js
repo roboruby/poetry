@@ -1,5 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
+import { useFormReset } from "@poetry/controllers/behaviors/form_reset"
 import { useListen } from "@poetry/controllers/behaviors/listen"
+import { morphUnderway, useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
 import { teardown } from "@poetry/controllers/helpers/scope"
 import {
   IncompleteDate, PAGE_STEP, resolveHourCycle
@@ -15,11 +17,22 @@ const isApplePlatform = () => /iP(hone|ad|od)/.test(navigator.userAgent) ||
 // the browser as a request to delete a word or a line.
 const ERASE_KEYS = new Set(["Backspace", "Delete"])
 
+// What a segment a person can edit carries.
+const EDITING = {
+  tabindex: "0", contenteditable: "true", spellcheck: "false", autocorrect: "off", autocapitalize: "off",
+  enterkeyhint: "next"
+}
+
 const EDITABLE = {
   date: ["year", "month", "day"],
   time: ["hour", "minute", "second", "dayPeriod"],
   datetime: ["year", "month", "day", "hour", "minute", "second", "dayPeriod"]
 }
+
+// input -> what a person had typed in the field it was in: a morph that
+// puts a field in another place may carry the input there, by its id, and
+// build the rest anew.
+const carried = new WeakMap()
 
 /**
  * The segmented date/time editor. The component renders a real native
@@ -48,6 +61,14 @@ const EDITABLE = {
  * calendar on it. A chord's Backspace or Delete comes back from the
  * browser as a request to delete a word or a line, and that request is
  * refused: a segment holds a value, not text. Shift is no chord.
+ *
+ * Under a Turbo morph the segments stay, with the focus and the digits
+ * typed so far: the server renders their group empty, which says nothing
+ * of them. The value is the person's while the segments differ from what
+ * the server rendered last, a half-typed one too, which the input that
+ * posts cannot hold; otherwise it is the server's. The segments are drawn
+ * again only for another locale, clock or kind of input. A form reset
+ * gives the server's last. Neither sends an event.
  */
 export default class DateFieldController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -75,6 +96,10 @@ export default class DateFieldController extends Controller {
   #chordErase = false // the last key down was Backspace or Delete in a chord
   #compositionSnapshot = null
   #dayPeriodNames = null // { am, pm }
+  #input = null // the native input the segments answer for
+  #unhear = null // stops hearing a morph carry it away
+  #drawn = "" // the format the segments are drawn in
+  #reached = null // what a morph under way found: { kept, posted, served }
   #onSelectionChange = () => this.#collapseSelectionInSegment()
 
   /**
@@ -82,25 +107,35 @@ export default class DateFieldController extends Controller {
    * field enhanced, retires the native input from the tab order (it stays
    * the form value and the constraint-validation carrier), routes
    * native invalid to the first empty segment, and hands focus given to
-   * the input on to the first segment.
+   * the input on to the first segment. A field moved on its page, which
+   * connects again, keeps its segments and what is typed in them.
    */
   connect() {
     if (!this.hasInputTarget || !this.hasGroupTarget) return
 
-    this.#value = new IncompleteDate(this.#resolvedHourCycle())
-    this.#readInput()
-    this.#buildSegments()
+    this.#takeInput()
+    if (this.#segments.length === 0) {
+      this.#showInput()
+    } else {
+      this.#segments.forEach(({ element, type }) => this.#listenTo(element, type))
+      // A morph that moved the field has yet to settle it.
+      if (!morphUnderway(this)) {
+        this.#adoptWritten()
+        this.#show(this.#value)
+      }
+    }
     this.element.setAttribute("data-enhanced", "")
-    // The native input leaves the tab order (segments are the surface)
-    // but STAYS the form value and the constraint-validation carrier.
-    this.inputTarget.setAttribute("tabindex", "-1")
-    this.inputTarget.setAttribute("aria-hidden", "true")
 
     // Native required validation fires on the (visually hidden) input;
-    // route the browser's focus request to the first empty segment.
-    useListen(this, this.inputTarget, "invalid", this.#onInvalid)
-    useListen(this, this.inputTarget, "focus", this.#onInputFocus)
+    // route the browser's focus request to the first empty segment. Heard
+    // on the way down, from whichever input a morph leaves here.
+    useListen(this, this.element, "invalid", this.#onInvalid, true)
+    useListen(this, this.element, "focus", this.#onInputFocus, true)
     useListen(this, document, "selectionchange", this.#onSelectionChange)
+
+    useMorphChoice(this, { choose: (served) => this.#reach(served), settle: () => this.#settleMorph() })
+    useListen(this, this.element, "turbo:before-morph-element", this.#keepSegment)
+    useFormReset(this, this.inputTarget.form, () => this.#showInput())
   }
 
   /**
@@ -110,10 +145,10 @@ export default class DateFieldController extends Controller {
   disconnect() {
     teardown(this)
     this.element.removeAttribute("data-enhanced")
-    this.inputTarget?.removeAttribute("tabindex")
-    this.inputTarget?.removeAttribute("aria-hidden")
-    this.#segments = []
-    this.#segmentDigits = {}
+    if (!this.hasInputTarget) return
+
+    this.inputTarget.removeAttribute("tabindex")
+    this.inputTarget.removeAttribute("aria-hidden")
   }
 
   /**
@@ -132,12 +167,224 @@ export default class DateFieldController extends Controller {
     target?.element.focus()
   }
 
+  // --- a morph, a move and a reset ---
+
+  /**
+   * As a morph reaches the field: whose the value is, before anything
+   * here is written.
+   *
+   * @param {Element} served - the element the server rendered for this one
+   * @returns {Record<string, string>} the attributes the root keeps
+   */
+  #reach(served) {
+    const input = served.querySelector(`[data-${this.identifier}-target~="input"]`)
+
+    this.#reached = null
+    if (!input || !this.hasGroupTarget) return {}
+
+    // Without its input, which the morph has carried to another place,
+    // this is what is left to draw another field in.
+    this.#reached = {
+      kept: this.hasInputTarget && this.#isKept(input), posted: this.#input.value, served: input.getAttribute("value")
+    }
+    return { "data-enhanced": "" }
+  }
+
+  /**
+   * As a morph reaches the input after carrying it out of this field:
+   * what is typed here goes with it.
+   *
+   * @param {CustomEvent} event - turbo:before-morph-element
+   */
+  #carry = (event) => {
+    const served = event.detail?.newElement
+
+    if (!served || this.element.contains(this.#input)) return
+    if (this.#isKept(served)) carried.set(this.#input, this.#value)
+  }
+
+  /**
+   * Whether the value stays the person's under the input the server
+   * renders now. One of another name or kind is another field's.
+   *
+   * @param {HTMLInputElement} served
+   * @returns {boolean}
+   */
+  #isKept(served) {
+    this.#adoptWritten()
+
+    return served.name === this.#input.name && served.type === this.#input.type && this.#isChanged()
+  }
+
+  /**
+   * Whether the segments differ from what the server rendered last, or a
+   * digit is typed that another may follow.
+   *
+   * @returns {boolean}
+   */
+  #isChanged() {
+    if (this.#entered !== "") return true
+
+    // The browser's own reading of the default: none for a day that is not.
+    const input = this.#input.cloneNode()
+    input.value = input.defaultValue
+
+    return this.#differs(this.#read(this.#value.hourCycle, input.value))
+  }
+
+  /**
+   * Whether a segment would show something else for another value.
+   *
+   * @param {IncompleteDate} value
+   * @returns {boolean}
+   */
+  #differs(value) {
+    return this.#segments.some(({ type }) => this.#value[type] !== value[type])
+  }
+
+  /** Shows a value a script wrote to the input while the segments showed another. */
+  #adoptWritten() {
+    if (this.#impossible || this.#input.value === (this.#iso() ?? "")) return
+
+    const written = this.#read(this.#value.hourCycle)
+
+    if (!this.#differs(written)) return
+
+    this.#entered = ""
+    this.#value = written
+    this.#segments.forEach(({ element, type }) => this.#renderSegment(element, type))
+  }
+
+  /**
+   * Keeps what the controller drew in the group, which the server renders
+   * empty: a morph would remove it.
+   *
+   * @param {CustomEvent} event - turbo:before-morph-element, with no new
+   *   element for one the morph is about to remove
+   */
+  #keepSegment = (event) => {
+    if (!this.#reached || event.detail?.newElement || !this.hasGroupTarget) return
+    if (event.target.parentElement === this.groupTarget) event.preventDefault()
+  }
+
+  /** Once the morph has passed: the value decided, in all it is made of. */
+  #settleMorph() {
+    const reached = this.#reached
+
+    this.#reached = null
+    if (!reached || !this.hasInputTarget || !this.hasGroupTarget) return
+
+    this.#takeInput()
+    // The default is the server's whoever the value belongs to.
+    if (this.#input.getAttribute("value") !== reached.served) this.#input.defaultValue = reached.served ?? ""
+    if (reached.kept) {
+      this.#show(this.#value)
+      this.#post(reached.posted)
+    } else {
+      if (this.#input.value !== this.#input.defaultValue) this.#input.value = this.#input.defaultValue
+      this.#showInput()
+    }
+  }
+
+  /**
+   * Has the input hold what the segments show, with no event.
+   *
+   * @param {string} held - what it held, which a day its month does not
+   *   have leaves there
+   */
+  #post(held) {
+    const posts = this.#impossible ? held : this.#iso() ?? ""
+
+    if (this.#input.value !== posts) this.#input.value = posts
+  }
+
+  /**
+   * Shows the input's value in place of what was typed here: what it
+   * brought from the field a morph took it out of, else what it holds.
+   */
+  #showInput() {
+    const brought = carried.get(this.#input)
+
+    carried.delete(this.#input)
+    this.#entered = ""
+    this.#show(brought ?? this.#read(this.#resolvedHourCycle()))
+    if (brought) this.#post(this.#input.value)
+  }
+
+  /**
+   * Shows a value in the segments, with no event: in the ones there
+   * while the format is the one they were drawn in, else in new ones,
+   * where the focus and the digits typed so far go on.
+   *
+   * @param {IncompleteDate} value
+   */
+  #show(value) {
+    const { hourCycle } = value
+    const shown = value.inHourCycle(this.#resolvedHourCycle())
+    const changed = this.#differs(shown)
+
+    // Seconds the field did not ask for until now: a whole time has none.
+    if (this.secondsValue && this.#segments.length > 0 && !this.#segments.some(({ type }) => type === "second") &&
+        shown.isComplete(["hour", "minute"])) shown.second ??= 0
+
+    this.#value = shown
+    if (hourCycle !== shown.hourCycle || this.#format() !== this.#drawn ||
+        this.#segments.some(({ element }) => element.parentElement !== this.groupTarget)) {
+      this.#redraw()
+      return
+    }
+
+    this.#segments.forEach(({ element, type }) => {
+      this.#reflectInput(element, type)
+      if (changed) this.#renderSegment(element, type)
+    })
+    this.#labelSegments()
+  }
+
+  /** Draws the segments anew, and goes on in the one that had focus. */
+  #redraw() {
+    const entered = this.#entered
+    const type = this.#segments.find(({ element }) => element === document.activeElement)?.type
+
+    this.#buildSegments(type)
+    this.#entered = entered
+
+    const current = this.#segments.find((segment) => segment.type === type)
+
+    if (current && entered !== "" && this.#value[type] === null) current.element.textContent = entered
+  }
+
+  /**
+   * What the segments are drawn from, as one text: another one asks for
+   * other segments, or other words in them.
+   *
+   * @returns {string}
+   */
+  #format() {
+    return JSON.stringify([
+      this.#kind, this.#locale(), this.#resolvedHourCycle(), this.secondsValue, this.labelsValue, this.placeholdersValue
+    ])
+  }
+
+  /**
+   * Answers for the field's native input, and takes it out of the tab
+   * order (the segments are the surface). It STAYS the form value and the
+   * constraint-validation carrier.
+   */
+  #takeInput() {
+    this.#unhear?.()
+    this.#input = this.inputTarget
+    this.#unhear = useListen(this, this.#input, "turbo:before-morph-element", this.#carry)
+    this.#input.setAttribute("tabindex", "-1")
+    this.#input.setAttribute("aria-hidden", "true")
+  }
+
   // --- build ---
 
   // The native input's type is the contract: date, time, or (datetime-local)
   // both runs in one row, joined by the locale's own separator.
   get #kind() {
-    const type = this.inputTarget.type
+    const type = this.#input.type
 
     if (type === "time") return "time"
     if (type === "datetime-local") return "datetime"
@@ -165,7 +412,15 @@ export default class DateFieldController extends Controller {
     return this.#kind === "datetime" ? { ...date, ...options } : options
   }
 
-  #buildSegments() {
+  /**
+   * Draws a segment for each part of the locale's format, in place of
+   * what the group holds.
+   *
+   * @param {string} [focused] - the type of the segment to give focus to,
+   *   before the one that has it goes: focus never leaves the group, which
+   *   would settle what is typed
+   */
+  #buildSegments(focused) {
     const formatter = new Intl.DateTimeFormat(this.#locale(), this.#formatterOptions())
     // A SINGLE-DIGIT probe (March 3rd, 9:45:05): each part's rendered
     // length IS the locale's digit style - "3" under en-US, "03" under
@@ -174,7 +429,11 @@ export default class DateFieldController extends Controller {
     const parts = formatter.formatToParts(new Date(2020, 2, 3, 9, 45, 5))
     const editable = EDITABLE[this.#kind]
     const fragment = document.createDocumentFragment()
+    const previous = [...this.groupTarget.childNodes]
 
+    this.#segments = []
+    this.#segmentDigits = {}
+    this.#drawn = this.#format()
     this.#resolveDayPeriodNames()
 
     // RTL correctness: the time run is wrapped in LRI/PDI isolates so
@@ -202,7 +461,9 @@ export default class DateFieldController extends Controller {
 
     if (this.#kind !== "date") fragment.appendChild(this.#literal("⁩"))
 
-    this.groupTarget.replaceChildren(fragment)
+    this.groupTarget.append(fragment)
+    this.#segments.find(({ type }) => type === focused)?.element.focus()
+    previous.forEach((node) => node.remove())
     this.#labelSegments()
     this.#segments.forEach(({ element, type }) => this.#renderSegment(element, type))
   }
@@ -218,7 +479,6 @@ export default class DateFieldController extends Controller {
 
   #createSegment(type) {
     const span = document.createElement("span")
-    const disabled = this.inputTarget.disabled
 
     span.setAttribute("data-slot", "date-field-segment")
     span.setAttribute("data-type", type)
@@ -228,23 +488,7 @@ export default class DateFieldController extends Controller {
     if (isApplePlatform() && navigator.maxTouchPoints > 0) span.setAttribute("role", "textbox")
     else span.setAttribute("role", "spinbutton")
 
-    // The reader is on a segment, so an invalid field says so on each one.
-    // The native input carries the field's aria-invalid (an error the form
-    // builder found or an explicit invalid:, never on a disabled field).
-    if (this.inputTarget.getAttribute("aria-invalid") === "true") span.setAttribute("aria-invalid", "true")
-
-    if (disabled) {
-      span.setAttribute("aria-disabled", "true")
-    } else {
-      span.setAttribute("tabindex", "0")
-      span.setAttribute("contenteditable", "true")
-      span.setAttribute("spellcheck", "false")
-      span.setAttribute("autocorrect", "off")
-      span.setAttribute("autocapitalize", "off")
-      span.setAttribute("enterkeyhint", "next")
-
-      if (type !== "dayPeriod") span.setAttribute("inputmode", "numeric")
-    }
+    this.#reflectInput(span, type)
 
     if (type !== "dayPeriod") {
       // The bidi algorithm treats placeholder text and digits differently;
@@ -254,13 +498,45 @@ export default class DateFieldController extends Controller {
     }
 
     span.style.caretColor = "transparent"
+    this.#listenTo(span, type)
 
+    return span
+  }
+
+  /**
+   * Hears what a person does in a segment, until the next disconnect.
+   *
+   * @param {Element} span
+   * @param {string} type - the segment's part
+   */
+  #listenTo(span, type) {
     useListen(this, span, "keydown", (event) => this.#onKeydown(event, span, type))
     useListen(this, span, "beforeinput", (event) => this.#onBeforeinput(event, span, type))
     useListen(this, span, "input", (event) => this.#onInput(event, span, type))
     useListen(this, span, "focus", () => { this.#entered = "" })
+  }
 
-    return span
+  /**
+   * Makes a segment as invalid and as editable as the native input is.
+   *
+   * @param {Element} span
+   * @param {string} type - the segment's part
+   */
+  #reflectInput(span, type) {
+    const { disabled } = this.inputTarget
+    const say = (name, value) => {
+      if (value === null) span.removeAttribute(name)
+      else span.setAttribute(name, value)
+    }
+
+    // The reader is on a segment, so an invalid field says so on each one.
+    // The native input carries the field's aria-invalid (an error the form
+    // builder found or an explicit invalid:, never on a disabled field).
+    say("aria-invalid", this.inputTarget.getAttribute("aria-invalid") === "true" ? "true" : null)
+    say("aria-disabled", disabled ? "true" : null)
+
+    for (const [name, value] of Object.entries(EDITING)) say(name, disabled ? null : value)
+    if (type !== "dayPeriod") say("inputmode", disabled ? null : "numeric")
   }
 
   // Segment names come from Intl.DisplayNames where available, the i18n
@@ -287,9 +563,10 @@ export default class DateFieldController extends Controller {
 
       // Only the FIRST segment carries the description - anything more
       // re-announces on every arrow press.
-      if (index === 0 && this.inputTarget.getAttribute("aria-describedby")) {
-        element.setAttribute("aria-describedby", this.inputTarget.getAttribute("aria-describedby"))
-      }
+      const description = index === 0 && this.inputTarget.getAttribute("aria-describedby")
+
+      if (description) element.setAttribute("aria-describedby", description)
+      else element.removeAttribute("aria-describedby")
     })
 
     if (fieldLabel) this.groupTarget.setAttribute("aria-label", fieldLabel)
@@ -318,12 +595,24 @@ export default class DateFieldController extends Controller {
 
   // --- input reflection ---
 
-  #readInput() {
-    const raw = this.inputTarget.value
+  /**
+   * A value the input could hold, segment by segment.
+   *
+   * @param {"h11" | "h12" | "h23" | "h24"} hourCycle - the cycle to hold it in
+   * @param {string} [raw] - as ISO; the input's own when not given
+   * @returns {IncompleteDate} empty for a text that names none
+   */
+  #read(hourCycle, raw = this.#input.value) {
+    const value = new IncompleteDate(hourCycle)
 
-    if (this.#kind === "date") this.#value.setFromISODate(raw)
-    else if (this.#kind === "time") this.#value.setFromISOTime(raw)
-    else this.#value.setFromISODateTime(raw)
+    if (this.#kind === "date") value.setFromISODate(raw)
+    else if (this.#kind === "time") value.setFromISOTime(raw)
+    else value.setFromISODateTime(raw)
+
+    // The browser writes a whole minute without its seconds.
+    if (this.secondsValue && value.minute !== null) value.second ??= 0
+
+    return value
   }
 
   #placeholderFor(type) {
@@ -619,19 +908,30 @@ export default class DateFieldController extends Controller {
   }
 
   #commitIfComplete() {
-    if (this.#kind !== "time" && this.#value.isComplete(["year", "month", "day"]) &&
-        !this.#value.isValidDate()) return // Feb 31 mid-edit: hold the wire
+    if (this.#impossible) return // Feb 31 mid-edit: hold the wire
 
     this.#syncInput()
   }
 
+  /** @returns {boolean} whether the day is one its month does not have */
+  get #impossible() {
+    return this.#kind !== "time" && this.#value.isComplete(["year", "month", "day"]) && !this.#value.isValidDate()
+  }
+
+  /**
+   * The segments' value as the input takes it.
+   *
+   * @returns {string | null} null while one is empty
+   */
+  #iso() {
+    if (this.#kind === "date") return this.#value.toISODate()
+    if (this.#kind === "time") return this.#value.toISOTime(this.secondsValue)
+
+    return this.#value.toISODateTime(this.secondsValue)
+  }
+
   #syncInput() {
-    const iso = this.#kind === "date"
-      ? this.#value.toISODate()
-      : this.#kind === "time"
-        ? this.#value.toISOTime(this.secondsValue)
-        : this.#value.toISODateTime(this.secondsValue)
-    const next = iso ?? ""
+    const next = this.#iso() ?? ""
 
     if (this.inputTarget.value === next) return
 
@@ -653,7 +953,9 @@ export default class DateFieldController extends Controller {
   // sight and hidden from assistive technology, where typing edits
   // nothing. The first segment takes it, as the first part of a native
   // date input would.
-  #onInputFocus = () => this.#segments[0]?.element.focus()
+  #onInputFocus = (event) => {
+    if (event.target === this.inputTarget) this.#segments[0]?.element.focus()
+  }
 
   // Android Chrome composition breaks if a selection RANGE lives inside a
   // segment - collapse any selection that lands in one.

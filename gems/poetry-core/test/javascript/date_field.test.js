@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
+import { morphChildren } from "./support/morph"
 
 // The segmented date/time editor (the segment model):
 // segments build from formatToParts in locale order, digits accumulate
@@ -618,6 +619,257 @@ describe("poetry--core--date-field", () => {
       type(segment("day"), "31")
       el("group").dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: document.body }))
       expect(el("native").value).toBe("2026-02-28T08:00") // blur clamps the day into the month
+    })
+
+    it("reads a time given without its seconds as a whole minute", async () => {
+      await mount({ type: "datetime-local", value: "2026-07-13T09:30", extra: `data-${IDENTIFIER}-seconds-value="true"` })
+
+      expect(segment("second").textContent).toBe("00")
+    })
+  })
+
+  // What a field shows, in its own order, and what it posts.
+  describe("a live update", () => {
+    const heard = []
+    const shown = () => el("group").textContent.replace(/[\u2066\u2069]/g, "").replace(/\u202f/g, " ")
+    const says = () => `${shown()} = ${el("native").value}`
+    const inForm = (options) => `<form id="form">${fieldMarkup(options)}</form>`
+    const morph = (options) => morphChildren(el("host"), inForm(options))
+    const hour24 = `data-${IDENTIFIER}-hour-cycle-value="h23"`
+    const seconds = `data-${IDENTIFIER}-seconds-value="true"`
+
+    async function start(options = {}) {
+      el("host").innerHTML = inForm(options)
+      await nextFrame()
+      heard.length = 0
+      for (const name of ["change", "poetry:date-field:change"]) {
+        el("host").addEventListener(name, () => heard.push(name))
+      }
+    }
+
+    const reset = async () => {
+      el("form").reset()
+      await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)))
+    }
+
+    it("leaves the segments where they are when the server says the same again", async () => {
+      await start({ value: "2026-03-09" })
+      const before = segments()
+
+      before[1].focus()
+      await morph({ value: "2026-03-09" })
+
+      expect(segments()).toEqual(before)
+      expect(document.activeElement).toBe(before[1])
+      expect(says()).toBe("3/9/2026 = 2026-03-09")
+      expect(el("field").hasAttribute("data-enhanced")).toBe(true)
+      expect(el("native").getAttribute("aria-hidden")).toBe("true")
+      expect(el("native").getAttribute("tabindex")).toBe("-1")
+    })
+
+    it("an untouched field follows the server, to another value and to none, and tells no one", async () => {
+      await start({ value: "2026-03-09" })
+      await morph({ value: "2026-12-25" })
+      expect(says()).toBe("12/25/2026 = 2026-12-25")
+      expect(segment("month").getAttribute("aria-valuenow")).toBe("12")
+
+      await morph()
+      expect(says()).toBe("mm/dd/yyyy = ")
+      expect(segment("month").hasAttribute("aria-valuenow")).toBe(false)
+      expect(heard).toEqual([])
+    })
+
+    it("a person's value stays until the server agrees with it, and a reset gives the server's", async () => {
+      await start({ value: "2026-03-09" })
+      press(segment("day"), "ArrowUp")
+      heard.length = 0
+
+      await morph({ value: "2026-12-25" })
+      expect(says()).toBe("3/10/2026 = 2026-03-10")
+      expect(el("native").defaultValue).toBe("2026-12-25")
+
+      await morph({ value: "2026-03-10" })
+      await morph({ value: "2026-01-02" })
+      expect(says()).toBe("1/2/2026 = 2026-01-02")
+
+      press(segment("day"), "ArrowUp")
+      heard.length = 0
+      await reset()
+      expect(says()).toBe("1/2/2026 = 2026-01-02")
+      expect(heard).toEqual([])
+    })
+
+    it("a value changed back is the server's", async () => {
+      await start({ value: "2026-03-09" })
+      press(segment("day"), "ArrowUp")
+      press(segment("day"), "ArrowDown")
+      await morph({ value: "2026-12-25" })
+
+      expect(says()).toBe("12/25/2026 = 2026-12-25")
+    })
+
+    it("a half-typed value stays and posts nothing, whatever the server says", async () => {
+      await start()
+      type(segment("month"), "4")
+      await morph({ value: "2026-12-25" })
+      expect(says()).toBe("4/dd/yyyy = ")
+
+      type(segment("day"), "5")
+      type(segment("year"), "2026")
+      expect(says()).toBe("4/5/2026 = 2026-04-05")
+      await reset()
+      expect(says()).toBe("12/25/2026 = 2026-12-25")
+    })
+
+    it("a segment a person is in keeps focus and the digits typed so far", async () => {
+      await start({ value: "2026-01-09" })
+      segment("month").focus()
+      type(segment("month"), "1")
+      await morph({ value: "2026-12-25" })
+      expect(document.activeElement).toBe(segment("month"))
+
+      type(segment("month"), "1")
+      expect(says()).toBe("11/9/2026 = 2026-11-09")
+    })
+
+    it("another format draws other segments for the same value, with focus and digits in the same one", async () => {
+      await start({ type: "time", value: "09:30" })
+      press(segment("dayPeriod"), "ArrowUp")
+      segment("minute").focus()
+      type(segment("minute"), "4")
+      await morph({ type: "time", value: "09:30", extra: hour24 })
+
+      expect(says()).toBe("21:04 = 21:04")
+      expect(document.activeElement).toBe(segment("minute"))
+      type(segment("minute"), "5")
+      expect(says()).toBe("21:45 = 21:45")
+
+      await morph({ type: "time", value: "09:30" })
+      expect(says()).toBe("9:45 PM = 21:45")
+    })
+
+    it("a zero typed so far is still shown in another format", async () => {
+      await start()
+      segment("month").focus()
+      type(segment("month"), "0")
+      await morph({ locale: "de-DE" })
+      expect(shown()).toBe("dd.0.yyyy")
+
+      type(segment("month"), "7")
+      expect(shown()).toBe("dd.7.yyyy")
+    })
+
+    it("seconds the server asks for are none of a whole time, and empty in half of one", async () => {
+      await start({ type: "time", value: "09:30" })
+      press(segment("minute"), "ArrowUp")
+      await morph({ type: "time", value: "09:30", extra: seconds })
+      expect(says()).toBe("9:31:00 AM = 09:31:00")
+
+      await start({ type: "time", value: "09:30" })
+      press(segment("minute"), "Backspace")
+      press(segment("minute"), "Backspace")
+      await morph({ type: "time", value: "09:30", extra: seconds })
+      expect(says()).toBe("9:--:-- AM = ")
+    })
+
+    it("a field in the place of another kind of field, or of another name, is the server's", async () => {
+      await start({ value: "2026-03-09" })
+      press(segment("day"), "ArrowUp")
+      await morph({ type: "datetime-local", value: "2026-12-25T09:30" })
+      expect(says()).toBe("12/25/2026, 9:30 AM = 2026-12-25T09:30")
+      expect(el("native").defaultValue).toBe("2026-12-25T09:30")
+
+      await start({ value: "2026-03-09" })
+      press(segment("day"), "ArrowUp")
+      await morphChildren(el("host"), inForm({ value: "2026-12-25" }).replace('name="when"', 'name="until"'))
+      expect(says()).toBe("12/25/2026 = 2026-12-25")
+    })
+
+    it("a disabled and an invalid field say so in every segment, and stop saying it", async () => {
+      await start({ value: "2026-03-09", input: 'aria-describedby="hint"' })
+      const attributes = () => segments().map((s) => [...s.attributes].map(({ name, value }) => `${name}=${value}`).sort())
+      const before = attributes()
+
+      await morph({ value: "2026-03-09", input: 'disabled aria-describedby="error"' })
+      expect(segments().map((s) => s.getAttribute("aria-disabled"))).toEqual(["true", "true", "true"])
+      expect(segments().some((s) => s.hasAttribute("tabindex") || s.hasAttribute("contenteditable"))).toBe(false)
+      expect(segments().map((s) => s.getAttribute("aria-describedby"))).toEqual(["error", null, null])
+
+      await morph({ value: "2026-03-09", input: 'aria-invalid="true"' })
+      expect(segments().map((s) => s.getAttribute("aria-invalid"))).toEqual(["true", "true", "true"])
+      expect(segments()[0].hasAttribute("aria-describedby")).toBe(false)
+
+      await morph({ value: "2026-03-09", input: 'aria-describedby="hint"' })
+      expect(attributes()).toEqual(before)
+    })
+
+    it("a value a script wrote to the input is what the segments show after it", async () => {
+      await start({ value: "2026-03-09" })
+      el("native").value = "2026-05-06"
+      await morph({ value: "2026-03-09" })
+
+      expect(says()).toBe("5/6/2026 = 2026-05-06")
+    })
+
+    it("a default that is no date counts as none", async () => {
+      await start({ value: "2026-02-31" })
+      expect(shown()).toBe("mm/dd/yyyy")
+      await morph({ value: "2026-12-25" })
+
+      expect(says()).toBe("12/25/2026 = 2026-12-25")
+    })
+
+    it("an input the update replaced posts what the segments show", async () => {
+      await start({ value: "2026-03-09" })
+      press(segment("day"), "ArrowUp")
+      const replacing = morph({ value: "2026-12-25" })
+      const fresh = el("native").cloneNode()
+
+      // As the morph does with an input of another id.
+      fresh.value = fresh.defaultValue
+      el("native").replaceWith(fresh)
+      await replacing
+      expect(says()).toBe("3/10/2026 = 2026-03-10")
+
+      type(segment("day"), "7")
+      expect(says()).toBe("3/7/2026 = 2026-03-07")
+      fresh.focus()
+      expect(document.activeElement).toBe(segment("month"))
+    })
+
+    it("a field moved on its page keeps its segments and what is typed in them", async () => {
+      await start({ value: "2026-03-09" })
+      type(segment("year"), "0")
+      const before = segments()
+
+      el("host").append(el("field"))
+      await nextFrame()
+
+      expect(segments()).toEqual(before)
+      expect(shown()).toBe("3/9/0")
+      type(segment("month"), "7")
+      expect(segment("month").textContent).toBe("7")
+      expect(el("field").hasAttribute("data-enhanced")).toBe(true)
+    })
+
+    it("a value written to the input while the field was off the page is shown when it is back", async () => {
+      await start({ value: "2026-03-09" })
+      const field = el("field")
+
+      field.remove()
+      await nextFrame()
+      field.querySelector("input").value = "2026-05-06"
+      el("host").append(field)
+      await nextFrame()
+
+      expect(says()).toBe("5/6/2026 = 2026-05-06")
+    })
+
+    it("an element that stops being a date field loses its segments", async () => {
+      await start({ value: "2026-03-09" })
+      await morphChildren(el("host"), '<form id="form"><div id="field"><span id="group"></span></div></form>')
+
+      expect(segments()).toEqual([])
     })
   })
 })
