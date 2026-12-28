@@ -28,6 +28,13 @@ export default class ChartAdapterController extends Controller {
     engine: String
   }
 
+  // What a Turbo morph asks and tells, by event.
+  #morphs = [
+    ["turbo:before-morph-element", (event) => this.#keepDrawing(event)],
+    ["turbo:before-morph-attribute", (event) => this.#keepAttribute(event)],
+    ["turbo:morph-element", (event) => this.#redraw(event)]
+  ]
+
   /**
    * Mounts the declared engine: parses the embedded spec, validates the
    * adapter and its type support (console errors, never throws - a
@@ -35,9 +42,7 @@ export default class ChartAdapterController extends Controller {
    * and motion observers.
    */
   connect() {
-    this.element.addEventListener("turbo:before-morph-element", this.#keepDrawing)
-    this.element.addEventListener("turbo:before-morph-attribute", this.#keepAttribute)
-    this.element.addEventListener("turbo:morph-element", this.#redraw)
+    for (const [type, hear] of this.#morphs) this.element.addEventListener(type, hear)
     this.#mount()
   }
 
@@ -70,9 +75,7 @@ export default class ChartAdapterController extends Controller {
 
   /** Lets go of the morph and destroys what is drawn. */
   disconnect() {
-    this.element.removeEventListener("turbo:before-morph-element", this.#keepDrawing)
-    this.element.removeEventListener("turbo:before-morph-attribute", this.#keepAttribute)
-    this.element.removeEventListener("turbo:morph-element", this.#redraw)
+    for (const [type, hear] of this.#morphs) this.element.removeEventListener(type, hear)
     this.#unmount()
   }
 
@@ -90,7 +93,7 @@ export default class ChartAdapterController extends Controller {
    *
    * @param {CustomEvent} event - turbo:before-morph-element
    */
-  #keepDrawing = (event) => {
+  #keepDrawing(event) {
     if (this.instance == null || event.detail?.newElement || !this.hasMountTarget) return
     if (event.target.parentElement === this.mountTarget) event.preventDefault()
   }
@@ -101,7 +104,7 @@ export default class ChartAdapterController extends Controller {
    *
    * @param {CustomEvent} event - turbo:before-morph-attribute
    */
-  #keepAttribute = (event) => {
+  #keepAttribute(event) {
     if (this.instance == null || !this.hasMountTarget || event.target !== this.mountTarget) return
     if (event.detail?.mutationType === "remove") event.preventDefault()
   }
@@ -112,7 +115,7 @@ export default class ChartAdapterController extends Controller {
    * @param {CustomEvent} event - turbo:morph-element, acted on when it is
    *   the frame's own
    */
-  #redraw = (event) => {
+  #redraw(event) {
     if (event.target !== this.element || !this.hasMountTarget || !this.hasSpecTarget) return
     if (this.specTarget.textContent === this.source && this.engineValue === this.engine) return
 

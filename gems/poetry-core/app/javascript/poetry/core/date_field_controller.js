@@ -134,7 +134,7 @@ export default class DateFieldController extends Controller {
     useListen(this, document, "selectionchange", this.#onSelectionChange)
 
     useMorphChoice(this, { choose: (served) => this.#reach(served), settle: () => this.#settleMorph() })
-    useListen(this, this.element, "turbo:before-morph-element", this.#keepSegment)
+    useListen(this, this.element, "turbo:before-morph-element", (event) => this.#keepSegment(event))
     useFormReset(this, this.inputTarget.form, () => this.#showInput())
   }
 
@@ -196,7 +196,7 @@ export default class DateFieldController extends Controller {
    *
    * @param {CustomEvent} event - turbo:before-morph-element
    */
-  #carry = (event) => {
+  #carry(event) {
     const served = event.detail?.newElement
 
     if (!served || this.element.contains(this.#input)) return
@@ -262,7 +262,7 @@ export default class DateFieldController extends Controller {
    * @param {CustomEvent} event - turbo:before-morph-element, with no new
    *   element for one the morph is about to remove
    */
-  #keepSegment = (event) => {
+  #keepSegment(event) {
     if (!this.#reached || event.detail?.newElement || !this.hasGroupTarget) return
     if (event.target.parentElement === this.groupTarget) event.preventDefault()
   }
@@ -374,7 +374,7 @@ export default class DateFieldController extends Controller {
   #takeInput() {
     this.#unhear?.()
     this.#input = this.inputTarget
-    this.#unhear = useListen(this, this.#input, "turbo:before-morph-element", this.#carry)
+    this.#unhear = useListen(this, this.#input, "turbo:before-morph-element", (event) => this.#carry(event))
     this.#input.setAttribute("tabindex", "-1")
     this.#input.setAttribute("aria-hidden", "true")
   }
