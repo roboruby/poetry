@@ -21,7 +21,7 @@ export { default as A2uiSurfaceController } from "@poetry/agent/a2ui_surface_con
 export { default as McpAppHostController } from "@poetry/agent/mcp_app_host_controller"
 export * from "@poetry/agent/adapter"
 export { _registrations, executeRegisteredTool } from "@poetry/agent/webmcp_controller"
-export { installVersionedReplace, installMorphStateGuard, preservesElement } from "@poetry/agent/stream_actions"
+export { installVersionedReplace, installMorphStateGuard, preservesElement, holdsAnotherCall } from "@poetry/agent/stream_actions"
 export * from "@poetry/agent/mcp_app_host"
 
 /**

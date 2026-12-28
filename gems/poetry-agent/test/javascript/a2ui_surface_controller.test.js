@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest"
 import { Application } from "@hotwired/stimulus"
-import { registerPoetryAgent, installVersionedReplace, preservesElement } from "@poetry/agent"
+import { registerPoetryAgent, installMorphStateGuard, installVersionedReplace, preservesElement } from "@poetry/agent"
 
 // The client side of a surface's checks: buttons disable while their own
 // checks fail, inputs turn invalid and their error slot carries the
@@ -211,5 +211,55 @@ describe("the frame guard", () => {
     expect(preservesElement(document.getElementById("frame"))).toBe(true)
     expect(preservesElement(document.getElementById("inside"))).toBe(true)
     expect(preservesElement(document.getElementById("outside"))).toBe(false)
+  })
+  describe("when the server renders the frame's holder again", () => {
+    const VALUE = "data-poetry--agent--mcp-app-host-"
+    const holder = (call = {}) => {
+      const element = document.createElement("div")
+      element.setAttribute("data-mcp-app-host", "")
+      const values = { server: "shop", tool: "show_plans", resource: "ui://shop/plans", input: '{"team_size":8}', result: "{}", ...call }
+      for (const [name, value] of Object.entries(values)) element.setAttribute(`${VALUE}${name}-value`, value)
+      return element
+    }
+    // What Turbo says before it morphs an element: whether it was stopped.
+    const morphs = async (element, newElement) => {
+      const event = new CustomEvent("turbo:before-morph-element", { bubbles: true, cancelable: true, detail: { newElement } })
+      element.dispatchEvent(event)
+      await Promise.resolve()
+      return !event.defaultPrevented
+    }
+
+    let current
+    beforeEach(() => {
+      installMorphStateGuard()
+      current = holder()
+      current.append(document.createElement("iframe"))
+      document.body.replaceChildren(current)
+    })
+
+    it("keeps the frame of the same call, whatever else is rendered on it", async () => {
+      expect(await morphs(current, holder({ result: '{"content":[]}' }))).toBe(false)
+      expect(document.body.firstElementChild).toBe(current)
+      expect(current.querySelector("iframe")).not.toBeNull()
+    })
+
+    it.each([["server", "store"], ["tool", "show_seats"], ["resource", "ui://shop/seats"], ["input", '{"team_size":40}']])(
+      "puts the new holder in place for another %s, once the morph is over", async (name, value) => {
+        const seen = morphs(current, holder({ [name]: value }))
+        expect(document.body.firstElementChild).toBe(current) // the morph still walks it
+        expect(await seen).toBe(false)
+
+        const next = document.body.firstElementChild
+        expect(next).not.toBe(current)
+        expect(next.getAttribute(`${VALUE}${name}-value`)).toBe(value)
+        expect(document.querySelector("iframe")).toBeNull()
+      })
+
+    it("keeps the holder through a morph that names no call for it", async () => {
+      expect(await morphs(current, undefined)).toBe(false)
+      expect(await morphs(current, document.createElement("div"))).toBe(false)
+      expect(await morphs(current.querySelector("iframe"), holder({ tool: "show_seats" }))).toBe(false)
+      expect(document.body.firstElementChild).toBe(current)
+    })
   })
 })

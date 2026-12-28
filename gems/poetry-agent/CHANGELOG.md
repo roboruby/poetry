@@ -15,6 +15,7 @@
 - The Doorkeeper verifier in `Poetry::Agent::MCP::Auth`'s example retires the refresh token that bought a token on the token's first use (`revoke_previous_refresh_token!`), as Doorkeeper's own authentication does. As written before, a used refresh token went on buying new tokens. An app that copied the example adds the one line.
 - `bin/rails "poetry:feedback[...]"` prints its report once. The engine loaded the task's file a second time after Rails had loaded it from `lib/tasks`, so the task had two bodies and every report was printed twice.
 - The MCP server's `describe_component` prints `any` for an option with no type name in the registry, where it left a gap (`- config:  (required)`).
+- An MCP App's frame follows the call the page shows. A live update kept the frame whatever the server rendered in its place, so where the call had changed (another server, tool or app, or other arguments) the page told of the new one over the app of the one before, which could still act for it. The app now opens again with the new call; for the same call the frame stays as it was.
 
 ## [0.2.0] - 2026-12-15
 

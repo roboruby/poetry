@@ -50,10 +50,29 @@ export const installVersionedReplace = (turbo = globalThis.Turbo) => {
  */
 export const preservesElement = (element) => !!element?.closest?.("[data-mcp-app-host]")
 
+// What says which call an MCP App's frame was opened for.
+const CALL = ["server", "tool", "resource", "input"].map((name) => `data-poetry--agent--mcp-app-host-${name}-value`)
+
+/**
+ * Whether the server now renders another call where an MCP App's frame
+ * stands: another server, tool or app, or the same tool given other
+ * arguments. The frame that is there was opened for the call before it.
+ *
+ * @param {Element} holder the frame's holder on the page
+ * @param {Element} [incoming] the holder the server rendered in its place
+ * @returns {boolean} true when the two are not the same call
+ */
+export const holdsAnotherCall = (holder, incoming) =>
+  !!incoming?.matches?.("[data-mcp-app-host]") && holder.matches("[data-mcp-app-host]") &&
+  CALL.some((name) => holder.getAttribute(name) !== incoming.getAttribute(name))
+
 /**
  * Installs the frame guard once per document, so a streamed re-render
- * morphs without reloading an MCP App's frame. A surface's local state is
- * Poetry's morph guard's work, installed with the core controllers.
+ * morphs without reloading an MCP App's frame. A frame is kept for the
+ * call it was opened for: where the server renders another, the holder is
+ * replaced once the morph is over, so the page never shows one call and
+ * runs the app of the one before. A surface's local state is Poetry's
+ * morph guard's work, installed with the core controllers.
  *
  * @param {Document} [doc] the document to guard
  * @returns {boolean} true when installed, false when absent or already guarded
@@ -62,7 +81,12 @@ export const installMorphStateGuard = (doc = globalThis.document) => {
   if (!doc || doc.__poetryA2uiMorphGuard) return false
   doc.__poetryA2uiMorphGuard = true
   doc.addEventListener("turbo:before-morph-element", (event) => {
-    if (preservesElement(event.target)) event.preventDefault()
+    const element = event.target
+    if (!preservesElement(element)) return
+
+    event.preventDefault()
+    const incoming = event.detail?.newElement
+    if (holdsAnotherCall(element, incoming)) queueMicrotask(() => element.replaceWith(incoming.cloneNode(true)))
   })
   return true
 }

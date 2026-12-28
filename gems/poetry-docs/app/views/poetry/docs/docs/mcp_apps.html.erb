@@ -526,7 +526,9 @@
       <p>
         A frame inside a relay row survives the relay's morphs: the runtime cancels the
         element morph for a frame's holder, since a stream morph would replace it (a
-        <code>data-turbo-permanent</code> one included) or strip its frame. Each app
+        <code>data-turbo-permanent</code> one included) or strip its frame. A frame is
+        kept for the call it was opened for: where the page now renders another server,
+        tool or app, or other arguments, the app opens again with that call. Each app
         request through the endpoint carries the page's CSRF token and is answered
         same-origin only, and the endpoint learns the signed-in person from the request
         (<code>RpcApp.new(host, context:)</code>). Your own documents work in this host
