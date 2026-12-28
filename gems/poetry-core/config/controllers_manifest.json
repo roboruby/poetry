@@ -1789,6 +1789,11 @@
         "type": "String",
         "default": "",
         "doc": "\"letters\" | \"numbers\" | \"\" - gates the shortcut KEY HANDLING; the key labels themselves are server-rendered (data-shortcut)."
+      },
+      "defaultItem": {
+        "type": "String",
+        "default": "",
+        "doc": "The name of the question the server opens the form on; the first one when it names none that can be asked."
       }
     },
     "classes": [],
@@ -1816,7 +1821,7 @@
       "keydown": "The form's keydown action (the primitive's full map): Cmd/Ctrl+Enter confirms, ArrowUp/Down move answer focus, ArrowLeft/Right navigate items (outside text entry and radios), each as the button on its side does (under dir=\"rtl\" Previous is on the right), Enter on a filled answer confirms, and letter/number shortcuts pick choices.",
       "next": "The next button's click action: validate-gated advance - an invalid active item takes focus instead.",
       "previous": "The previous button's click action: back one item (no validation).",
-      "reset": "The form's reset action: native reset restores the inputs; re-derive every stamp from the restored DOM and return to the first item.",
+      "reset": "The form's reset action: native reset restores the inputs; re-derive every stamp from the restored DOM and return to the item the server opens the form on.",
       "skip": "The skip button's click action (optional items only): stamps skipped, then advances - or submits from the last item.",
       "submit": "The form's submit action: every enabled item must validate; the first invalid one becomes active with its error focused."
     }

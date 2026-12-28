@@ -50,6 +50,13 @@ module Poetry
           assert_equal [%w[mood], %w[week], %w[week], %w[week]], shown
         end
 
+        # A reset of the form goes back to it, so the form says which it is.
+        def test_the_form_names_the_default_item_only_where_one_is_given
+          name = "data-poetry--core--questionnaire-default-item-value"
+
+          assert_equal(["mood", nil], [three(default_item: "mood"), three].map { |form| form[name] })
+        end
+
         def test_a_disabled_question_is_a_disabled_fieldset_that_is_never_the_one_shown
           form = three(disabled: "week")
           week = form.at_css('fieldset[data-name="week"]')

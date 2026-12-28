@@ -24,7 +24,7 @@ const button = (name, visible) =>
      ${visible ? "data-visible" : 'hidden inert tabindex="-1" aria-hidden="true" data-hidden'}>${name}</button>`
 
 // The form as the server renders it: what is taken, and which question is open.
-const page = ({ one = "a", some = ["a"], words = "", open = "one", names = NAMES } = {}) => {
+const page = ({ one = "a", some = ["a"], words = "", open = "one", names = NAMES, opens } = {}) => {
   const answers = {
     one: ["a", "b", "c"].map((value) => choice("one", "radio", value, value === one)).join(""),
     some: ["a", "b", "c"].map((value) => choice("some[]", "checkbox", value, some.includes(value))).join(""),
@@ -37,7 +37,7 @@ const page = ({ one = "a", some = ["a"], words = "", open = "one", names = NAMES
       ${name === open ? "data-active" : 'hidden inert="inert"'} ${name === "one" ? "data-required" : ""}>
       ${answers[name]}<p id="error-${name}" data-slot="questionnaire-error" hidden>Missing</p></fieldset>`).join("")
 
-  return `<form id="quiz" data-controller="poetry--core--questionnaire"
+  return `<form id="quiz" data-controller="poetry--core--questionnaire" ${opens ? `data-poetry--core--questionnaire-default-item-value="${opens}"` : ""}
       data-action="reset->poetry--core--questionnaire#reset change->poetry--core--questionnaire#change input->poetry--core--questionnaire#input">
     <div id="progress" data-poetry--core--questionnaire-target="progress">Question ${index + 1} of ${names.length}</div>${items}
     ${button("previous", index > 0)}${button("skip", open !== "one")}${button("next", index < names.length - 1)}${button("submit", index === names.length - 1)}
@@ -127,6 +127,32 @@ describe("poetry--core--questionnaire under a morph and a form reset", () => {
     await frame()
     expect(taken("one")).toEqual(["c"])
     expect(taken("some")).toEqual(["c"])
+  })
+
+  it("a reset goes back to the question the server opens the form on, its last word on it", async () => {
+    const reset = async () => {
+      el("quiz").reset()
+      await frame()
+      return open()
+    }
+
+    await start({ open: "some", opens: "some" })
+    el("next").click()
+    expect(open()).toEqual(["words"])
+    expect(await reset()).toEqual(["some"])
+    expect(buttons()).toEqual(["previous,skip,next"])
+
+    el("previous").click()
+    await serve({ open: "words", opens: "words" })
+    expect(open()).toEqual(["one"])
+    expect(await reset()).toEqual(["words"])
+
+    // One that is not asked, or none named: the first.
+    await serve({ open: "one", opens: "gone" })
+    expect(await reset()).toEqual(["one"])
+    el("next").click()
+    await serve()
+    expect(await reset()).toEqual(["one"])
   })
 
   it("opens the question the server opens while the person has gone nowhere", async () => {

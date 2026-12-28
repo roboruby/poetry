@@ -59,6 +59,7 @@ module Poetry
             controller :questionnaire do
               register
               value :shortcuts, from: :shortcuts_string, if: -> { shortcuts.present? }
+              value :default_item, if: -> { default_item.present? }
               action :keydown, on: :keydown
               action :submit, on: :submit
               action :reset, on: :reset
@@ -100,7 +101,8 @@ module Poetry
         option :shortcuts, :symbol,
                doc: "nil (off), :letters (A, B, C...) or :numbers (1-9): server- rendered key labels + one-keystroke " \
                     "answering."
-        option :default_item, :string, doc: "The initially active item by name; default is the first item."
+        option :default_item, :string,
+               doc: "The initially active item by name; default is the first item. A reset of the form goes back to it."
         option :previous_label, :string, default: "Previous", doc: "The back-navigation button's text."
         option :skip_label, :string, default: "Skip",
                                      doc: "The skip button's text (shown only while the active item is optional)."

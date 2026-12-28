@@ -45,6 +45,9 @@ export default class QuestionnaireController extends Controller {
     // "letters" | "numbers" | "" - gates the shortcut KEY HANDLING; the
     // key labels themselves are server-rendered (data-shortcut).
     shortcuts: { type: String, default: "" },
+    // The name of the question the server opens the form on; the first
+    // one when it names none that can be asked.
+    defaultItem: { type: String, default: "" },
   }
 
   /**
@@ -134,7 +137,8 @@ export default class QuestionnaireController extends Controller {
 
   /**
    * The form's reset action: native reset restores the inputs; re-derive
-   * every stamp from the restored DOM and return to the first item.
+   * every stamp from the restored DOM and return to the item the server
+   * opens the form on.
    */
   reset() {
     requestAnimationFrame(() => {
@@ -145,7 +149,8 @@ export default class QuestionnaireController extends Controller {
         this.#setStatus(item)
         this.#syncInvalid(item)
       })
-      const first = this.#enabledItems()[0]
+      const items = this.#enabledItems()
+      const first = items.find((item) => item.dataset.name === this.defaultItemValue) ?? items[0]
       if (first) this.#setItem(first)
     })
   }

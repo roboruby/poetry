@@ -109,6 +109,7 @@ class PoetryMorphFields
     caret
     writing
     question
+    opened_again
     skipped_and_refused
     @failures
   ensure
@@ -217,6 +218,21 @@ class PoetryMorphFields
     end
     press("Next")
     expect("the person goes on again", OPEN["words"])
+  end
+
+  # A reset goes back to the question the server opens the form on.
+  def opened_again
+    start("a")
+    serve("a", question: "some")
+    expect("the server opens the second question", OPEN["some"])
+    press("Next")
+    expect("the person went on from it", OPEN["words"])
+    reset("a")
+    expect("a reset after it", OPEN["some"])
+    serve("a", question: "words")
+    press("Previous")
+    reset("a")
+    expect("a reset after the server opened another", OPEN["words"])
   end
 
   def skipped_and_refused
