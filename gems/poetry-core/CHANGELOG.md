@@ -41,6 +41,9 @@
 
 ### Fixed
 
+- The `date-field` controller posts the server's text to the letter until a segment says something else. A person who went through a time field changed `09:30:15` to `09:30`, or `09:30` to `09:30:00` where the field shows seconds, and a `change` was sent for it; a value changed back is the server's again.
+- The `date-field` controller reads a time with parts of a second (`09:30:15.250`), as it read a date and time with them. It showed an empty field, and emptied the input once a person went through it.
+
 - The `otp` controller takes the characters its pattern refuses out of the server's own value too. They counted as typed, so after a Turbo morph the field kept the old code and the server's next one never arrived.
 
 - The `questionnaire` controller goes back to the question the server opened the form on when the form is reset, and no longer always to the first. It reads that question from its new `default-item` value; with none, or one that is not asked, the first question opens as before.

@@ -69,6 +69,11 @@ const carried = new WeakMap()
  * posts cannot hold; otherwise it is the server's. The segments are drawn
  * again only for another locale, clock or kind of input. A form reset
  * gives the server's last. Neither sends an event.
+ *
+ * The input holds what the server wrote, to the letter, until a segment
+ * says something else: seconds the segments do not show, or a whole
+ * minute they show as 00, are no change, and a value changed back is the
+ * server's again.
  */
 export default class DateFieldController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -223,13 +228,20 @@ export default class DateFieldController extends Controller {
    * @returns {boolean}
    */
   #isChanged() {
-    if (this.#entered !== "") return true
+    return this.#entered !== "" || this.#differs(this.#read(this.#value.hourCycle, this.#served()))
+  }
 
-    // The browser's own reading of the default: none for a day that is not.
+  /**
+   * What the server rendered last, as the browser reads it: nothing for a
+   * day that is not.
+   *
+   * @returns {string}
+   */
+  #served() {
     const input = this.#input.cloneNode()
-    input.value = input.defaultValue
 
-    return this.#differs(this.#read(this.#value.hourCycle, input.value))
+    input.value = input.defaultValue
+    return input.value
   }
 
   /**
@@ -244,7 +256,7 @@ export default class DateFieldController extends Controller {
 
   /** Shows a value a script wrote to the input while the segments showed another. */
   #adoptWritten() {
-    if (this.#impossible || this.#input.value === (this.#iso() ?? "")) return
+    if (this.#impossible || this.#input.value === this.#posted()) return
 
     const written = this.#read(this.#value.hourCycle)
 
@@ -293,7 +305,8 @@ export default class DateFieldController extends Controller {
    *   have leaves there
    */
   #post(held) {
-    const posts = this.#impossible ? held : this.#iso() ?? ""
+    // What it held may be of another format, and is the person's own.
+    const posts = this.#impossible ? held : this.#posted(this.#served())
 
     if (this.#input.value !== posts) this.#input.value = posts
   }
@@ -930,8 +943,22 @@ export default class DateFieldController extends Controller {
     return this.#value.toISODateTime(this.secondsValue)
   }
 
+  /**
+   * What the input posts for the segments as they are: the text it holds,
+   * or the server's, while they show just that, since they may show less
+   * than it says; else their own.
+   *
+   * @param {string} [held] - the text it holds
+   * @returns {string} empty while a segment is
+   */
+  #posted(held = this.#input.value) {
+    const same = [held, this.#served()].find((text) => !this.#differs(this.#read(this.#value.hourCycle, text)))
+
+    return same ?? this.#iso() ?? ""
+  }
+
   #syncInput() {
-    const next = this.#iso() ?? ""
+    const next = this.#posted()
 
     if (this.inputTarget.value === next) return
 

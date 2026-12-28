@@ -772,6 +772,45 @@ describe("poetry--core--date-field", () => {
       expect(says()).toBe("9:--:-- AM = ")
     })
 
+    describe("the server's own text", () => {
+      const seconds = `data-${IDENTIFIER}-seconds-value="true"`
+      const pass = () => {
+        segments()[0].focus()
+        document.activeElement.blur()
+      }
+
+      it("posts as it was written, and a person who only passes through changes nothing", async () => {
+        for (const [options, text] of [
+          [{ type: "time", value: "09:30:15" }, "9:30 AM = 09:30:15"],
+          [{ type: "time", value: "09:30:00" }, "9:30 AM = 09:30:00"],
+          [{ type: "time", value: "09:30:15.250" }, "9:30 AM = 09:30:15.250"],
+          [{ type: "time", value: "09:30", extra: seconds }, "9:30:00 AM = 09:30"],
+          [{ type: "datetime-local", value: "2026-03-09T09:30:15" }, "3/9/2026, 9:30 AM = 2026-03-09T09:30:15"],
+          [{ type: "datetime-local", value: "2026-03-09T09:30", extra: seconds }, "3/9/2026, 9:30:00 AM = 2026-03-09T09:30"]
+        ]) {
+          await start(options)
+          expect(says()).toBe(text)
+          pass()
+          await morph(options)
+          pass()
+          expect(says()).toBe(text)
+          expect(heard).toEqual([])
+        }
+      })
+
+      it("is back when a value is changed back, and each change is told", async () => {
+        await start({ type: "time", value: "09:30:15" })
+        press(segment("minute"), "ArrowUp")
+        expect(says()).toBe("9:31 AM = 09:31")
+        press(segment("minute"), "ArrowDown")
+        expect(says()).toBe("9:30 AM = 09:30:15")
+        expect(heard).toHaveLength(4)
+
+        await morph({ type: "time", value: "14:05:20" })
+        expect(says()).toBe("2:05 PM = 14:05:20")
+      })
+    })
+
     it("a field in the place of another kind of field, or of another name, is the server's", async () => {
       await start({ value: "2026-03-09" })
       press(segment("day"), "ArrowUp")

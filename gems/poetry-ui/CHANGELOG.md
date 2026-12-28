@@ -53,6 +53,8 @@
 
 ### Fixed
 
+- `poetry_time_field` and `poetry_date_time_field` send `change` when a person changed the value, and only then, and an untouched value posts as the server wrote it, seconds included. Going through a field without seconds whose value has them dropped them, and going through one with seconds added `:00`.
+
 - `poetry_input_otp` takes the server's next code after a live update where the one before had characters the field refuses, such as the dash of `value: "12-34"`. It went on showing and posting the old one.
 
 - A reset of a `poetry_questionnaire` with a `default_item:` goes back to that question. It went to the first one. The form says which it is in `data-poetry--core--questionnaire-default-item-value`, only where one is given.

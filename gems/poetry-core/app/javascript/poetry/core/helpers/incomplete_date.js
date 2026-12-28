@@ -292,13 +292,14 @@ export class IncompleteDate {
   }
 
   /**
-   * Fills hour/minute(/second) from "HH:MM(:SS)" (h23 on the wire).
+   * Fills hour/minute(/second) from "HH:MM(:SS)" (h23 on the wire). A
+   * tail of parts of a second is dropped: the field edits whole ones.
    *
    * @param {string | null} iso
    * @returns {boolean} false (nothing touched) on a non-matching string
    */
   setFromISOTime(iso) {
-    const match = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(iso ?? "")
+    const match = /^(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?$/.exec(iso ?? "")
 
     if (!match) return false
 

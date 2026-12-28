@@ -175,6 +175,14 @@ describe("ISO datetime round-trips (datetime-local's wire format)", () => {
     expect(value.toISODateTime(true)).toBe(null) // seconds requested, none set
   })
 
+  it("drops the parts of a second, of a time alone too", () => {
+    const value = new IncompleteDate("h23")
+
+    expect(value.setFromISOTime("13:05:09.250")).toBe(true)
+    expect(value.toISOTime(true)).toBe("13:05:09")
+    expect(value.setFromISOTime("13:05.250")).toBe(false)
+  })
+
   it("refuses a string missing either half and leaves the value untouched", () => {
     const value = new IncompleteDate("h23")
 

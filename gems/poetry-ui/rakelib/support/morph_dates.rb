@@ -88,6 +88,7 @@ class PoetryMorphDates
     in_a_segment
     another_format
     held_day
+    passing
     neighbours
     @failures
   ensure
@@ -221,6 +222,37 @@ class PoetryMorphDates
     serve("June 31st, the server says another", MOVED, held.merge("focus" => "due year"))
     leave
     expect("June 31st, left", "due" => "6/30/2026 = 2026-06-30")
+  end
+
+  # Seconds a field does not show, and ones it shows as 00: a person who
+  # goes through it and out changes nothing, and tells no one. One changed
+  # and changed back is the server's text again.
+  def passing
+    served = { "at" => { value: "09:30:15" }, "starts" => { value: "2026-06-10T09:30", seconds: true } }
+    texts = { "at" => "9:30 AM = 09:30:15", "starts" => "6/10/2026, 9:30:00 AM = 2026-06-10T09:30" }
+    start
+    serve("seconds", served, texts)
+    texts.each_key do |name|
+      focus(name, "hour")
+      keys(:Right, :Left)
+      leave
+    end
+    expect("passed through", texts)
+    told("passed through", 0)
+    focus("at", "minute")
+    keys(:Up)
+    expect("a minute on", "at" => "9:31 AM = 09:31")
+    keys(:Down)
+    leave
+    expect("a minute on and back", texts)
+    told("a minute on and back", 2)
+    serve("other seconds", { "at" => { value: "14:05:20" } }, "at" => "2:05 PM = 14:05:20")
+  end
+
+  # How many changes the page has sent since the last render.
+  def told(step, count)
+    heard = @session.evaluate_script("window.__mgateHeard").count("poetry:date-field:change")
+    @failures << "dates path: #{step}: sent #{heard} changes, not #{count}" unless heard == count
   end
 
   # Fields put before a field, taken away, and set in another order while
