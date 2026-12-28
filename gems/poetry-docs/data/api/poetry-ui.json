@@ -27191,7 +27191,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 105
+          "line": 109
         },
         {
           "name": "deselect",
@@ -27223,7 +27223,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 124
+          "line": 128
         },
         {
           "name": "deselect_all",
@@ -27248,7 +27248,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 159
+          "line": 163
         },
         {
           "name": "filter",
@@ -27273,7 +27273,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 83
+          "line": 87
         },
         {
           "name": "headers",
@@ -27290,14 +27290,14 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 38
+          "line": 42
         },
         {
           "name": "root",
           "scope": "instance",
           "group": null,
           "signature": "root",
-          "docstring": "The table's root, found again on every access, a node too: sorting\nand filtering each load a page, and the node a tester was given\nbelongs to the page that is gone.",
+          "docstring": "The table's root, found again on every access, a node too: sorting\nand filtering each load a page, and the node a tester was given\nbelongs to the page that is gone. A node of parsed HTML has no page\nto be found in again, and is read as it is.",
           "params": [],
           "return": {
             "types": [
@@ -27307,7 +27307,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 33
+          "line": 34
         },
         {
           "name": "rows",
@@ -27324,7 +27324,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 45
+          "line": 49
         },
         {
           "name": "select",
@@ -27356,7 +27356,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 114
+          "line": 118
         },
         {
           "name": "select_all",
@@ -27381,7 +27381,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 149
+          "line": 153
         },
         {
           "name": "select_range",
@@ -27413,7 +27413,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 135
+          "line": 139
         },
         {
           "name": "selected",
@@ -27430,7 +27430,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 98
+          "line": 102
         },
         {
           "name": "sort_by",
@@ -27455,7 +27455,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 64
+          "line": 68
         },
         {
           "name": "sorted",
@@ -27473,7 +27473,7 @@
           },
           "examples": [],
           "file": "lib/poetry/ui/testing/data_table.rb",
-          "line": 54
+          "line": 58
         }
       ],
       "constants": [
