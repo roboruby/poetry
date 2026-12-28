@@ -2767,9 +2767,12 @@ class PoetryTesterProofs
     raise "the address after sorting: #{@session.current_url}" unless
       @session.current_url.include?("sort=customer") && @session.current_url.include?("dir=asc")
 
+    stands_on_the_page(table)
+
     chained(table, table.filter("acme"))
     raise "the address after filtering: #{@session.current_url}" unless @session.current_url.include?("q=acme")
 
+    stands_on_the_page(table)
     unknown = begin
       table.sort_by("Amount")
       false
@@ -3975,6 +3978,20 @@ class PoetryTesterProofs
   # The Alt arrows and the presses on a move button since count_moves.
   def moves_seen
     @session.evaluate_script("[window.__moves.keys, window.__moves.presses]")
+  end
+
+  # The root a tester gives is one of the page that is there now, not of
+  # the one it was made on. The page may still be arriving.
+  def stands_on_the_page(tester)
+    Timeout.timeout(5) do
+      sleep 0.05 until begin
+        @session.evaluate_script("arguments[0].isConnected", tester.root)
+      rescue Capybara::Cuprite::ObsoleteNode, Ferrum::NodeNotFoundError
+        false
+      end
+    end
+  rescue Timeout::Error
+    raise "the tester's root belongs to a page that is gone"
   end
 
   def chained(tester, answer)

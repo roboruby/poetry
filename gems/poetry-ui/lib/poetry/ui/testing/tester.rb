@@ -20,8 +20,10 @@ module Poetry
           @root_locator = root
         end
 
-        # The component root node, re-found on every access so Turbo
-        # re-renders never leave the tester holding a stale element.
+        # The component root node. A CSS locator is found again on every
+        # access, so a re-render never leaves the tester holding a stale
+        # element. A node given in its place is kept: Capybara finds it
+        # again when a lookup under it fails, and not before.
         #
         # @return [Capybara::Node::Element]
         def root

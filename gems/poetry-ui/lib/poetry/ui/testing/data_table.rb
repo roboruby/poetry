@@ -25,6 +25,13 @@ module Poetry
         # What aria-sort says on the heading a table is sorted by.
         DIRECTIONS = %w[ascending descending].freeze
 
+        # The table's root, found again on every access, a node too: sorting
+        # and filtering each load a page, and the node a tester was given
+        # belongs to the page that is gone.
+        #
+        # @return [Capybara::Node::Element]
+        def root = super.reload
+
         # The column headings, without the selection column.
         #
         # @return [Array<String>]
