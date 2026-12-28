@@ -371,7 +371,7 @@ module Poetry
           # Each sub is a SECOND popper instance: sub_trigger anchor,
           # sub_content content, side right / align start (LTR).
           assert_equal "poetry--core--popper", sub["data-controller"]
-          assert_equal "right", sub["data-poetry--core--popper-side-value"]
+          assert_equal "inline-end", sub["data-poetry--core--popper-side-value"]
           assert_equal "start", sub["data-poetry--core--popper-align-value"]
 
           assert_equal "menuitem", sub_trigger["role"]
@@ -395,7 +395,7 @@ module Poetry
           assert_nil sub_content["data-controller"], "sub layer controllers are runtime-activated"
         end
 
-        def test_rtl_flips_the_submenu_side_and_sets_dir
+        def test_dir_sets_the_direction_the_submenu_side_is_read_from
           html = render_menu(dir: :rtl) do |menu|
             menu.with_trigger { "Open" }
             menu.with_sub do |sub|
@@ -407,7 +407,7 @@ module Poetry
           sub = doc(html).css('[data-slot="dropdown-menu-sub"]').first
 
           assert_equal "rtl", root["dir"]
-          assert_equal "left", sub["data-poetry--core--popper-side-value"]
+          assert_equal "inline-end", sub["data-poetry--core--popper-side-value"]
         end
 
         # The root takes a writing direction only when asked.

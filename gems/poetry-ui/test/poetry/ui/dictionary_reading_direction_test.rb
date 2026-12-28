@@ -23,6 +23,32 @@ module Poetry
         [AlertDialog, %i[header_size_default], []]
       ].freeze
 
+      # What each dictionary still names the left or the right in, whole:
+      # a side a caller chose, a part centred by its left edge, or a line
+      # drawn from one edge to the other. Every other dictionary names none.
+      SIDES = {
+        "sidebar" => %w[mr-auto ml-auto data-[side=left]:left-0
+                        data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]
+                        data-[side=right]:right-0
+                        data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]
+                        group-data-[side=left]:border-r group-data-[side=right]:border-l
+                        group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:left-1/2
+                        group-data-[collapsible=offcanvas]:after:left-full],
+        "toaster" => %w[left-0 left-1/2 right-0 left-0 left-1/2 right-0],
+        "drawer" => %w[mr-auto ml-(--drawer-inset,0px) ml-auto mr-(--drawer-inset,0px)
+                       after:right-full after:left-full],
+        "markdown" => %w[text-left text-right],
+        "slider" => %w[data-[orientation=vertical]:left-1/2],
+        "carousel" => %w[left-1/2 left-1/2],
+        "resizable" => %w[after:left-1/2 aria-[orientation=horizontal]:after:left-0]
+      }.freeze
+
+      # The classes in a dictionary's strings that name a side, in order.
+      def named_sides(file)
+        code = File.readlines(file, encoding: "UTF-8").reject { |line| line.lstrip.start_with?("#") }.join
+        code.scan(/"([^"]*)"/).flatten.flat_map(&:split).grep(PHYSICAL)
+      end
+
       def classes(component, element) = component::Style.new.css(element).split
 
       ELEMENTS.each do |component, elements, sides|
@@ -35,6 +61,14 @@ module Poetry
         end
       end
 
+      test "every dictionary names the start and the end of a line, but where the side is the caller's or a fact" do
+        files = Dir[Ui.root.join("app/components/poetry/ui/*/style.rb").to_s]
+        named = files.to_h { |file| [File.basename(File.dirname(file)), named_sides(file)] }
+
+        assert_operator files.size, :>, 80
+        assert_equal(SIDES, named.reject { |_, sides| sides.empty? })
+      end
+
       # A translate names the left whichever way text runs, and a chevron
       # has one picture: each is turned round.
       test "what has no word for the start is turned round" do
@@ -42,7 +76,13 @@ module Poetry
                         rtl:data-[side=right]:order-none], classes(Sidebar, :peer).grep(/order-/)
         assert_equal %w[translate-x-px rtl:-translate-x-px], classes(Sidebar, :menu_sub).grep(/translate-x/)
         assert_equal %w[-translate-x-px rtl:translate-x-px], classes(Sidebar, :menu_sub_button).grep(/translate-x/)
+        assert_equal %w[group-data-[orientation=vertical]/timeline:-translate-x-1/2
+                        rtl:group-data-[orientation=vertical]/timeline:translate-x-1/2],
+                     classes(Timeline, :separator).grep(/translate-x/)
         assert_includes classes(Trace, :chevron), "rtl:rotate-180"
+        [DropdownMenu, ContextMenu, Menubar].each do |menu|
+          assert_includes classes(menu, :sub_indicator), "rtl:rotate-180"
+        end
       end
 
       # The inset gives up its margin beside the column while it is open:

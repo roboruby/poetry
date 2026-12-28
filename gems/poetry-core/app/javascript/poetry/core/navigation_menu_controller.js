@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { directionOf } from "@poetry/controllers/helpers/direction"
 import { isImeKeydown } from "@poetry/controllers/helpers/escape"
 import { setState } from "@poetry/controllers/helpers/state"
 import { enterPresence, exitPresence, flushPendingExits } from "@poetry/controllers/helpers/presence"
@@ -167,7 +168,8 @@ export default class NavigationMenuController extends Controller {
   /**
    * The root's keydown action: Escape closes and refocuses the trigger;
    * ArrowLeft/Right move between the bar's stops (triggers and top-level
-   * links).
+   * links), each to the stop on its side: under dir="rtl" the next one is
+   * to the left.
    *
    * @param {KeyboardEvent} event
    */
@@ -203,7 +205,8 @@ export default class NavigationMenuController extends Controller {
     const index = stops.indexOf(event.target)
     if (index === -1) return
 
-    const next = stops[index + (event.key === "ArrowRight" ? 1 : -1)]
+    const onward = directionOf(this.element) === "rtl" ? "ArrowLeft" : "ArrowRight"
+    const next = stops[index + (event.key === onward ? 1 : -1)]
     if (!next) return
 
     event.preventDefault()

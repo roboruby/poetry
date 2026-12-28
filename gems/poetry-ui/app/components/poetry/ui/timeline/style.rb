@@ -24,22 +24,25 @@ module Poetry
                        "group-data-[orientation=vertical]/timeline:not-last:pb-7 " \
                        "group-data-[orientation=horizontal]/timeline:pt-9 " \
                        "group-data-[orientation=horizontal]/timeline:not-last:pe-8"
-        element :indicator, "absolute top-0 left-0 flex size-6 items-center justify-center " \
+        element :indicator, "absolute top-0 start-0 flex size-6 items-center justify-center " \
                             "rounded-full border border-border bg-background " \
                             "text-muted-foreground " \
                             "group-data-[completed]/timeline-item:border-primary " \
                             "group-data-[completed]/timeline-item:text-primary"
         element :indicator_dot, "size-1.5 rounded-full bg-current"
         element :indicator_icon, "size-3.5"
+        # Centred under the indicator by half its own width: a translate
+        # names the left, so it is turned round right to left.
         element :separator, "absolute bg-border group-last/timeline-item:hidden " \
                             "group-data-[completed]/timeline-item:bg-primary " \
                             "group-data-[orientation=vertical]/timeline:top-7 " \
-                            "group-data-[orientation=vertical]/timeline:left-3 " \
+                            "group-data-[orientation=vertical]/timeline:start-3 " \
                             "group-data-[orientation=vertical]/timeline:h-[calc(100%-2rem)] " \
                             "group-data-[orientation=vertical]/timeline:w-px " \
                             "group-data-[orientation=vertical]/timeline:-translate-x-1/2 " \
+                            "rtl:group-data-[orientation=vertical]/timeline:translate-x-1/2 " \
                             "group-data-[orientation=horizontal]/timeline:top-3 " \
-                            "group-data-[orientation=horizontal]/timeline:left-7 " \
+                            "group-data-[orientation=horizontal]/timeline:start-7 " \
                             "group-data-[orientation=horizontal]/timeline:h-px " \
                             "group-data-[orientation=horizontal]/timeline:w-[calc(100%-2rem)] " \
                             "group-data-[orientation=horizontal]/timeline:-translate-y-1/2"

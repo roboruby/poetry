@@ -360,7 +360,7 @@ module Poetry
           sub_content = sub.css('[data-slot="menubar-sub-content"]').first
 
           assert_equal "poetry--core--popper", sub["data-controller"]
-          assert_equal "right", sub["data-poetry--core--popper-side-value"]
+          assert_equal "inline-end", sub["data-poetry--core--popper-side-value"]
           assert_equal "start", sub["data-poetry--core--popper-align-value"]
           assert_equal "menuitem", sub_trigger["role"]
           assert_equal "menu", sub_trigger["aria-haspopup"]
@@ -372,7 +372,7 @@ module Poetry
           assert_nil sub_content["data-controller"], "sub layer controllers are runtime-activated"
         end
 
-        def test_rtl_flips_the_submenu_side_and_sets_dir
+        def test_dir_sets_the_direction_the_submenu_side_is_read_from
           html = render_bar(dir: :rtl) do |bar|
             bar.with_menu do |menu|
               menu.with_trigger { "ملف" }
@@ -386,7 +386,7 @@ module Poetry
           sub = doc(html).css('[data-slot="menubar-sub"]').first
 
           assert_equal "rtl", bar["dir"]
-          assert_equal "left", sub["data-poetry--core--popper-side-value"]
+          assert_equal "inline-end", sub["data-poetry--core--popper-side-value"]
         end
 
         def test_source_exact_classes_land_per_part

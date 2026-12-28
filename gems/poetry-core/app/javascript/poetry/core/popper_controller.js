@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { directionOf } from "@poetry/controllers/helpers/direction"
 import {
   arrow,
   autoUpdate,
@@ -13,6 +14,13 @@ import {
 
 const SIDES = ["top", "right", "bottom", "left"]
 const ALIGNS = ["start", "center", "end"]
+
+// The two sides named by the line of text, as the side of the window each
+// is in either reading direction.
+const LINE_SIDES = {
+  "inline-start": { ltr: "left", rtl: "right" },
+  "inline-end": { ltr: "right", rtl: "left" }
+}
 
 // The side the arrow sits on / the transform-origin edge is the OPPOSITE of
 // where the content was placed.
@@ -69,8 +77,9 @@ export default class PopperController extends Controller {
     // "x,y" client coords -> virtual-anchor mode (see the header). Empty =
     // element anchoring. Reactive: changing it re-arms autoUpdate.
     anchorPoint: { type: String, default: "" },
-    // The side of the anchor the content opens on: top, right, bottom or left.
-    side: { type: String, default: "bottom" }, // top | right | bottom | left
+    // The side of the anchor the content opens on: top, right, bottom or left, or
+    // inline-start or inline-end, the side its text starts from or the one it ends on.
+    side: { type: String, default: "bottom" }, // top | right | bottom | left | inline-start | inline-end
     align: { type: String, default: "center" }, // start | center | end
     sideOffset: { type: Number, default: 0 },
     // The offset, in pixels, along the alignment axis.
@@ -302,7 +311,8 @@ export default class PopperController extends Controller {
   }
 
   #placement() {
-    const side = SIDES.includes(this.sideValue) ? this.sideValue : "bottom"
+    const named = LINE_SIDES[this.sideValue]?.[directionOf(this.element)] ?? this.sideValue
+    const side = SIDES.includes(named) ? named : "bottom"
     const align = ALIGNS.includes(this.alignValue) ? this.alignValue : "center"
 
     return align === "center" ? side : `${side}-${align}`

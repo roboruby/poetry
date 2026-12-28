@@ -16,7 +16,7 @@ module Poetry
         element :image, "cn-avatar-image absolute inset-0 aspect-square size-full object-cover"
         element :fallback, "cn-avatar-fallback flex size-full items-center justify-center " \
                            "text-sm group-data-[size=sm]/avatar:text-xs"
-        element :badge, "cn-avatar-badge absolute right-0 bottom-0 z-10 inline-flex items-center " \
+        element :badge, "cn-avatar-badge absolute end-0 bottom-0 z-10 inline-flex items-center " \
                         "justify-center rounded-full bg-blend-color ring-2 select-none " \
                         "group-data-[size=default]/avatar:[&>svg]:size-2 " \
                         "group-data-[size=default]/avatar:size-2.5 group-data-[size=lg]/avatar:[&>svg]:size-2 " \

@@ -461,22 +461,18 @@ module Poetry
           @dir
         end
 
-        # Whether the text direction is right to left.
-        def rtl?
-          @dir == :rtl
-        end
-
         # The server-stable id the trigger and content ids derive from.
         def instance_id
           @instance_id ||= poetry_instance_id("poetry-#{family_slot_prefix}-sub")
         end
 
-        # The sub-menu wrapper's attributes with its popper wiring, opening to the reading side.
+        # The sub-menu wrapper's attributes with its popper wiring. It opens at the end of its row,
+        # which the popper reads from the page: the right, or the left where text runs right to left.
         def sub_attributes
           attrs = { "data-slot" => "#{family_slot_prefix}-sub" }.merge(
             stimulus_attributes(:popper) do |popper|
               popper.register_controller
-              popper.with_value(:side, rtl? ? :left : :right)
+              popper.with_value(:side, "inline-end")
               popper.with_value(:align, :start)
             end
           )

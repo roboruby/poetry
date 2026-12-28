@@ -240,6 +240,13 @@ avatar:
     - avatar-group
     - avatar-group-count
   slots:
+    avatar-badge:
+      reason: The source names the right; the end is the same left to right, and follows
+        the direction.
+      dropped:
+      - right-0
+      added:
+      - end-0
     avatar-image:
       reason: Poetry's image fills the avatar box absolutely (the source relies on
         the primitive's sizing).
@@ -1185,9 +1192,10 @@ navigation-menu:
     navigation-menu-content:
       reason: 'Poetry''s positioner/popup engine: per-item popups or the shared viewport,
         the activation-direction slide expressed on poetry''s data-activation-direction
-        stamp. A panel''s length is the theme''s to say: the dictionary reads the
-        variable every duration-* sets, and its own lengths are defaults under every
-        theme (poetry-core''s tokens/aliases.css).'
+        stamp. A panel hangs from the start, where the source names the left. Its length
+        is the theme''s to say: the dictionary reads the variable every duration-* sets,
+        and its own lengths are defaults under every theme (poetry-core''s
+        tokens/aliases.css).'
       dropped:
       - data-ending-style:data-activation-direction=left:translate-x-[50%]
       - data-ending-style:data-activation-direction=right:translate-x-[-50%]
@@ -1203,18 +1211,17 @@ navigation-menu:
       - data-[activation-direction=right]:data-ending-style:-translate-x-1/2
       - data-[activation-direction=right]:data-starting-style:translate-x-1/2
       - data-ending-style:absolute
-      - data-ending-style:left-0
+      - data-ending-style:start-0
       - data-ending-style:top-0
       - ease-[cubic-bezier(0.22,1,0.36,1)]
       - group-data-[viewport=true]/navigation-menu:h-full
       - isolate
       - min-w-48
       - mt-1.5
+      - start-0
       - top-full
       - w-max
       - z-50
-      classic:
-      - left-0
     navigation-menu-link:
       reason: Links carry the trigger's shape inline (inline-flex h-9 …) so link items
         and trigger items line up; the source styles links by rule only.

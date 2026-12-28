@@ -72,7 +72,7 @@ module Poetry
           end
         end
 
-        # The submenu side flips under RTL (chevron mirrors via ml-auto).
+        # The submenu side flips under RTL (its chevron turns with it).
         def rtl
           render_component(dir: :rtl) do |menu|
             menu.with_trigger(variant: :outline) { "فتح" }

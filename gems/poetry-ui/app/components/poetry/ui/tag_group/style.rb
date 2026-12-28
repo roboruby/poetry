@@ -28,7 +28,7 @@ module Poetry
         # The checkbox that posts a tag's selection: visually hidden and
         # out of the accessibility tree (the row says aria-selected).
         element :selection_input, "sr-only"
-        element :remove, "-mr-0.5 inline-flex size-3.5 items-center justify-center rounded-sm " \
+        element :remove, "-me-0.5 inline-flex size-3.5 items-center justify-center rounded-sm " \
                          "opacity-60 outline-none hover:opacity-100 " \
                          "focus-visible:ring-2 focus-visible:ring-ring/50 [&_svg]:size-3"
         # A link tag's text: the chip's own colour, underlined on hover.

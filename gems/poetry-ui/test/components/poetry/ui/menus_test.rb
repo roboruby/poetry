@@ -112,8 +112,8 @@ module Poetry
         end
         sides = ->(html) { parts(html, "sub").map { |sub| sub["data-poetry--core--popper-side-value"] } }
 
-        assert_equal %w[left left left], sides.call(render_menu(dir: :rtl, &nested))
-        assert_equal %w[right right right], sides.call(render_menu(&nested))
+        assert_equal %w[inline-end inline-end inline-end], sides.call(render_menu(dir: :rtl, &nested))
+        assert_equal %w[inline-end inline-end inline-end], sides.call(render_menu(&nested))
       end
 
       def test_a_submenu_needs_an_item_and_its_ids_hang_from_one_made_for_it

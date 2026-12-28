@@ -296,7 +296,7 @@ module Poetry
           sub_content = sub.css('[data-slot="context-menu-sub-content"]').first
 
           assert_equal "poetry--core--popper", sub["data-controller"]
-          assert_equal "right", sub["data-poetry--core--popper-side-value"]
+          assert_equal "inline-end", sub["data-poetry--core--popper-side-value"]
           assert_equal "start", sub["data-poetry--core--popper-align-value"]
 
           # Sub-triggers ARE menuitems - the widget ARIA lives here, not on the surface.
@@ -313,7 +313,7 @@ module Poetry
           assert_nil sub_content["data-controller"], "sub layer controllers are runtime-activated"
         end
 
-        def test_rtl_flips_the_submenu_side_and_sets_dir
+        def test_dir_sets_the_direction_the_submenu_side_is_read_from
           html = render_menu(dir: :rtl) do |menu|
             menu.with_trigger { "Surface" }
             menu.with_sub do |sub|
@@ -325,7 +325,7 @@ module Poetry
           sub = doc(html).css('[data-slot="context-menu-sub"]').first
 
           assert_equal "rtl", root["dir"]
-          assert_equal "left", sub["data-poetry--core--popper-side-value"]
+          assert_equal "inline-end", sub["data-poetry--core--popper-side-value"]
         end
 
         def test_required_slot_guards

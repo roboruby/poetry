@@ -1494,7 +1494,7 @@
       "connect": "Subscribes the before-cache close (the body comment holds the zombie rules).",
       "disconnect": "Clears the timer and tears the scope down (the outside-press and before-cache listeners, the items observer).",
       "focusLeft": "The root's focusout action - a disclosure closes when focus leaves it entirely (never traps).",
-      "keydown": "The root's keydown action: Escape closes and refocuses the trigger; ArrowLeft/Right move between the bar's stops (triggers and top-level links).",
+      "keydown": "The root's keydown action: Escape closes and refocuses the trigger; ArrowLeft/Right move between the bar's stops (triggers and top-level links), each to the stop on its side: under dir=\"rtl\" the next one is to the left.",
       "scheduleClose": "Each ITEM's pointerleave action: arms the close grace.",
       "scheduleOpen": "Each ITEM's pointerenter action (the panel lives inside its item, so moving into the panel never schedules a close): arms hover intent - instant switch while the bar is already open, the open delay on cold entry. Touch is click's job.",
       "toggle": "Each trigger's click action - immediate, cancels hover intent. A pointer that presses a trigger has arrived on it first, and its arrival may have opened the panel already: that press agrees with it and leaves the panel open, and the next one closes it. A click with no pointer behind it (a key, a script) says what it wants by itself."
@@ -1694,12 +1694,12 @@
       "side": {
         "type": "String",
         "default": "bottom",
-        "doc": "The side of the anchor the content opens on: top, right, bottom or left."
+        "doc": "The side of the anchor the content opens on: top, right, bottom or left, or inline-start or inline-end, the side its text starts from or the one it ends on."
       },
       "align": {
         "type": "String",
         "default": "center",
-        "doc": "top | right | bottom | left"
+        "doc": "top | right | bottom | left | inline-start | inline-end"
       },
       "sideOffset": {
         "type": "Number",

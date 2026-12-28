@@ -11,9 +11,9 @@ module Poetry
         base "group/reorderable-list flex flex-col gap-2 data-[dragging]:select-none"
 
         element :items, "relative flex flex-col gap-2"
-        element :item, "flex items-center gap-2 rounded-md border bg-background py-1.5 pr-1.5 pl-2 text-sm " \
+        element :item, "flex items-center gap-2 rounded-md border bg-background py-1.5 pe-1.5 ps-2 text-sm " \
                        "data-[dragging]:relative data-[dragging]:z-10 data-[dragging]:shadow-lg"
-        element :grip, "-ml-1 flex size-7 shrink-0 cursor-grab touch-none items-center justify-center " \
+        element :grip, "-ms-1 flex size-7 shrink-0 cursor-grab touch-none items-center justify-center " \
                        "rounded-sm text-muted-foreground group-data-[dragging]/reorderable-list:cursor-grabbing " \
                        "group-data-[busy]/reorderable-list:cursor-progress [@media(scripting:none)]:hidden"
         element :content, "min-w-0 flex-1"

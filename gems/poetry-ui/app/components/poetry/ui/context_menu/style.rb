@@ -83,7 +83,8 @@ module Poetry
         # rules provide size-4).
         element :indicator_check, "size-4"
         element :indicator_circle, "size-2 fill-current"
-        element :sub_indicator, "ml-auto"
+        # It points the way the submenu opens: after the row.
+        element :sub_indicator, "ms-auto rtl:rotate-180"
       end
     end
   end

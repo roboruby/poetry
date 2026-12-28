@@ -201,7 +201,15 @@ class PoetryTesterProofs
     text_sides_parts_are_mirrored: "parts drawn right to left are the mirror of themselves left to right: " \
                                    "their padding, borders, corners, margins and places, in button groups, " \
                                    "toggle groups, inputs, tabs, an alert's action, a calendar's range, " \
-                                   "pagination and a dialog",
+                                   "pagination, a dialog, timelines, a reorderable list's rows, tags and an " \
+                                   "avatar's badge",
+    text_sides_submenus_open_where_they_point: "submenu's row points to the side its rows open on, stands its " \
+                                               "chevron at the row's end, and opens at the arrow key of that " \
+                                               "side and closes at the other, left to right and right to left: a " \
+                                               "dropdown menu, a context menu and a menubar",
+    text_sides_navigation_menu_turns_round: "navigation menu's panels hang from the edge text starts from, one " \
+                                            "that leaves a shared popup too, and an arrow key goes to the " \
+                                            "trigger on its side, left to right and right to left",
     text_sides_carousel_turns_round: "carousel's buttons and arrow keys go to the slide on their side, left to " \
                                      "right and right to left, and the slide comes to rest flush with the " \
                                      "edge text starts from",
@@ -299,7 +307,17 @@ class PoetryTesterProofs
     "alert/with_action" => "[data-slot]", "calendar/range" => "[data-slot], button",
     "pagination/default" => "[data-slot]", "dialog/default" => "[data-slot]",
     "bubble/with_reactions" => "[data-slot]",
-    "carousel/spacing" => "[data-slot]"
+    "carousel/spacing" => "[data-slot]",
+    "timeline/default" => "[data-slot]", "timeline/horizontal" => "[data-slot]",
+    "reorderable_list/default" => "[data-slot]", "tag_group/default" => "[data-slot]",
+    "avatar/small_with_badge" => "[data-slot]"
+  }.freeze
+
+  # The menus that have submenus: the preview, the press that opens the
+  # menu, and the family's part names.
+  SUBMENUS = {
+    "dropdown_menu/default" => [:click, "dropdown-menu"], "context_menu/default" => [:right_click, "context-menu"],
+    "menubar/default" => [:click, "menubar"]
   }.freeze
 
   # The arrow key that goes on and the one that goes back, by direction.
@@ -2971,6 +2989,70 @@ class PoetryTesterProofs
     end
   end
 
+  # A submenu opens after its row: on the right left to right, on the left
+  # right to left. On a page read right to left the arrow keys were turned
+  # and nothing else was: the chevron pointed right, against the row's
+  # words, and the rows opened there too wherever they had room, so the
+  # menu is stood in the middle of the window, with room on both sides.
+  def text_sides_submenus_open_where_they_point
+    SUBMENUS.each do |page, (press, family)|
+      ARROWS.each do |direction, (onward, back)|
+        visit("/previews/poetry/ui/#{page}")
+        write_direction(direction)
+        @session.execute_script("document.body.style.paddingInline = '360px'")
+        @session.find("[data-slot='#{family}-trigger']", match: :first).public_send(press)
+        row = @session.find("[data-slot='#{family}-sub-trigger']", match: :first)
+        @session.execute_script("arguments[0].focus()", row)
+        row.send_keys(onward)
+        raise "#{page}, #{direction}: the #{onward} arrow opened no submenu" unless
+          @session.has_css?("[data-slot='#{family}-sub-content'][data-open][data-side]")
+
+        seen = submenu_sides(row)
+        raise "#{page}, #{direction}: #{seen}, and the #{onward} arrow opened it" unless
+          seen.values.uniq == [onward.to_s]
+
+        @session.active_element.send_keys(back)
+        raise "#{page}, #{direction}: the #{back} arrow closed no submenu" unless
+          @session.has_no_css?("[data-slot='#{family}-sub-content'][data-open]")
+      end
+    end
+  end
+
+  # A navigation menu's own panel hung from its trigger's left edge and an
+  # arrow key went by the order of the triggers, so right to left the
+  # panel ran off to the wrong side and the left arrow went right. A panel
+  # that leaves a shared popup is lifted out of the flow for its exit: it
+  # is held in one here, in a popup made wider than it, to read its edge.
+  def text_sides_navigation_menu_turns_round
+    ARROWS.each do |direction, (onward, back)|
+      start = direction == "ltr" ? :first : :last
+      visit("/previews/poetry/ui/navigation_menu/default")
+      write_direction(direction)
+      trigger = @session.find("[data-slot='navigation-menu-trigger']", match: :first)
+      trigger.send_keys(:down)
+      raise "#{direction}: no panel opened" unless @session.has_css?("[data-slot='navigation-menu-content'][data-open]")
+
+      from = edges_of("[data-slot='navigation-menu-trigger']").public_send(start)
+      panel = edges_of("[data-slot='navigation-menu-content']").public_send(start)
+      raise "#{direction}: the trigger starts at #{from} and its panel at #{panel}" unless from == panel
+
+      visit("/previews/poetry/ui/navigation_menu/viewport")
+      write_direction(direction)
+      first, second = @session.all("[data-slot='navigation-menu-trigger']", minimum: 2).first(2)
+      { onward => [first, second], back => [second, first] }.each do |key, (from, to)|
+        from.send_keys(key)
+        raise "#{direction}: the #{key} arrow did not go from #{from.text} to #{to.text}" unless
+          @session.active_element == to
+      end
+      first.send_keys(:down)
+      raise "#{direction}: no popup opened" unless
+        @session.has_css?("[data-slot='navigation-menu-viewport'] [data-slot='navigation-menu-content'][data-open]")
+
+      view, panel = leaving_panel.map(&start)
+      raise "#{direction}: the popup starts at #{view} and the panel leaving it at #{panel}" unless view == panel
+    end
+  end
+
   # The registration guard finds nothing missing on a healthy page.
   def registration_guard_passes
     visit("/previews/poetry/ui/dialog/default")
@@ -3332,6 +3414,34 @@ class PoetryTesterProofs
                                          return [Math.round(box.left), Math.round(box.right)] }
                return { container: edges("container"), gap: edges("gap"), inset: edges("inset"),
                         window: document.documentElement.clientWidth } })()
+    JS
+  end
+
+  # The side a submenu's chevron points to, the side of the row it stands
+  # on, and the side of the row its rows opened on.
+  def submenu_sides(row)
+    @session.evaluate_script(<<~JS, row)
+      (() => { const middle = (box) => box.left + box.width / 2
+               const side = (box) => middle(box) > middle(arguments[0].getBoundingClientRect()) ? "right" : "left"
+               const chevron = arguments[0].querySelector("svg:last-of-type")
+               const rows = document.getElementById(arguments[0].getAttribute("aria-controls"))
+               return { points: getComputedStyle(chevron).rotate === "180deg" ? "left" : "right",
+                        stands: side(chevron.getBoundingClientRect()), opened: side(rows.getBoundingClientRect()) } })()
+    JS
+  end
+
+  # The left and the right edge of a navigation menu's shared viewport, and
+  # of the open panel in it once it is leaving, the popup held wider.
+  def leaving_panel
+    @session.evaluate_script(<<~JS)
+      (() => { const edges = (part) => { const box = part.getBoundingClientRect()
+                                         return [Math.round(box.left), Math.round(box.right)] }
+               const view = document.querySelector("[data-slot='navigation-menu-viewport']")
+               const panel = view.querySelector("[data-slot='navigation-menu-content'][data-open]")
+               panel.style.transition = "none"
+               panel.setAttribute("data-ending-style", "")
+               view.style.width = `${panel.offsetWidth + 100}px`
+               return [edges(view), edges(panel)] })()
     JS
   end
 

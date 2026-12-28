@@ -192,6 +192,20 @@ describe("poetry--core--popper", () => {
     expect(floating.offset).toHaveBeenCalledWith({ mainAxis: 4, alignmentAxis: 8 })
   })
 
+  it.each([
+    ["inline-end", null, "right-start"],
+    ["inline-start", "ltr", "left-start"],
+    ["inline-end", "rtl", "left-start"],
+    ["inline-start", "rtl", "right-start"],
+    ["right", "rtl", "right-start"]
+  ])("opens %s on a page whose dir is %s at %s", async (side, dir, placement) => {
+    if (dir) document.body.setAttribute("dir", dir)
+    await mount({ values: { side, align: "start" } })
+    document.body.removeAttribute("dir")
+
+    expect(floating.computePosition.mock.calls[0][2].placement).toBe(placement)
+  })
+
   it("requests a bare side placement when align is center", async () => {
     await mount({ values: { side: "top", align: "center" } })
 

@@ -271,6 +271,22 @@ describe("poetry--core--navigation-menu", () => {
     expect(document.activeElement).toBe(el("link-docs"), "plain links are arrow stops too")
     expect(el("trigger-products").hasAttribute("tabindex")).toBe(false, "a disclosure never roves tabindex")
   })
+
+  it("under dir=rtl an arrow goes to the stop on its side: the next is to the left", () => {
+    el("root").setAttribute("dir", "rtl")
+    const press = (id, key) =>
+      el(id).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
+
+    el("trigger-products").focus()
+    press("trigger-products", "ArrowRight")
+    expect(document.activeElement).toBe(el("trigger-products"))
+
+    press("trigger-products", "ArrowLeft")
+    expect(document.activeElement).toBe(el("trigger-solutions"))
+
+    press("trigger-solutions", "ArrowRight")
+    expect(document.activeElement).toBe(el("trigger-products"))
+  })
 })
 
 // -- the morphing viewport --------------------------------------------------

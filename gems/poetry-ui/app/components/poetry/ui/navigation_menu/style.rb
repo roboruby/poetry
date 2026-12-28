@@ -47,7 +47,7 @@ module Poetry
                 "data-[activation-direction=left]:data-ending-style:translate-x-1/2 " \
                 "**:data-[slot=navigation-menu-link]:focus:ring-0 " \
                 "**:data-[slot=navigation-menu-link]:focus:outline-none"
-        element :content_position, "absolute top-full left-0 isolate z-50 mt-1.5 w-max min-w-48"
+        element :content_position, "absolute top-full start-0 isolate z-50 mt-1.5 w-max min-w-48"
 
         # The morphing shared viewport: the popper writes the positioner's
         # insets (CSS transitions them - the position morph); the popup pins
@@ -83,7 +83,7 @@ module Poetry
         # declaratively.
         element :viewport_shell, "relative overflow-hidden"
         element :viewport_panel, "w-max min-w-48 data-ending-style:absolute " \
-                                 "data-ending-style:top-0 data-ending-style:left-0"
+                                 "data-ending-style:top-0 data-ending-style:start-0"
 
         element :link, "cn-navigation-menu-link flex items-center outline-none"
       end

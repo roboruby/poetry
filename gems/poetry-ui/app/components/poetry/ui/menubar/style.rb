@@ -95,7 +95,8 @@ module Poetry
         # the menubar sub chevron is ml-auto h-4 w-4 (source-exact).
         element :indicator_check, "size-4"
         element :indicator_circle, "size-2 fill-current"
-        element :sub_indicator, "ml-auto h-4 w-4"
+        # It points the way the submenu opens: after the row.
+        element :sub_indicator, "ms-auto h-4 w-4 rtl:rotate-180"
       end
     end
   end

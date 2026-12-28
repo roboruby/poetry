@@ -84,7 +84,8 @@ module Poetry
         # The source's inline lucide icon classes, named per part.
         element :indicator_check, "size-4"
         element :indicator_circle, "size-2 fill-current"
-        element :sub_indicator, "ml-auto size-4"
+        # It points the way the submenu opens: after the row.
+        element :sub_indicator, "ms-auto size-4 rtl:rotate-180"
       end
     end
   end
