@@ -182,6 +182,48 @@ module Poetry
         end
       end
 
+      # A table's filter, the field and the root in one: Enter asks for the
+      # page its form loads, which arrives when the page here says.
+      class Filter < Group
+        attr_reader :address
+
+        def initialize(arrives:)
+          super()
+          @arrives = arrives
+          @address = "/invoices"
+        end
+
+        def [](name) = ("q" if name == "name")
+
+        def find(_selector, **) = self
+
+        def set(text) = @text = text
+
+        def key(_key)
+          @asked = "/invoices?q=#{@text}"
+          arrive if @arrives == :at_once
+        end
+
+        def arrow = key(:enter)
+
+        def arrive = @address = @asked || address
+      end
+
+      # A session on a filter's page.
+      class FilterSession < KeyedSession
+        def current_url = @group.address
+      end
+
+      # A browser whose page can be waited for as it loads, and its keyboard.
+      Paged = Struct.new(:keyboard, :page)
+      # A driver's page that waits for what its block starts to load.
+      LoadingPage = Struct.new(:loading) do
+        def wait_for_navigation
+          yield
+          loading.arrive
+        end
+      end
+
       # Drivers with no mouse and no keyboard: a browser that has none, and no browser to ask.
       UNARMED = [Driver.new(Bare.new), Driver.new(Armed.new(nil, nil)), Bare.new].freeze
 
@@ -241,6 +283,34 @@ module Poetry
 
         assert_equal "the node on the page that arrived", poetry_data_table(given, session: nil).root
         assert_same parsed, poetry_data_table(parsed, session: nil).root
+      end
+
+      test "a filter waits for the page it loads where the driver can say one is loading" do
+        filter = Filter.new(arrives: :when_waited_for)
+        keyboard = Keyboard.new(filter)
+        driver = Driver.new(Paged.new(keyboard, LoadingPage.new(filter)))
+        table = poetry_data_table(filter, session: FilterSession.new(filter, driver))
+
+        assert_same table, Capybara.using_wait_time(0.1) { table.filter("acme") }
+        assert_equal [:enter], keyboard.typed
+        assert_equal "/invoices?q=acme", filter.address
+      end
+
+      test "a filter presses Enter all the same where the driver cannot, and says when no page comes" do
+        [Driver.new(Paged.new(nil, Bare.new)), *UNARMED].each do |driver|
+          filter = Filter.new(arrives: :at_once)
+          poetry_data_table(filter, session: FilterSession.new(filter, driver)).filter("acme")
+
+          assert_equal "/invoices?q=acme", filter.address, driver.inspect
+        end
+        deaf = Filter.new(arrives: :never)
+        error = Capybara.using_wait_time(0.1) do
+          assert_raises(Capybara::ExpectationNotMet) do
+            poetry_data_table(deaf, session: FilterSession.new(deaf, Bare.new)).filter("acme")
+          end
+        end
+
+        assert_equal 'the address never carried q="acme" after filtering', error.message
       end
 
       test "a range starts from a row that is not selected, and one that does not take says which rows" do

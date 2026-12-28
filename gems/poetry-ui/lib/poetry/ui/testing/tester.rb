@@ -152,6 +152,18 @@ module Poetry
           end
         end
 
+        # Runs the block and, where it starts to load a page, waits for that
+        # page to have loaded. A driver does so by itself after a press, up to
+        # its own limit for a page; after a key it answers at once, and a key
+        # that submits a form then had only Capybara's wait for the whole of
+        # the next page. Where nothing loads (a form Turbo takes), or the driver
+        # cannot say, the caller's own wait does the rest.
+        def through_a_page_load(&)
+          page = session.driver.respond_to?(:browser) && session.driver.browser.respond_to?(:page) &&
+                 session.driver.browser.page
+          page.respond_to?(:wait_for_navigation) ? page.wait_for_navigation(&) : yield
+        end
+
         # The focused element.
         def active_element
           session.evaluate_script("document.activeElement")

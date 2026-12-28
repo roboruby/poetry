@@ -80,7 +80,8 @@ module Poetry
         end
 
         # Types into the filter and submits it with Enter, then waits for
-        # the address to carry the text.
+        # the address to carry the text. A page the form loads is waited for
+        # as the page a heading's link loads is, however late it comes.
         #
         # @param text [String] what to filter by ("" clears the filter)
         # @return [DataTable] self
@@ -89,7 +90,7 @@ module Poetry
           name = field["name"].to_s
           field.set(text)
           focus(field)
-          keys(:enter)
+          through_a_page_load { keys(:enter) }
           wait_until("the address never carried #{name}=#{text.inspect} after filtering") do
             query_of(session.current_url)[name].to_s == text.to_s
           end

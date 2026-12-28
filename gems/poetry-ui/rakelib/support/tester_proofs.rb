@@ -2802,6 +2802,14 @@ class PoetryTesterProofs
     end
     raise "a column with no sort link was sorted" unless unknown
 
+    # A page that comes later than Capybara would wait is waited for, as
+    # the page after a heading's press is.
+    late = ActiveSupport::Notifications.subscribe("start_processing.action_controller") do |event|
+      sleep 1 if event.payload[:path].include?("q=globex")
+    end
+    Capybara.using_wait_time(0.3) { chained(table, table.filter("globex")) }
+    stands_on_the_page(table)
+
     # A filter the page does not answer is said, not taken as done.
     @session.execute_script("addEventListener('submit', (event) => { event.preventDefault(); " \
                             "event.stopImmediatePropagation() }, true)")
@@ -2813,6 +2821,8 @@ class PoetryTesterProofs
     end
     raise "a filter with no answer said #{unanswered}" unless
       unanswered == 'the address never carried q="nobody" after filtering'
+  ensure
+    ActiveSupport::Notifications.unsubscribe(late) if late
   end
 
   # The widths a resizable table's handles say, while the window changes
