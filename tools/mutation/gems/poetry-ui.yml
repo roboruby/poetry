@@ -142,7 +142,7 @@ guarded:
 floor:
   files: 131
   mutants: 10391
-  ignores: 156
+  ignores: 154
 
 # What the generators copy into an app: an app's code, not the gem's. The
 # gem's own process cannot load it (a recipe's job inherits from the app's
@@ -462,10 +462,6 @@ ignore:
       testing/composer.rb, attach waits for as many chips as before in place
       of one more: that wait passes at once, as the wait itself does on every
       page the Chrome proofs reach.
-  - id: 993f02ef1ec5
-    reason: >-
-      testing/composer.rb, remove_attachment without its wait for the chip to
-      go: it passes at once on every page the Chrome proofs reach.
   - id: 0cf27e5781f6
     reason: >-
       testing/composer.rb, choose without its wait for the menus to finish
@@ -475,10 +471,6 @@ ignore:
     reason: >-
       testing/composer.rb, choose without its wait for the menu to close: it
       passes at once on every page the Chrome proofs reach.
-  - id: edf892d2ba24
-    reason: >-
-      testing/composer.rb, remove_reference without its wait for the chip to
-      go: it passes at once on every page the Chrome proofs reach.
   - id: 1819a0ca08ba
     reason: >-
       testing/composer.rb, arrow_to without its wait for the highlight to
