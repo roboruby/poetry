@@ -101,4 +101,43 @@ describe("poetry--core--resizable", () => {
 
     expect(detail).toEqual({ sizes: [45, 55] })
   })
+
+  describe("under dir=\"rtl\", where the preceding panel is on the right", () => {
+    const press = (key) => el("handle").dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
+
+    beforeEach(() => { el("group").setAttribute("dir", "rtl") })
+
+    it("an arrow sends the handle to its side, and Home and End keep their ends of the range", () => {
+      press("ArrowRight")
+      expect(sizes()).toEqual([45, 55])
+      expect(el("handle").getAttribute("aria-valuenow")).toBe("45")
+
+      press("ArrowLeft")
+      press("ArrowLeft")
+      expect(sizes()).toEqual([55, 45])
+
+      press("Home")
+      expect(sizes()).toEqual([20, 80])
+      press("End")
+      expect(sizes()).toEqual([80, 20])
+    })
+
+    it("a drag to the left widens it", () => {
+      pointer("pointerdown", el("handle"), { x: 200 })
+      pointer("pointermove", el("handle"), { x: 160 }) // -40px of 400
+
+      expect(sizes()).toEqual([60, 40])
+      expect(el("handle").getAttribute("aria-valuenow")).toBe("60")
+    })
+
+    it("a vertical group goes up and down as before", () => {
+      el("group").setAttribute("data-poetry--core--resizable-orientation-value", "vertical")
+
+      press("ArrowLeft")
+      press("ArrowRight")
+      expect(sizes()).toEqual([50, 50])
+      press("ArrowDown")
+      expect(sizes()).toEqual([55, 45])
+    })
+  })
 })

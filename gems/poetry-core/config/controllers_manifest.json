@@ -1916,7 +1916,7 @@
     }
   },
   "poetry--core--resizable": {
-    "doc": "The Resizable engine, decided NATIVE: no panel library - panels are flex children whose flex-grow IS the percentage, and this controller implements the APG window-splitter on the handles: pointer drag redistributes the two adjacent panels (clamped to each panel's min/max), arrows step, Home/End jump the range, and every move writes aria-valuenow (the preceding panel's size). Deferred with the library's machinery: persistence (autoSaveId), collapsible panels, and the imperative API.",
+    "doc": "The Resizable engine, decided NATIVE: no panel library - panels are flex children whose flex-grow IS the percentage, and this controller implements the APG window-splitter on the handles: pointer drag redistributes the two adjacent panels (clamped to each panel's min/max), arrows step, Home/End jump the range, and every move writes aria-valuenow (the preceding panel's size). The preceding panel stands on the right under dir=\"rtl\": there an arrow and a drag to the right narrow it, so the handle goes to the side it is sent to. Deferred with the library's machinery: persistence (autoSaveId), collapsible panels, and the imperative API.",
     "targets": [],
     "values": {
       "orientation": {
@@ -1941,7 +1941,7 @@
       "dragEnd": "The pointerup / pointercancel action: ends the drag.",
       "dragMove": "The captured pointermove action: redistributes the two panels by the drag delta, clamped to both panels' min/max.",
       "dragStart": "Each handle's pointerdown action: begins a drag between the two adjacent panels (pointer capture holds the gesture).",
-      "keydown": "Each handle's keydown action (the APG window splitter): arrows step by 5%, Home/End jump the range."
+      "keydown": "Each handle's keydown action (the APG window splitter): arrows step by 5%, the handle going to the side of the key, and Home/End jump the range."
     }
   },
   "poetry--core--roving-focus": {

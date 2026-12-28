@@ -229,6 +229,10 @@ class PoetryTesterProofs
                                                "of a month too, left to right and right to left",
     text_sides_questionnaire_keys_go_to_their_side: "questionnaire's arrow key does what the button on its side " \
                                                     "does, left to right and right to left",
+    text_sides_resizable_goes_to_the_side_sent: "resizable's handle goes to the side of the arrow key pressed and " \
+                                                "with the pointer that drags it, and says the size its first " \
+                                                "panel is drawn at, Home and End too, left to right and right " \
+                                                "to left; a vertical one goes up and down",
     text_sides_context_menu_opens_along_the_line: "context menu opens from the pointer towards the end of the " \
                                                   "line, and from the surface when the keyboard opens it, and " \
                                                   "to the other side at the window's edge, left to right and " \
@@ -3201,6 +3205,24 @@ class PoetryTesterProofs
     end
   end
 
+  # Right to left a group's first panel is on the right, and the handle went
+  # the other way: an arrow key moved it from the side pressed, and a drag
+  # from the pointer.
+  def text_sides_resizable_goes_to_the_side_sent
+    ARROWS.each do |direction, (onward, back)|
+      visit("/previews/poetry/ui/resizable/default")
+      write_direction(direction)
+      { right: :>, left: :<, home: onward == :right ? :< : :>, end: onward == :right ? :> : :< }.each do |key, side|
+        resizable_moves("#{direction}, #{key}", side) { |handle| handle.send_keys(key) }
+      end
+      toward = back == :left ? -80 : 80
+      resizable_moves("#{direction}, a drag of #{toward}px", toward.positive? ? :> : :<) do |handle|
+        drag_across(handle, toward)
+      end
+    end
+    resizable_stays_vertical
+  end
+
   # A context menu opened to the pointer's right whichever way text ran,
   # over what a person reading right to left had yet to read. The surface
   # is laid over the window, so the pointer has room on both sides, and
@@ -3690,6 +3712,54 @@ class PoetryTesterProofs
                const day = document.activeElement
                return [day.dataset.date, Math.round(day.getBoundingClientRect().left)] })()
     JS
+  end
+
+  # Moves the handle by the block, and holds where it went and what it says.
+  def resizable_moves(what, side)
+    handle = @session.find("[data-slot='resizable-handle']")
+    from, = resizable_drawn
+    yield handle
+    to, said, share = resizable_drawn
+    raise "#{what}: the handle went from #{from}px to #{to}px" unless to.public_send(side, from)
+    raise "#{what}: it says #{said} and its first panel is drawn at #{share}" unless (said - share).abs <= 1
+  end
+
+  # Where the handle stands, what it says, and the share of the two panels'
+  # sizes, out of their sum, that the first is drawn at.
+  def resizable_drawn
+    @session.evaluate_script(<<~JS)
+      (() => {
+        const handle = document.querySelector("[data-slot=resizable-handle]")
+        const [first, second] = [...document.querySelectorAll("[data-slot=resizable-panel]")]
+        const [one, two] = [first, second].map((panel) => panel.getBoundingClientRect().width)
+        const sum = parseFloat(first.style.flexGrow) + parseFloat(second.style.flexGrow)
+        return [handle.getBoundingClientRect().x, Number(handle.getAttribute("aria-valuenow")), one / (one + two) * sum]
+      })()
+    JS
+  end
+
+  def drag_across(handle, by)
+    left, top = @session.evaluate_script(<<~JS, handle)
+      (() => { const r = arguments[0].getBoundingClientRect(); return [r.x + r.width / 2, r.y + 20] })()
+    JS
+    mouse = @session.driver.browser.mouse
+    mouse.move(x: left, y: top).down
+    mouse.move(x: left + by, y: top).up
+  end
+
+  # A group whose panels stand one over the other, right to left: the two
+  # side keys are not its own, and down is down.
+  def resizable_stays_vertical
+    visit("/previews/poetry/ui/resizable/nested")
+    write_direction("rtl")
+    handle = @session.all("[data-slot='resizable-handle']").last
+    place = -> { @session.evaluate_script("arguments[0].getBoundingClientRect().y", handle) }
+    from = place.call
+    handle.send_keys(:left, :right)
+    raise "a side key moved a vertical handle" unless place.call == from
+
+    handle.send_keys(:down)
+    raise "the down arrow left a vertical handle at #{place.call}, from #{from}" unless place.call > from
   end
 
   def questionnaire_title

@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { directionOf } from "@poetry/controllers/helpers/direction"
 
 const PANEL_SELECTOR = '[data-slot="resizable-panel"]'
 const HANDLE_SELECTOR = '[data-slot="resizable-handle"]'
@@ -16,7 +17,9 @@ const EVENT_PREFIX = "poetry:resizable"
  * controller implements the APG window-splitter on the handles: pointer
  * drag redistributes the two adjacent panels (clamped to each panel's
  * min/max), arrows step, Home/End jump the range, and every move writes
- * aria-valuenow (the preceding panel's size).
+ * aria-valuenow (the preceding panel's size). The preceding panel stands
+ * on the right under dir="rtl": there an arrow and a drag to the right
+ * narrow it, so the handle goes to the side it is sent to.
  * Deferred with the library's machinery: persistence (autoSaveId),
  * collapsible panels, and the imperative API.
  */
@@ -54,7 +57,7 @@ export default class ResizableController extends Controller {
 
     this.#drag = {
       pointerId: event.pointerId, handle, before, after,
-      start: this.#along(event),
+      start: this.#along(event), sign: this.#towardEnd(),
       beforeSize: this.#sizeOf(before), afterSize: this.#sizeOf(after)
     }
     handle.setPointerCapture(event.pointerId)
@@ -71,7 +74,7 @@ export default class ResizableController extends Controller {
     if (!drag || event.pointerId !== drag.pointerId) return
 
     const groupSize = this.#groupSize()
-    const deltaPercent = ((this.#along(event) - drag.start) / groupSize) * 100
+    const deltaPercent = drag.sign * ((this.#along(event) - drag.start) / groupSize) * 100
 
     this.#apply(drag.before, drag.after, drag.beforeSize + deltaPercent, drag.beforeSize + drag.afterSize)
     this.#reflect(drag.handle)
@@ -90,7 +93,8 @@ export default class ResizableController extends Controller {
 
   /**
    * Each handle's keydown action (the APG window splitter): arrows step
-   * by 5%, Home/End jump the range.
+   * by 5%, the handle going to the side of the key, and Home/End jump
+   * the range.
    *
    * @param {KeyboardEvent} event
    */
@@ -103,7 +107,7 @@ export default class ResizableController extends Controller {
 
     const [decrease, increase] = this.orientationValue === "vertical"
       ? ["ArrowUp", "ArrowDown"]
-      : ["ArrowLeft", "ArrowRight"]
+      : directionOf(this.element) === "rtl" ? ["ArrowRight", "ArrowLeft"] : ["ArrowLeft", "ArrowRight"]
     const pool = this.#sizeOf(before) + this.#sizeOf(after)
     let target
 
@@ -182,6 +186,16 @@ export default class ResizableController extends Controller {
 
   #along(event) {
     return this.orientationValue === "vertical" ? event.clientY : event.clientX
+  }
+
+  /**
+   * Which way along the pointer's axis the preceding panel grows: down or
+   * to the right, and to the left where the panels run from the right.
+   *
+   * @returns {1 | -1}
+   */
+  #towardEnd() {
+    return this.orientationValue !== "vertical" && directionOf(this.element) === "rtl" ? -1 : 1
   }
 
   #groupSize() {

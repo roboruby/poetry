@@ -16,7 +16,6 @@ const ASK_NOTHING = {
   command: "names the keys in a comment only: they are the input's",
   date_field: "goes by where each segment is drawn",
   mask: "moves a caret in text the mask writes left to right",
-  resizable: "not turned yet: the right arrow widens the panel written first",
   select: "takes the keys to do nothing with them"
 }
 
