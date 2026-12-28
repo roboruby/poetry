@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { useLayers } from "@poetry/controllers/behaviors/layers"
-import { useListen } from "@poetry/controllers/behaviors/listen"
+import { useListen, usePartListeners } from "@poetry/controllers/behaviors/listen"
 import { usePortal } from "@poetry/controllers/behaviors/portal"
 import { usePresence } from "@poetry/controllers/behaviors/presence"
 import { resolvePortalContainer } from "@poetry/controllers/helpers/portal"
@@ -81,6 +81,7 @@ export default class TooltipController extends Controller {
   #presence = null
   #portal = null
   #layers = null
+  #wireContent = null
   #onScroll = (event) => this.#handleScroll(event)
   #onWillOpen = (event) => this.#handleWillOpen(event)
   #onPointerup = () => { this.#isPointerDown = false }
@@ -97,6 +98,7 @@ export default class TooltipController extends Controller {
 
     const content = this.#content()
 
+    this.#wireContent = usePartListeners(this, (part) => this.#listenTo(part))
     if (content) this.#wireContent(content)
 
     useListen(this, document, WILL_OPEN_EVENT, this.#onWillOpen)
@@ -258,6 +260,7 @@ export default class TooltipController extends Controller {
 
     if (!content || this.#isOpen()) return
 
+    this.#wireContent(content)
     this.#presence.cancel(content)
     this.#clearCloseTimer()
 
@@ -395,12 +398,20 @@ export default class TooltipController extends Controller {
 
   // --- content wiring (programmatic: portal-safe) ---
 
-  #wireContent(content) {
-    useListen(this, content, "pointerenter", () => this.#clearCloseTimer())
-    useListen(this, content, "pointerleave", () => {
-      if (this.#isOpen()) this.#scheduleClose()
-    })
-    useListen(this, content, `${DISMISSABLE}:dismiss`, this.#onDismiss)
+  /**
+   * What the popup itself hears, wherever it stands.
+   *
+   * @param {Element} content - the popup, or the one a morph put in its place
+   * @returns {Array<() => void>}
+   */
+  #listenTo(content) {
+    return [
+      useListen(this, content, "pointerenter", () => this.#clearCloseTimer()),
+      useListen(this, content, "pointerleave", () => {
+        if (this.#isOpen()) this.#scheduleClose()
+      }),
+      useListen(this, content, `${DISMISSABLE}:dismiss`, this.#onDismiss)
+    ]
   }
 
   #onDismiss = (event) => {

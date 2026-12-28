@@ -132,6 +132,7 @@ export default class SelectController extends Controller {
   connect() {
     this.#overlay = useOverlay(this, {
       content: () => this.#content(),
+      listen: (content) => this.#listenTo(content),
       trigger: () => this.#trigger(),
       layers: CONTENT_LAYER_CONTROLLERS,
       eventPrefix: EVENT_PREFIX,
@@ -158,9 +159,7 @@ export default class SelectController extends Controller {
     })
     this.#typeahead = useTypeahead(this)
 
-    const content = this.#content()
-
-    if (content) this.#wireContent(content)
+    this.#overlay.wire()
 
     this.#nameListbox()
 
@@ -1060,14 +1059,21 @@ export default class SelectController extends Controller {
 
   // --- content wiring (programmatic: portal-safe) ---
 
-  #wireContent(content) {
-    useListen(this, content, "keydown", (event) => this.keydown(event))
-    useListen(this, content, "click", this.#onClick)
-    useListen(this, content, "scroll", () => this.syncScrollButtons())
-    useListen(this, content, "pointerover", this.#onPointerover)
-    useListen(this, content, "pointerout", this.#onPointerout)
-    useListen(this, content, "pointermove", this.#onPointermove)
-    this.#overlay.wire()
+  /**
+   * What the popup itself hears, wherever it stands.
+   *
+   * @param {Element} content - the popup, or the one a morph put in its place
+   * @returns {Array<() => void>}
+   */
+  #listenTo(content) {
+    return [
+      useListen(this, content, "keydown", (event) => this.keydown(event)),
+      useListen(this, content, "click", this.#onClick),
+      useListen(this, content, "scroll", () => this.syncScrollButtons()),
+      useListen(this, content, "pointerover", this.#onPointerover),
+      useListen(this, content, "pointerout", this.#onPointerout),
+      useListen(this, content, "pointermove", this.#onPointermove)
+    ]
   }
 
   // The first movement since the list opened, or since a key: the pointer

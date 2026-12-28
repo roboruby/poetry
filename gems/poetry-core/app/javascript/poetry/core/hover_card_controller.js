@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { useLayers } from "@poetry/controllers/behaviors/layers"
-import { useListen } from "@poetry/controllers/behaviors/listen"
+import { useListen, usePartListeners } from "@poetry/controllers/behaviors/listen"
 import { usePortal } from "@poetry/controllers/behaviors/portal"
 import { usePresence } from "@poetry/controllers/behaviors/presence"
 import { resolvePortalContainer } from "@poetry/controllers/helpers/portal"
@@ -63,6 +63,7 @@ export default class HoverCardController extends Controller {
   #presence = null
   #portal = null
   #layers = null
+  #wireContent = null
   #unlatch = null
   #containSelection = false
   #hasSelection = false
@@ -86,6 +87,7 @@ export default class HoverCardController extends Controller {
 
     const content = this.#content()
 
+    this.#wireContent = usePartListeners(this, (part) => this.#listenTo(part))
     if (content) this.#wireContent(content)
 
     this.#connected = true
@@ -214,6 +216,7 @@ export default class HoverCardController extends Controller {
 
     if (!content || this.#isOpen()) return
 
+    this.#wireContent(content)
     this.#presence.cancel(content)
     this.#clearCloseTimer()
 
@@ -328,22 +331,30 @@ export default class HoverCardController extends Controller {
 
   // --- content wiring (programmatic: portal-safe) ---
 
-  #wireContent(content) {
-    useListen(this, content, "pointerenter", (event) => {
-      if (event.pointerType === "touch") return
+  /**
+   * What the popup itself hears, wherever it stands.
+   *
+   * @param {Element} content - the popup, or the one a morph put in its place
+   * @returns {Array<() => void>}
+   */
+  #listenTo(content) {
+    return [
+      useListen(this, content, "pointerenter", (event) => {
+        if (event.pointerType === "touch") return
 
-      this.#clearCloseTimer()
-    })
-    useListen(this, content, "pointerleave", (event) => {
-      if (event.pointerType === "touch") return
+        this.#clearCloseTimer()
+      }),
+      useListen(this, content, "pointerleave", (event) => {
+        if (event.pointerType === "touch") return
 
-      const related = event.relatedTarget instanceof Element ? event.relatedTarget : null
+        const related = event.relatedTarget instanceof Element ? event.relatedTarget : null
 
-      if (related && (this.#trigger()?.contains(related) || content.contains(related))) return
-      if (this.#isOpen()) this.#scheduleClose()
-    })
-    useListen(this, content, "pointerdown", (event) => this.#handleContentPointerdown(event))
-    useListen(this, content, `${DISMISSABLE}:dismiss`, this.#onDismiss)
+        if (related && (this.#trigger()?.contains(related) || content.contains(related))) return
+        if (this.#isOpen()) this.#scheduleClose()
+      }),
+      useListen(this, content, "pointerdown", (event) => this.#handleContentPointerdown(event)),
+      useListen(this, content, `${DISMISSABLE}:dismiss`, this.#onDismiss)
+    ]
   }
 
   // Esc (topmost-only) + pointerdown-outside arrive as the dismissable's

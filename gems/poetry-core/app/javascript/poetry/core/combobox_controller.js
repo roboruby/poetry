@@ -131,6 +131,7 @@ export default class ComboboxController extends Controller {
   connect() {
     this.#overlay = useOverlay(this, {
       content: () => this.#content(),
+      listen: (content) => this.#listenTo(content),
       trigger: () => this.#trigger(),
       expander: () => this.#expander(),
       layers: CONTENT_LAYER_CONTROLLERS,
@@ -148,9 +149,7 @@ export default class ComboboxController extends Controller {
       onDismiss: (event) => { this.#dismissedEvent = event.detail?.originalEvent ?? null }
     })
 
-    const content = this.#content()
-
-    if (content) this.#wireContent(content)
+    this.#overlay.wire()
 
     const chips = this.#chips()
 
@@ -828,10 +827,17 @@ export default class ComboboxController extends Controller {
 
   // --- content wiring (programmatic: portal-safe) ---
 
-  #wireContent(content) {
-    useListen(this, content, "keydown", this.#onKeydown)
-    useListen(this, content, "poetry:command:select", this.#onCommandSelect)
-    this.#overlay.wire()
+  /**
+   * What the popup itself hears, wherever it stands.
+   *
+   * @param {Element} content - the popup, or the one a morph put in its place
+   * @returns {Array<() => void>}
+   */
+  #listenTo(content) {
+    return [
+      useListen(this, content, "keydown", this.#onKeydown),
+      useListen(this, content, "poetry:command:select", this.#onCommandSelect)
+    ]
   }
 
   // Tab while open CLOSES WITHOUT COMMIT and lets focus proceed (Popover

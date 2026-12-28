@@ -286,6 +286,26 @@ describe("poetry--core--menu", () => {
     })
   })
 
+  // A morph that finds a new id on the closed popup puts another in its
+  // place, and the root and its controller stay.
+  it("a popup put in the old one's place hears its keys and Escape", async () => {
+    await mount()
+    const old = el("content")
+    old.replaceWith(old.cloneNode(true))
+    await nextFrame()
+
+    await openWithKey("ArrowDown")
+    const first = document.activeElement
+    press(first, "ArrowDown")
+    expect(el("content").contains(document.activeElement)).toBe(true)
+    expect(document.activeElement).not.toBe(first)
+
+    pressEscape()
+    await nextFrame()
+    expect(el("content").hasAttribute("data-open")).toBe(false)
+    expect(document.activeElement).toBe(el("trigger"))
+  })
+
   describe("typeahead", () => {
     it("matches forward from the focused item, cycles on a repeated letter, and resets after the timeout", async () => {
       await mount()

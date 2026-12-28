@@ -9,7 +9,7 @@
 // controllers did by hand; this is the skeleton, not the product.
 import { useTimeout } from "@poetry/controllers/behaviors/interval"
 import { useLayers } from "@poetry/controllers/behaviors/layers"
-import { useListen } from "@poetry/controllers/behaviors/listen"
+import { useListen, usePartListeners } from "@poetry/controllers/behaviors/listen"
 import { usePortal } from "@poetry/controllers/behaviors/portal"
 import { usePresence } from "@poetry/controllers/behaviors/presence"
 import { resolvePortalContainer } from "@poetry/controllers/helpers/portal"
@@ -44,6 +44,9 @@ const UNMOUNT_AUTO_FOCUS_EVENT = "poetry--core--focus-scope:unmount-auto-focus"
  *   aria-expanded only when the expander already carries it
  * @param {boolean} [options.vetoMountAutoFocus=false] - keep focus-scope
  *   from moving focus on mount (the controller places it itself)
+ * @param {(content: Element) => Array<() => void>} [options.listen] -
+ *   the controller's own listeners on the content, on each content the
+ *   root comes to have; returns what removes them
  * @param {(content: Element) => void} [options.activateLayers] - writes
  *   the layer values before the tokens go on; the tokens go on either way
  * @param {(content: Element, strategy: string) => void} [options.strategy]
@@ -120,6 +123,7 @@ export function useOverlay(controller, options) {
 
     if (!node || isOpen()) return
 
+    wire(node)
     presence.cancel(node)
     suppressRestore = false
 
@@ -273,16 +277,18 @@ export function useOverlay(controller, options) {
     if (event.target === content() && suppressRestore) event.preventDefault()
   }
 
-  const wire = (node) => {
-    useListen(controller, node, DISMISS_EVENT, onDismiss)
-    useListen(controller, node, INTERACT_OUTSIDE_EVENT, onInteractOutside)
-    if (options.vetoMountAutoFocus) useListen(controller, node, MOUNT_AUTO_FOCUS_EVENT, onMountAutoFocus)
-    useListen(controller, node, UNMOUNT_AUTO_FOCUS_EVENT, onUnmountAutoFocus)
-  }
+  const wire = usePartListeners(controller, (node) => [
+    useListen(controller, node, DISMISS_EVENT, onDismiss),
+    useListen(controller, node, INTERACT_OUTSIDE_EVENT, onInteractOutside),
+    useListen(controller, node, UNMOUNT_AUTO_FOCUS_EVENT, onUnmountAutoFocus),
+    ...(options.vetoMountAutoFocus ? [useListen(controller, node, MOUNT_AUTO_FOCUS_EVENT, onMountAutoFocus)] : []),
+    ...(options.listen?.(node) ?? [])
+  ])
 
   return {
     /**
-     * Wires the content's layer events now; `connect()` reconciles later.
+     * Wires the content's listeners now; `connect()` reconciles later.
+     * A content the root is given afterwards is wired as it opens.
      * @returns {void}
      */
     wire() {

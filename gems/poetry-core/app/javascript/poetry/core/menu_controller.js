@@ -121,6 +121,7 @@ export default class MenuController extends Controller {
   connect() {
     this.#overlay = useOverlay(this, {
       content: () => this.#content(),
+      listen: (content) => this.#listenTo(content),
       trigger: () => this.#trigger(),
       layers: CONTENT_LAYER_CONTROLLERS,
       eventPrefix: EVENT_PREFIX,
@@ -148,9 +149,7 @@ export default class MenuController extends Controller {
     this.#layers = this.#overlay.layers
     this.#typeahead = useTypeahead(this)
 
-    const content = this.#content()
-
-    if (content) this.#wireContent(content)
+    this.#overlay.wire()
 
     this.#overlay.connect({ focus: false })
   }
@@ -725,14 +724,21 @@ export default class MenuController extends Controller {
 
   // --- content wiring (programmatic: portal-safe, no data-action required) ---
 
-  #wireContent(content) {
-    useListen(this, content, "keydown", (event) => this.keydown(event))
-    useListen(this, content, "pointerdown", this.#onPointerdown)
-    useListen(this, content, "click", this.#onClick)
-    useListen(this, content, "pointerover", this.#onPointerover)
-    useListen(this, content, "pointerout", this.#onPointerout)
-    useListen(this, content, "pointermove", this.#onPointermove)
-    this.#overlay.wire()
+  /**
+   * What the popup itself hears, wherever it stands.
+   *
+   * @param {Element} content - the popup, or the one a morph put in its place
+   * @returns {Array<() => void>}
+   */
+  #listenTo(content) {
+    return [
+      useListen(this, content, "keydown", (event) => this.keydown(event)),
+      useListen(this, content, "pointerdown", this.#onPointerdown),
+      useListen(this, content, "click", this.#onClick),
+      useListen(this, content, "pointerover", this.#onPointerover),
+      useListen(this, content, "pointerout", this.#onPointerout),
+      useListen(this, content, "pointermove", this.#onPointermove)
+    ]
   }
 
   // The portaled sub is self-sufficient: while at the container it no
