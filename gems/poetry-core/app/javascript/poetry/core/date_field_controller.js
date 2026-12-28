@@ -3,6 +3,7 @@ import { useFormReset } from "@poetry/controllers/behaviors/form_reset"
 import { useListen } from "@poetry/controllers/behaviors/listen"
 import { morphUnderway, useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
 import { teardown } from "@poetry/controllers/helpers/scope"
+import { describeField, isFocusMoving, isOwnField, typedInto } from "@poetry/controllers/helpers/typed_text"
 import {
   IncompleteDate, PAGE_STEP, resolveHourCycle
 } from "@poetry/controllers/helpers/incomplete_date"
@@ -102,7 +103,7 @@ export default class DateFieldController extends Controller {
   #compositionSnapshot = null
   #dayPeriodNames = null // { am, pm }
   #input = null // the native input the segments answer for
-  #unhear = null // stops hearing a morph carry it away
+  #unhear = null // stops hearing a morph carry it away, and describing it
   #drawn = "" // the format the segments are drawn in
   #reached = null // what a morph under way found: { kept, posted, served }
   #onSelectionChange = () => this.#collapseSelectionInSegment()
@@ -218,7 +219,8 @@ export default class DateFieldController extends Controller {
   #isKept(served) {
     this.#adoptWritten()
 
-    return served.name === this.#input.name && served.type === this.#input.type && this.#isChanged()
+    return served.name === this.#input.name && served.type === this.#input.type &&
+      isOwnField(this.#input, served) && this.#isChanged()
   }
 
   /**
@@ -293,7 +295,9 @@ export default class DateFieldController extends Controller {
       this.#show(this.#value)
       this.#post(reached.posted)
     } else {
-      if (this.#input.value !== this.#input.defaultValue) this.#input.value = this.#input.defaultValue
+      if (!typedInto(this.#input) && this.#input.value !== this.#input.defaultValue) {
+        this.#input.value = this.#input.defaultValue
+      }
       this.#showInput()
     }
   }
@@ -313,10 +317,11 @@ export default class DateFieldController extends Controller {
 
   /**
    * Shows the input's value in place of what was typed here: what it
-   * brought from the field a morph took it out of, else what it holds.
+   * brought from the field a morph took it out of, or what was typed in
+   * its field before a morph made it that one, else what it holds.
    */
   #showInput() {
-    const brought = carried.get(this.#input)
+    const brought = carried.get(this.#input) ?? typedInto(this.#input)
 
     carried.delete(this.#input)
     this.#entered = ""
@@ -356,15 +361,34 @@ export default class DateFieldController extends Controller {
 
   /** Draws the segments anew, and goes on in the one that had focus. */
   #redraw() {
-    const entered = this.#entered
-    const type = this.#segments.find(({ element }) => element === document.activeElement)?.type
+    const focused = this.#focused()
 
-    this.#buildSegments(type)
+    this.#buildSegments(focused?.type)
+    if (focused) this.#goOn(focused)
+  }
+
+  /**
+   * The segment a person is in, with the digits typed so far.
+   *
+   * @returns {{type: string, entered: string} | undefined}
+   */
+  #focused() {
+    const segment = this.#segments.find(({ element }) => element === document.activeElement)
+
+    return segment && { type: segment.type, entered: this.#entered }
+  }
+
+  /**
+   * Goes on in a segment, where the next digit joins the ones typed.
+   *
+   * @param {{type: string, entered: string}} focused - as #focused gave it
+   */
+  #goOn({ type, entered }) {
+    const element = this.#segments.find((segment) => segment.type === type)?.element
+
+    if (element && element !== document.activeElement) element.focus({ preventScroll: true })
     this.#entered = entered
-
-    const current = this.#segments.find((segment) => segment.type === type)
-
-    if (current && entered !== "" && this.#value[type] === null) current.element.textContent = entered
+    if (element && entered !== "" && this.#value[type] === null) element.textContent = entered
   }
 
   /**
@@ -387,9 +411,26 @@ export default class DateFieldController extends Controller {
   #takeInput() {
     this.#unhear?.()
     this.#input = this.inputTarget
-    this.#unhear = useListen(this, this.#input, "turbo:before-morph-element", (event) => this.#carry(event))
+
+    const deafen = useListen(this, this.#input, "turbo:before-morph-element", (event) => this.#carry(event))
+    const forget = describeField(this.#input, {
+      typed: () => this.#typed(), focused: () => this.#focused(), resume: (focused) => this.#goOn(focused)
+    })
+
+    this.#unhear = () => { deafen(); forget() }
     this.#input.setAttribute("tabindex", "-1")
     this.#input.setAttribute("aria-hidden", "true")
+  }
+
+  /**
+   * What a person typed, which the input cannot hold while it is half a
+   * value.
+   *
+   * @returns {IncompleteDate | undefined} nothing while it is the server's
+   */
+  #typed() {
+    this.#adoptWritten()
+    return this.#isChanged() ? this.#value : undefined
   }
 
   // --- build ---
@@ -912,7 +953,8 @@ export default class DateFieldController extends Controller {
    * @param {FocusEvent} event
    */
   settle(event) {
-    if (this.groupTarget.contains(event.relatedTarget)) return
+    // A morph that takes the focus is no one leaving.
+    if (this.groupTarget.contains(event.relatedTarget) || isFocusMoving()) return
 
     this.#entered = ""
     this.#value.constrain(EDITABLE[this.#kind])

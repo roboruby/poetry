@@ -1,0 +1,28 @@
+<%# Fields given no id, in the order the order cookie names: the kind is
+    the name without its number. %>
+<turbo-frame id="gate-orders-frame">
+<form id="gate-orders" class="mx-auto flex max-w-xl flex-col gap-6 p-8">
+  <% @order.each do |name| %>
+    <div data-gate-field="<%= name %>">
+      <% case name.delete("0-9") %>
+      <% when "date" %>
+        <%= poetry_date_field(name: name, label: name) %>
+      <% when "time" %>
+        <%= poetry_time_field(name: name, label: name) %>
+      <% when "area" %>
+        <%= poetry_textarea(name: name, "aria-label": name) %>
+      <% when "code" %>
+        <%= poetry_input_otp(name: name, length: 4, "aria-label": name) %>
+      <% when "mask" %>
+        <%= poetry_input(name: name, mask: "99-99", "aria-label": name) %>
+      <% when "number" %>
+        <%= poetry_number_field(name: name, label: name) %>
+      <% when "search" %>
+        <%= poetry_search_field(name: name, label: name) %>
+      <% else %>
+        <%= poetry_input(name: name, "aria-label": name) %>
+      <% end %>
+    </div>
+  <% end %>
+</form>
+</turbo-frame>

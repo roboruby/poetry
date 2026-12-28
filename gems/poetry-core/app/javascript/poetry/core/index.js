@@ -6,6 +6,7 @@
 import { registerBridgeEvents } from "@poetry/controllers/helpers/portal"
 import { guardPoetryRegistration } from "@poetry/controllers/helpers/registration_guard"
 import { installMorphGuard } from "@poetry/controllers/helpers/morph_guard"
+import { installTypedText } from "@poetry/controllers/helpers/typed_text"
 import StateController from "@poetry/controllers/state_controller"
 import DialogController from "@poetry/controllers/dialog_controller"
 import MessageScrollerController from "@poetry/controllers/message_scroller_controller"
@@ -224,7 +225,8 @@ registerBridgeEvents(Object.values(controllers).flatMap((controller) => controll
  * host's Stimulus application (importmap hosts get the same
  * registrations via the engine's pins + this same call in their
  * controllers/index.js), arms the portal event bridge, and installs the
- * unregistered-controller warning and the morph guard.
+ * unregistered-controller warning, the morph guard and what keeps typed
+ * text with its field.
  *
  * @param {import("@hotwired/stimulus").Application} application
  * @returns {import("@hotwired/stimulus").Application} the application,
@@ -243,7 +245,9 @@ export function registerPoetryControllers(application) {
   // nothing registered - the silent-inert failure nothing else surfaces.
   guardPoetryRegistration(application)
   // The morph guard, once per document: what the client changed on an
-  // element survives a Turbo morph (helpers/morph_guard.js).
+  // element survives a Turbo morph (helpers/morph_guard.js), and what is
+  // typed stays with its own field (helpers/typed_text.js).
+  installTypedText()
   installMorphGuard()
   return application
 }

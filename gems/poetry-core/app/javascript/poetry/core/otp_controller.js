@@ -2,6 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 import { useFormReset } from "@poetry/controllers/behaviors/form_reset"
 import { useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
 import { teardown } from "@poetry/controllers/helpers/scope"
+import { isFocusMoving } from "@poetry/controllers/helpers/typed_text"
 
 /**
  * The InputOTP projection (the single-input architecture, poetry's own
@@ -82,6 +83,8 @@ export default class OtpController extends Controller {
   sync(event) {
     if (event?.type === "focus") this.#bindSelection()
     if (event?.type === "blur") this.#unbindSelection()
+    // A morph that takes the focus settles the field itself, with no event.
+    if (event?.type === "blur" && isFocusMoving()) return
 
     this.#sync()
   }

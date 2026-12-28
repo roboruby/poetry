@@ -13,7 +13,8 @@ import {
   prevTokenPosition,
   processInput
 } from "@poetry/controllers/helpers/mask"
-import { teardown } from "@poetry/controllers/helpers/scope"
+import { scopeOf, teardown } from "@poetry/controllers/helpers/scope"
+import { describeField, isFocusMoving, isOwnField, typedInto } from "@poetry/controllers/helpers/typed_text"
 
 const MAX_UNDO_HISTORY = 100
 
@@ -116,7 +117,7 @@ export default class MaskController extends Controller {
       choose: (served) => {
         const raw = this.#held()
 
-        kept = raw !== this.#rawOf(this.element.defaultValue)
+        kept = this.#isChanged() && isOwnField(this.element, served)
 
         return {
           value: served.getAttribute("value"),
@@ -125,9 +126,10 @@ export default class MaskController extends Controller {
         }
       },
       settle: () => {
-        if (!kept) this.#adopt(this.element.defaultValue)
+        if (!kept) this.#adopt(typedInto(this.element) ? this.element.value : this.element.defaultValue)
       }
     })
+    scopeOf(this).defer(describeField(this.element, { typed: () => this.#isChanged() || undefined }))
     useFormReset(this, this.element.form, () => this.#adopt(this.element.defaultValue))
   }
 
@@ -183,6 +185,16 @@ export default class MaskController extends Controller {
    */
   #held() {
     return this.element.value === this.#display ? this.#raw : this.#rawOf(this.element.value)
+  }
+
+  /**
+   * Whether the field holds another value than the server rendered last,
+   * which it shows masked.
+   *
+   * @returns {boolean}
+   */
+  #isChanged() {
+    return this.#held() !== this.#rawOf(this.element.defaultValue)
   }
 
   /**
@@ -390,7 +402,8 @@ export default class MaskController extends Controller {
   #onFocus = () => {
     this.#focused = true
 
-    if (this.showMaskOnFocusValue || this.alwaysShowMaskValue) {
+    if (isFocusMoving()) this.#drawAgain()
+    else if (this.showMaskOnFocusValue || this.alwaysShowMaskValue) {
       this.#display = buildDisplayValue(this.#processed, this.#slots, this.slotCharValue, true)
       this.#paint(this.#display)
     }
@@ -403,6 +416,10 @@ export default class MaskController extends Controller {
 
   #onBlur = () => {
     this.#focused = false
+    if (isFocusMoving()) {
+      this.#drawAgain()
+      return
+    }
 
     const slots = this.#slots
     const skeleton = buildDisplayValue(this.#processed, slots, this.slotCharValue, true)
@@ -435,6 +452,11 @@ export default class MaskController extends Controller {
       this.element.setAttribute("data-raw", this.#raw)
       this.#paint(processed)
     }
+  }
+
+  /** Draws what the field holds for the focus a morph gave or took, with no event. */
+  #drawAgain() {
+    this.#adopt(this.#raw === "" ? "" : this.#processed)
   }
 
   // --- caret clamping (focus rAF / mousedown rAF / mouseup) ---

@@ -171,7 +171,9 @@
         submits successfully closes before the refresh, and overlays still
         close before Turbo caches a restoration snapshot, as they do before
         any navigation. The guard works on the nodes a morph keeps: a
-        component without a stable id is replaced, state and all, so
+        component without a stable id is replaced, state and all (text a
+        person typed follows its field by name where that name is on the
+        page once), so
         <%= link_to "Stable IDs", stable_ids_path(anchor: "morph") %>
         covers what pairing a morph needs from you.
         <code>data-turbo-permanent</code> with an id remains the answer for

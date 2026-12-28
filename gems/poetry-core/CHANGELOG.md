@@ -41,6 +41,8 @@
 
 ### Fixed
 
+- What a person typed in a field with no id stays with that field through a Turbo morph, with the focus and the caret (`helpers/typed_text.js`, installed by `registerPoetryControllers`). A morph pairs such fields by their place, so a field put before another, or two that changed places, left the text under another name or dropped it. It now follows the name, the form's action and the nearest id around the field, in the page, a frame and a stream that morphs; it goes with a field that goes; and a field that shares its name with others, or whose name counts places (`rows[0][note]`), keeps it only while their number and what the server says of that place are the same. No event is sent for it. The `number-field`, `otp` and `mask` controllers no longer take a morph that removes the focused control for a person leaving it.
+
 - The `date-field` controller posts the server's text to the letter until a segment says something else. A person who went through a time field changed `09:30:15` to `09:30`, or `09:30` to `09:30:00` where the field shows seconds, and a `change` was sent for it; a value changed back is the server's again.
 - The `date-field` controller reads a time with parts of a second (`09:30:15.250`), as it read a date and time with them. It showed an empty field, and emptied the input once a person went through it.
 

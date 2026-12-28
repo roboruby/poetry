@@ -811,6 +811,40 @@ describe("poetry--core--date-field", () => {
       })
     })
 
+    describe("with no id, among others", () => {
+      const field = (name, options) => fieldMarkup(options)
+        .replace('id="field"', "").replace('id="group"', "").replace('id="native"', "").replace('name="when"', `name="${name}"`)
+      const page = (...names) => `<form id="form">${names.map((name) => field(name)).join("")}</form>`
+      const read = () => [...el("form").elements].filter((input) => input.name).map((input) =>
+        `${input.name} ${input.closest("[data-controller]").querySelector("[data-action]").textContent} = ${input.value}`)
+      const part = (name, type) => document.querySelector(`[name=${name}]`).closest("[data-controller]").querySelector(`[data-type=${type}]`)
+
+      it("what is typed goes with its field, half a value too, and the digit after it joins it", async () => {
+        el("host").innerHTML = page("a", "b")
+        await nextFrame()
+        part("a", "month").focus()
+        type(part("a", "month"), "1")
+        heard.length = 0
+        el("host").addEventListener("change", () => heard.push("change"))
+        await morphChildren(el("host"), page("b", "a"))
+
+        expect(read()).toEqual(["b mm/dd/yyyy = ", "a 1/dd/yyyy = "])
+        expect(document.activeElement).toBe(part("a", "month"))
+        expect(heard).toEqual([])
+
+        type(part("a", "month"), "2")
+        type(part("a", "day"), "31")
+        type(part("a", "year"), "2026")
+        await morphChildren(el("host"), page("n", "a", "b"))
+        expect(read()).toEqual(["n mm/dd/yyyy = ", "a 12/31/2026 = 2026-12-31", "b mm/dd/yyyy = "])
+        expect(document.activeElement).toBe(part("a", "year"))
+
+        await morphChildren(el("host"), page("n", "b"))
+        expect(read()).toEqual(["n mm/dd/yyyy = ", "b mm/dd/yyyy = "])
+        expect(document.activeElement).toBe(document.body)
+      })
+    })
+
     it("a field in the place of another kind of field, or of another name, is the server's", async () => {
       await start({ value: "2026-03-09" })
       press(segment("day"), "ArrowUp")

@@ -207,10 +207,29 @@
         <li>
           <strong>State on a replaced node.</strong> The guard works on the
           nodes a morph keeps; an unkeyed component's random-id subtree is
-          replaced, typed values and all. A subtree a morph must not touch
+          replaced. What a person typed is the one exception, below. A subtree a morph must not touch
           at all is <code>data-turbo-permanent</code> territory.
         </li>
       </ul>
+      <h3 id="typed-text">Typed text, and the fields that need an id</h3>
+      <p>
+        Text typed in a field with no <code>id:</code>, and the focus in it,
+        follow the field by its <code>name:</code> when a live update moves
+        it: the name, the action of its form and the nearest id around it
+        have to be on the page once. Text is let go rather than put in a
+        field it may not have been typed in.
+      </p>
+      <p>
+        <strong>Fields that share a name need an id</strong>, their own or
+        their row's: <code>rows[][note]</code> in every row of a list, or a
+        name that counts places, such as <code>rows[0][note]</code>, says
+        nothing of which record it is. Without an id, what a person typed
+        in one is dropped when a live update adds or takes away a row or
+        changes what the server says of that place, and two rows that
+        change places with the same value in them cannot be told apart at
+        all. One id on the row, from <code>dom_id(record)</code>, is
+        enough for every field in it.
+      </p>
     <% end %>
   </section>
 

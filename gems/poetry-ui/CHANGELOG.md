@@ -53,6 +53,8 @@
 
 ### Fixed
 
+- Text typed in a field with no `id:` stays with its own field when a live update moves it, and so do the focus, the caret and a date half typed: inputs, textareas, and the Date, Time, Number, Search, OTP and masked fields. It ended up in the field that took the place, which posted it, or was gone. Fields that share a name (`rows[][note]`), or are named by their place, need an `id:`, or a row with one, for what is typed in them to survive a row added or taken away: it is dropped there, where before it could move to another row.
+
 - `poetry_time_field` and `poetry_date_time_field` send `change` when a person changed the value, and only then, and an untouched value posts as the server wrote it, seconds included. Going through a field without seconds whose value has them dropped them, and going through one with seconds added `:00`.
 
 - `poetry_input_otp` takes the server's next code after a live update where the one before had characters the field refuses, such as the dash of `value: "12-34"`. It went on showing and posting the old one.

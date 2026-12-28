@@ -13,7 +13,8 @@
 # files_extra cookie adds a file to the first of them. The picks cookie
 # (a, b or c) is what the server has chosen in a form of boxes, tags and
 # native controls. The fields cookie says what the server renders of the
-# date and time fields, on a page of their own.
+# date and time fields, on a page of their own. The order cookie names
+# the fields given no id, in their order, on another.
 class MorphStateGateController < ApplicationController
   layout "stable_id_gate"
 
@@ -55,6 +56,11 @@ class MorphStateGateController < ApplicationController
     @code = cookies[:code].presence
     @picks = cookies[:picks].presence || "a"
     @question = cookies[:question].presence || "one"
+  end
+
+  # Fields given no id, in the order the order cookie names.
+  def orders
+    @order = cookies[:order].to_s.split(",")
   end
 
   def save

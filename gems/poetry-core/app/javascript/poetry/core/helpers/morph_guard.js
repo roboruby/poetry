@@ -29,6 +29,7 @@
 // stable id to pair it) loses its state with the node - the guard works
 // on what the morph keeps.
 import { VOCABULARY } from "@poetry/controllers/helpers/state"
+import { isOwnField } from "@poetry/controllers/helpers/typed_text"
 
 /**
  * The attributes a morph may not reset once the client wrote them: every
@@ -232,6 +233,8 @@ function decideControl(element, served) {
     for (const control of choice) morphWillKeep.set(control, keep)
   }
   morphWillKeep.delete(element)
+  // Text typed in another field is no reason to keep this one's.
+  if (keep && served && !isOwnField(element, served)) keep = false
   morphKeeps.set(element, keep)
   if (keep && served && served.localName === element.localName && served.type === element.type) {
     takeDefault(element, served)

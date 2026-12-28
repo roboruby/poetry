@@ -3,7 +3,8 @@ import { useAnnounce } from "@poetry/controllers/behaviors/announce"
 import { useFormReset } from "@poetry/controllers/behaviors/form_reset"
 import { useTimeout } from "@poetry/controllers/behaviors/interval"
 import { useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
-import { teardown } from "@poetry/controllers/helpers/scope"
+import { scopeOf, teardown } from "@poetry/controllers/helpers/scope"
+import { describeField, isFocusMoving } from "@poetry/controllers/helpers/typed_text"
 
 const START_AUTO_CHANGE_DELAY = 400
 const CHANGE_VALUE_TICK_DELAY = 60
@@ -110,6 +111,8 @@ export default class extends Controller {
       }
     })
     useFormReset(this, this.hiddenTarget.form, () => this.#adopt())
+    // The hidden input posts, and the visible one is typed in.
+    scopeOf(this).defer(describeField(this.hiddenTarget, { surface: () => this.inputTarget }))
   }
 
   /**
@@ -184,6 +187,9 @@ export default class extends Controller {
    * step - blur is not a correction gesture).
    */
   blur() {
+    // A morph took the focus, and the field goes on.
+    if (isFocusMoving()) return
+
     const text = this.inputTarget.value
     if (text.trim() === "") {
       if (this.#value !== null || text !== "") this.#apply(null, { display: true })
