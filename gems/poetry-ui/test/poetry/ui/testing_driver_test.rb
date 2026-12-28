@@ -235,6 +235,14 @@ module Poetry
         assert_equal [[[]], [], [[:shift]]], group.items.map(&:clicks)
       end
 
+      test "a node given as the table is found again on each use, and parsed HTML is read as it is" do
+        given = Struct.new(:reload).new("the node on the page that arrived")
+        parsed = Capybara.string("<table></table>")
+
+        assert_equal "the node on the page that arrived", poetry_data_table(given, session: nil).root
+        assert_same parsed, poetry_data_table(parsed, session: nil).root
+      end
+
       test "a range starts from a row that is not selected, and one that does not take says which rows" do
         @group = Group.new("1", "2", "3", checked: "1", single: false)
         poetry_data_table(group, session: Session.new(group, Bare.new)).select_range(1, 3)

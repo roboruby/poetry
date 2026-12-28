@@ -27,10 +27,14 @@ module Poetry
 
         # The table's root, found again on every access, a node too: sorting
         # and filtering each load a page, and the node a tester was given
-        # belongs to the page that is gone.
+        # belongs to the page that is gone. A node of parsed HTML has no page
+        # to be found in again, and is read as it is.
         #
         # @return [Capybara::Node::Element]
-        def root = super.reload
+        def root
+          node = super
+          node.respond_to?(:reload) ? node.reload : node
+        end
 
         # The column headings, without the selection column.
         #
