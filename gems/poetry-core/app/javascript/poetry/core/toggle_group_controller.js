@@ -1,4 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
+import { useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
+import { ownsAttribute, releaseAttributes } from "@poetry/controllers/helpers/morph_guard"
+import { teardown } from "@poetry/controllers/helpers/scope"
 import { setState, stateOf } from "@poetry/controllers/helpers/state"
 
 const ITEM_SELECTOR = '[data-slot="toggle-group-item"]'
@@ -26,6 +29,13 @@ const ROVING_ROOT = '[data-controller~="poetry--core--roving-focus"]'
  * written directly as the tabindex stamp roving-focus adopts. A group
  * whose root has no roving focus of its own (a toolbar's toggle group)
  * leaves the stops to the toolbar, whose arrows reach its items.
+ *
+ * Under a Turbo morph a group that takes one is one choice: once a person
+ * has pressed any item it stays as they left it until a full render, and
+ * until then it follows the server. The morph guard keeps the items a
+ * person changed one by one, which left the item the server pressed
+ * beside the person's. A pressed item the new render no longer has takes
+ * the choice with it.
  */
 export default class ToggleGroupController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -49,6 +59,27 @@ export default class ToggleGroupController extends Controller {
     for (const item of this.#items()) this.#write(item, stateOf(item) === "pressed")
 
     this.#preferPressedTabStop()
+
+    // What a touched group of one shows; null when the morph has the say.
+    let kept = null
+
+    useMorphChoice(this, {
+      choose: (served) => {
+        kept = this.#single() ? this.#touchedValues(served) : null
+        return {}
+      },
+      settle: () => {
+        if (!kept) return
+
+        for (const item of this.#items()) this.#write(item, kept.has(item.dataset.value))
+        this.#preferPressedTabStop()
+      }
+    })
+  }
+
+  /** Unwires the morph listeners. */
+  disconnect() {
+    teardown(this)
   }
 
   // --- item activation (click / Space / Enter via native button click) ---
@@ -191,6 +222,29 @@ export default class ToggleGroupController extends Controller {
 
   #pressedValues() {
     return new Set(this.#items().filter((item) => stateOf(item) === "pressed").map((item) => item.dataset.value))
+  }
+
+  /**
+   * The pressed values of a group a person has touched, or null for one
+   * they have not. When the new render lacks an item they pressed, every
+   * item goes back to the server, and the morph writes its own.
+   *
+   * @param {Element} served - the group the server renders now
+   * @returns {Set<string> | null}
+   */
+  #touchedValues(served) {
+    const items = this.#items()
+
+    if (!items.some((item) => ownsAttribute(item, "data-pressed"))) return null
+
+    const pressed = this.#pressedValues()
+    const offered = new Set([...served.querySelectorAll(ITEM_SELECTOR)].map((item) => item.dataset.value))
+
+    if ([...pressed].every((value) => offered.has(value))) return pressed
+
+    for (const item of items) releaseAttributes(item, ["data-pressed", "aria-checked"])
+
+    return null
   }
 
   #known(values) {

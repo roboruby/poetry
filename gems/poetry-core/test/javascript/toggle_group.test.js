@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
+import { morphChildren } from "./support/morph"
 
 // poetry--core--toggle-group JS-unit: the value-set machine (single {v}<->{}
 // with deselect-to-empty, multiple XOR), the two-vocabulary discipline
@@ -199,6 +200,59 @@ describe("poetry--core--toggle-group", () => {
     expect(el("item-italic").getAttribute("aria-checked")).toBe("true")
     expect(el("item-italic").hasAttribute("aria-pressed")).toBe(false)
     expect(tabindexes()).toEqual(["-1", "0", "-1"]) // pressed item is the stamped stop
+  })
+
+  describe("under a morph", () => {
+    const remount = async (options) => {
+      document.body.replaceChildren()
+      await nextFrame()
+      document.body.innerHTML = markup(options)
+      await nextFrame()
+    }
+    const pressed = () => ["bold", "italic", "underline"].filter((v) => el(`item-${v}`).hasAttribute("data-pressed"))
+    const checked = () => ["bold", "italic", "underline"].filter((v) => el(`item-${v}`).getAttribute("aria-checked") === "true")
+
+    it("a group of one a person touched keeps their one item, never the server's beside it", async () => {
+      await remount({ pressed: ["bold"] })
+      click(el("item-italic"))
+      await nextFrame()
+      await morphChildren(document.body, markup({ pressed: ["underline"] }))
+      expect([pressed(), checked()]).toEqual([["italic"], ["italic"]])
+      expect(tabindexes()).toEqual(["-1", "0", "-1"])
+    })
+
+    it("a group a person emptied stays empty", async () => {
+      await remount({ pressed: ["bold"] })
+      click(el("item-bold"))
+      await nextFrame()
+      await morphChildren(document.body, markup({ pressed: ["underline"] }))
+      expect([pressed(), checked()]).toEqual([[], []])
+    })
+
+    it("an untouched group follows the server", async () => {
+      await remount({ pressed: ["bold"] })
+      await morphChildren(document.body, markup({ pressed: ["underline"] }))
+      expect([pressed(), checked()]).toEqual([["underline"], ["underline"]])
+    })
+
+    it("the server's lands when the person's item is gone, and the next one after it", async () => {
+      await remount({ pressed: ["bold"] })
+      click(el("item-italic"))
+      await nextFrame()
+      const without = (on) => markup({ pressed: [on] }).replace('data-value="italic"', 'data-value="other"')
+      await morphChildren(document.body, without("underline"))
+      expect([pressed(), checked()]).toEqual([["underline"], ["underline"]])
+      await morphChildren(document.body, without("bold"))
+      expect([pressed(), checked()]).toEqual([["bold"], ["bold"]])
+    })
+
+    it("in a group of several each item is still its own", async () => {
+      await remount({ type: "multiple", pressed: ["bold"] })
+      click(el("item-italic"))
+      await nextFrame()
+      await morphChildren(document.body, markup({ type: "multiple", pressed: ["underline"] }))
+      expect(pressed()).toEqual(["italic", "underline"])
+    })
   })
 })
 
