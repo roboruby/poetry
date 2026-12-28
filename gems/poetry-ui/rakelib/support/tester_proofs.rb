@@ -203,7 +203,8 @@ class PoetryTesterProofs
     text_sides_sidebar_keeps_its_room: "sidebar's column stands over the room kept for it and beside the " \
                                        "page, and a row's badge at its end, left to right and right to left",
     text_sides_sidebar_takes_either_side: "sidebar on the right is the mirror of one on the left, its column, the " \
-                                          "room kept for it and the page, and its column covers none of the page: " \
+                                          "room kept for it, its rail and the page, its column covers none of " \
+                                          "the page and its rail none of its rows: " \
                                           "each variant, each collapse mode, open and collapsed, left to right " \
                                           "and right to left",
     text_sides_parts_are_mirrored: "parts drawn right to left are the mirror of themselves left to right: " \
@@ -3107,7 +3108,9 @@ class PoetryTesterProofs
   # whichever edge the column hung on, so the column stood over the page
   # and an empty strip lay on the other side. Everything one on the left
   # is, one on the right is mirrored. A floating column in icon mode is
-  # two pixels wider than its room, on either side.
+  # two pixels wider than its room, on either side. The rail on the right
+  # lay inside the column, over the ends of its rows, and left the window
+  # with a column that closed.
   def text_sides_sidebar_takes_either_side
     SIDEBARS.each do |variant, collapsible, open|
       shell = "variant=#{variant}&collapsible=#{collapsible}&open=#{open}"
@@ -3525,10 +3528,14 @@ class PoetryTesterProofs
   end
 
   # Holds a sidebar on the right to the mirror of the same one on the left,
-  # and its column to its own room.
+  # its rail clear of its rows, and its column to its own room.
   def hold_mirrored(shell, left, right)
     width = left.delete("window")
     right.delete("window")
+    rows = [left.delete("menu-button").last, right.delete("menu-button").first]
+    raise "#{shell}: the rail is at #{left["rail"]} or #{right["rail"]}, over the end of the rows at #{rows}" unless
+      left["rail"].first >= rows.first && right["rail"].last <= rows.last
+
     mirrored = right.transform_values { |from, to| [width - to, width - from] }
     raise "#{shell}: on the left #{left}, on the right mirrored #{mirrored}" unless left == mirrored
     return if left["container"].last - left["inset"].first <= 2
@@ -3536,13 +3543,15 @@ class PoetryTesterProofs
     raise "#{shell}: the column ends at #{left["container"].last} and the page starts at #{left["inset"].first}"
   end
 
-  # Where a sidebar's column, the room kept for it and the page lie: the
-  # left and the right edge of each in px, and the window's width.
+  # Where a sidebar's column, the room kept for it, its rail, its first
+  # row and the page lie: the left and the right edge of each in px, and
+  # the window's width.
   def sidebar_places
     @session.evaluate_script(<<~JS)
       (() => { const edges = (part) => { const box = document.querySelector(`[data-slot='sidebar-${part}']`).getBoundingClientRect()
                                          return [Math.round(box.left), Math.round(box.right)] }
                return { container: edges("container"), gap: edges("gap"), inset: edges("inset"),
+                        rail: edges("rail"), "menu-button": edges("menu-button"),
                         window: document.documentElement.clientWidth } })()
     JS
   end

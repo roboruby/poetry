@@ -32,8 +32,9 @@ module Poetry
                         data-[side=right]:right-0
                         data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]
                         group-data-[side=left]:border-r group-data-[side=right]:border-l
-                        group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:left-1/2
-                        group-data-[collapsible=offcanvas]:after:left-full],
+                        group-data-[side=left]:-right-4 group-data-[side=right]:-left-4 after:left-1/2
+                        group-data-[collapsible=offcanvas]:after:left-full
+                        group-data-[side=right]:group-data-[collapsible=offcanvas]:after:-left-0.5],
         "toaster" => %w[left-0 left-1/2 right-0 left-0 left-1/2 right-0],
         "drawer" => %w[mr-auto ml-(--drawer-inset,0px) ml-auto mr-(--drawer-inset,0px)
                        after:right-full after:left-full],

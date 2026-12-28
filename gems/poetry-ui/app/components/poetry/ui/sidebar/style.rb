@@ -72,15 +72,20 @@ module Poetry
         # the window and clips its right edge instead of scrolling.
         element :inset, "cn-sidebar-inset relative flex w-full min-w-0 flex-1 flex-col"
 
-        # The rail (desktop-only click strip). Its sides are the column's,
-        # which the caller names, so its hairline is placed from the left
-        # as the rest of it is.
+        # The rail (desktop-only click strip). It lies outside the column,
+        # over the page's edge, on either side: inside it would take the
+        # presses meant for the rows, and go off the window with a column
+        # that closes. Its sides are the column's, which the caller names,
+        # so its hairline is placed from the left as the rest of it is: on
+        # the strip's far edge once the column is off the window.
         element :rail,
                 "cn-sidebar-rail absolute inset-y-0 z-20 hidden w-4 transition-all ease-linear " \
-                "group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 " \
+                "group-data-[side=left]:-right-4 group-data-[side=right]:-left-4 after:absolute after:inset-y-0 " \
                 "after:left-1/2 after:w-[2px] sm:flex " \
                 "group-data-[collapsible=offcanvas]:translate-x-0 " \
-                "group-data-[collapsible=offcanvas]:after:left-full hover:group-data-[collapsible=offcanvas]:bg-sidebar"
+                "group-data-[collapsible=offcanvas]:after:left-full " \
+                "group-data-[side=right]:group-data-[collapsible=offcanvas]:after:-left-0.5 " \
+                "hover:group-data-[collapsible=offcanvas]:bg-sidebar"
 
         element :header, "cn-sidebar-header flex flex-col"
         element :footer, "cn-sidebar-footer flex flex-col"
