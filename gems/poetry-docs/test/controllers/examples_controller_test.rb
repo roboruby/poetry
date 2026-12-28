@@ -26,6 +26,28 @@ class ExamplesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  # A trigger's class can turn an icon inside it: [&[aria-expanded=true]_svg]:rotate-180.
+  # A Button puts its words and icons in a label of their own, so one that
+  # asks for the trigger's child (>svg) finds nothing, and the chevron stays.
+  TURNS_AN_ICON = /\A\[&\[aria-expanded=true\]([^\]]*svg[^\]]*)\]:-?rotate-/
+
+  test "a trigger that turns an icon as it opens has the icon its class names" do
+    examples = Dir[Poetry::Docs.root.join("app/views/examples/components/**/_*.erb").to_s].select do |file|
+      File.read(file, encoding: "UTF-8").include?("[&[aria-expanded=true]")
+    end
+    triggers = examples.flat_map do |file|
+      slug, name = file.delete_suffix(".html.erb").split("/").last(2)
+      get "/examples/components/#{slug}/#{name.delete_prefix("_")}"
+      css_select("[aria-expanded]").to_a.filter_map do |trigger|
+        icon = trigger["class"].to_s.split.filter_map { |token| token[TURNS_AN_ICON, 1] }.first
+        [ "#{slug}/#{name}", trigger.css(icon.tr("_", " ").sub(/\A>/, "> ")).size ] if icon
+      end
+    end
+
+    assert_equal %w[collapsible/_file_tree collapsible/_settings_panel collapsible/_with_icon], triggers.map(&:first).uniq.sort
+    assert_equal [ 1 ], triggers.map(&:last).uniq, triggers.inspect
+  end
+
   test "unknown pages and names 404, traversal never resolves" do
     get "/examples/components/badge/nope"
 

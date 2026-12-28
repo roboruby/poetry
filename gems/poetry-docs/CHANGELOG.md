@@ -46,6 +46,7 @@
 
 ### Fixed
 
+- The chevron in three of the Collapsible's examples (With icon, Settings panel and File tree) turns as its section opens. It never moved: the class on the trigger asked for an icon that is the button's own child (`[&[aria-expanded=true]>svg]:rotate-180`), and a Button holds its words and icons in a label of their own. The examples now say `[&[aria-expanded=true]_svg]:rotate-180`; one you copied from here needs the same change.
 - The Chart.js adapter's guide says that such a chart follows the motion setting, and what an adapter of your own is given to do the same: `prefersReducedMotion()` among its helpers and an optional `motionChanged`.
 - The Accessibility guide says that the arrow that opens a tree's row goes to the first row inside one already open.
 - The Accessibility guide says where a press on a date or time field's label lands: the first segment.
