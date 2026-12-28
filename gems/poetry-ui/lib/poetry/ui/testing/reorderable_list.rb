@@ -115,7 +115,7 @@ module Poetry
 
           mouse = pointer
           grip = find_row(row).find("[data-slot=reorderable-list-grip]", visible: :all)
-          grip.scroll_to(grip) if grip.respond_to?(:scroll_to)
+          bring_into_view(grip)
           from_x, from_y = center(grip)
           _, target_y, height = middle(find_row(before || after))
           to_y = before ? target_y - (height / 2) + 2 : target_y + (height / 2) - 2

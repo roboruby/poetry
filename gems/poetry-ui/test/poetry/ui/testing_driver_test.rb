@@ -51,18 +51,13 @@ module Poetry
         end
       end
 
-      # An item of a driver that scrolls a node into view.
-      class ScrollingItem < Item
-        def scroll_to(node) = group.scrolled << node.value
-      end
-
       # The stand-in root a tester is given: a radio group, where one item
       # is checked at a time, or a table's boxes, each checked by itself.
       class Group
         attr_reader :items, :scrolled, :deaf_to_shift
         attr_accessor :focused
 
-        def initialize(*values, checked: nil, single: true, items: ScrollingItem, deaf_to_shift: false)
+        def initialize(*values, checked: nil, single: true, items: Item, deaf_to_shift: false)
           @items = values.map { |value| items.new(value) }
           @single = single
           @deaf_to_shift = deaf_to_shift
@@ -164,7 +159,9 @@ module Poetry
           @focused.last if script == "document.activeElement"
         end
 
+        # Only a scroll done at once is done by the time the node's place is asked.
         def execute_script(script, node)
+          return @group.scrolled << node.value if script.include?('behavior: "instant"')
           return unless script == "arguments[0].focus()"
 
           @focused << node
@@ -246,14 +243,6 @@ module Poetry
         assert item("b").checked
       end
 
-      test "a node that cannot be scrolled to is pressed where it is" do
-        @group = Group.new("a", "b", checked: "a", items: Item)
-        mouse = Mouse.new(group)
-        radio(armed(mouse: mouse)).choose("b")
-
-        assert_equal [{ x: 15.0, y: 3.5 }], mouse.clicks
-      end
-
       test "a press is a click on the node where the driver has no mouse, or no browser to ask" do
         UNARMED.each do |driver|
           @group = nil
@@ -332,7 +321,7 @@ module Poetry
       # --- a tree that selects ---
 
       # A row of the stand-in tree: it shows, and answers for its own box.
-      class Row < ScrollingItem
+      class Row < Item
         def visible? = true
       end
 
@@ -513,7 +502,7 @@ module Poetry
       # --- a menu's item, by name ---
 
       # An item of the stand-in menu: its text is every line it shows.
-      class MenuItem < ScrollingItem
+      class MenuItem < Item
         def text = value
       end
 
@@ -633,11 +622,8 @@ module Poetry
       end
 
       # A row's grip: where it starts, and its middle.
-      Grip = Struct.new(:row, :left, :middle)
-
-      # The grip of a driver that scrolls a node into view.
-      class ScrollingGrip < Grip
-        def scroll_to(node) = row.tree.scrolled << node.row.value
+      Grip = Struct.new(:row, :left, :middle) do
+        def name = row.value
       end
 
       # A row's label.
@@ -650,14 +636,14 @@ module Poetry
       class MovableRow
         attr_reader :tree, :value, :buttons, :grip, :top, :bottom, :block_bottom
 
-        def initialize(tree, value, level:, top:, block_bottom: top + 30, off: [], bare: false, grip: ScrollingGrip)
+        def initialize(tree, value, level:, top:, block_bottom: top + 30, off: [], bare: false)
           @tree = tree
           @value = value
           @top = top
           @bottom = top + 30
           @block_bottom = block_bottom
           start = 8 + ((level - 1) * 20)
-          @grip = grip.new(self, start, [start + 10.0, top + 15.0])
+          @grip = Grip.new(self, start, [start + 10.0, top + 15.0])
           names = bare ? [] : %w[up down outdent indent]
           @buttons = names.each_with_index.map do |name, at|
             MoveButton.new(tree, name, off: off.include?(name), middle: [200.0 + (at * 24), top + 15.0])
@@ -680,13 +666,13 @@ module Poetry
         attr_reader :rows, :moves, :scrolled
         attr_accessor :said, :says_next, :direction, :busy_reads
 
-        def initialize(grip: ScrollingGrip)
+        def initialize
           @rows = [
-            MovableRow.new(self, "docs", level: 1, top: 100, block_bottom: 220, off: %w[up outdent indent], grip: grip),
-            MovableRow.new(self, "report", level: 2, top: 130, off: %w[up indent], grip: grip),
-            MovableRow.new(self, "budget", level: 2, top: 160, grip: grip),
-            MovableRow.new(self, "notes", level: 2, top: 190, bare: true, grip: grip),
-            MovableRow.new(self, "photos", level: 1, top: 220, off: %w[down outdent], grip: grip)
+            MovableRow.new(self, "docs", level: 1, top: 100, block_bottom: 220, off: %w[up outdent indent]),
+            MovableRow.new(self, "report", level: 2, top: 130, off: %w[up indent]),
+            MovableRow.new(self, "budget", level: 2, top: 160),
+            MovableRow.new(self, "notes", level: 2, top: 190, bare: true),
+            MovableRow.new(self, "photos", level: 1, top: 220, off: %w[down outdent])
           ]
           @moves = []
           @scrolled = []
@@ -779,7 +765,11 @@ module Poetry
           node.left if script.end_with?("getBoundingClientRect().left")
         end
 
-        def execute_script(script, node) = (@focused << node if script == "arguments[0].focus()")
+        def execute_script(script, node)
+          return @tree.scrolled << node.name if script.include?('behavior: "instant"')
+
+          @focused << node if script == "arguments[0].focus()"
+        end
       end
 
       def movable = @movable ||= MovableTree.new
@@ -801,6 +791,7 @@ module Poetry
         assert_same tester, tester.move("budget", :down)
         assert_equal [[:click, { x: 224.0, y: 175.0 }]], mouse.calls
         assert_equal %w[down], movable.moves
+        assert_equal %w[down], movable.scrolled, "the button is scrolled into view first"
         assert_empty clicked, "the node is not clicked where the driver has a mouse"
 
         tester.move("Report", :outdent)
@@ -938,15 +929,6 @@ module Poetry
                      mouse.calls
       end
 
-      test "a grip that cannot be scrolled to is taken where it is" do
-        @movable = MovableTree.new(grip: Grip)
-        mouse = TreeMouse.new(movable)
-        mover(mouse: mouse).drag("budget", before: "report")
-
-        assert_equal [:move, { x: 38.0, y: 132, steps: 12 }], mouse.calls[2]
-        assert_empty movable.scrolled
-      end
-
       test "a tree's drag waits for the tree to settle, and marks what was announced before it" do
         movable.said = "Report moved up."
         movable.stays_busy(2)
@@ -1047,6 +1029,34 @@ module Poetry
 
         assert_equal 'ArrowDown never reached "c" - values: ["a", "b", "c"]', error.message
         assert_equal %i[down down down], keyboard.typed
+      end
+
+      # A row of a stand-in reorderable list, thirty high: its key, its label and its grip.
+      ListRow = Struct.new(:tree, :value, :top) do
+        def [](attribute) = { "data-key" => value, "data-label" => value.capitalize }[attribute]
+
+        def middle = [100.0, top + 15.0, 30.0]
+
+        def find(_selector, **) = Grip.new(self, 10, [18.0, top + 15.0])
+      end
+
+      # The stand-in list, given as the tester's root: never busy.
+      class MovableList < MovableTree
+        def initialize
+          super
+          @rows = %w[intro demo pricing].each_with_index.map { |key, at| ListRow.new(self, key, 100 + (at * 30)) }
+        end
+      end
+
+      test "a list's drag scrolls to the row's grip, takes the row by it and lets go inside the edge it lands at" do
+        list = MovableList.new
+        mouse = TreeMouse.new(list)
+        tester = poetry_reorderable_list(list, session: TreeSession.new(list, Driver.new(Armed.new(mouse, nil))))
+
+        assert_same tester, tester.drag("pricing", before: "Intro")
+        assert_equal %w[pricing], list.scrolled
+        assert_equal [[:move, { x: 18.0, y: 175.0 }], [:down], [:move, { x: 18.0, y: 102.0, steps: 12 }], [:up]],
+                     mouse.calls
       end
     end
   end

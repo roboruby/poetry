@@ -85,6 +85,16 @@ module Poetry
           session.execute_script("arguments[0].focus()", node)
         end
 
+        # Brings a node to the top of the window, at once: the raw mouse is
+        # given a place in the window, and one read while a page still
+        # scrolls smoothly is passed by. The scroll's own answer, a promise
+        # in Chrome, is left unread, so no version of the driver waits on it.
+        def bring_into_view(node)
+          session.execute_script(<<~JS.strip, node)
+            arguments[0].scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" })
+          JS
+        end
+
         # A real pointer press. Under Cuprite the raw mouse is driven at
         # the element's LIVE center (Cuprite's cached quads can disagree
         # with the settled layout and hit-test the wrong point) - still a
@@ -96,7 +106,7 @@ module Poetry
                   session.driver.browser.mouse
 
           if mouse
-            node.scroll_to(node) if node.respond_to?(:scroll_to)
+            bring_into_view(node)
             x, y = session.evaluate_script(<<~JS, node)
               (() => { const r = arguments[0].getBoundingClientRect();
                        return [r.x + r.width / 2, r.y + r.height / 2]; })()

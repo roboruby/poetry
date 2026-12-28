@@ -74,6 +74,8 @@ class PoetryTesterProofs
     combobox_found_whatever_its_id: "combobox is found and driven whatever id it was given, for one value and for " \
                                     "several: one with a dot, a bracket, a colon, a quote or a digit first",
     checkbox_toggles_by_keyboard_and_pointer: "checkbox checks by keyboard, unchecks by pointer, reports its value",
+    checkbox_is_pressed_below_the_fold: "checkbox takes the pointer's press from below the window's edge, on a " \
+                                        "page that scrolls smoothly",
     checkbox_reports_what_the_form_submits: "checkbox reports what the form submits: in a field, disabled, " \
                                             "visual-only",
     composer_writes_and_sends: "composer writes its text, reflects emptiness and submits by key and by button",
@@ -1302,6 +1304,24 @@ class PoetryTesterProofs
       "document.activeElement && document.activeElement.getAttribute('data-action')"
     )
     raise "focus not returned to the trigger" unless focused_action.to_s.include?("#open")
+  end
+
+  # The mouse is given a place in the window, so the scroll that brings the
+  # box there is done before the place is read. Ferrum's Chrome scrolls at
+  # once whatever a page asks for: here a scroll that does not say it is to
+  # be at once comes later, as a smooth one does in a person's.
+  def checkbox_is_pressed_below_the_fold
+    visit("/previews/poetry/ui/checkbox/default")
+    @session.execute_script(<<~JS)
+      for (const side of ["afterbegin", "beforeend"]) document.body.insertAdjacentHTML(side, "<div style='height: 3000px'></div>")
+      const scroll = Element.prototype.scrollIntoView
+      Element.prototype.scrollIntoView = function (how) {
+        how?.behavior === "instant" ? scroll.call(this, how) : setTimeout(() => scroll.call(this, how), 200)
+      }
+    JS
+    checkbox = Poetry::Ui::Testing::Checkbox.new(root_for("checkbox"), session: @session)
+    checkbox.check
+    raise "a press on a box below the window's edge did not check it" unless checkbox.checked?
   end
 
   # The checkbox checks from the keyboard (Space), unchecks from the

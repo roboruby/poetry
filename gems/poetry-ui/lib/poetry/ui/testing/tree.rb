@@ -252,7 +252,7 @@ module Poetry
 
           mouse = pointer
           grip = item(row).find("[data-slot='tree-item-grip']", visible: :all)
-          grip.scroll_to(grip) if grip.respond_to?(:scroll_to)
+          bring_into_view(grip)
           from_x, from_y = center(grip)
           to_x, to_y = landing(row, from_x, before: before, after: after, onto: onto)
           @said_before = announcement
