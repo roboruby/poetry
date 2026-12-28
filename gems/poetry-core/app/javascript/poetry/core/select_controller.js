@@ -1,10 +1,13 @@
 import { Controller } from "@hotwired/stimulus"
+import { useFormReset } from "@poetry/controllers/behaviors/form_reset"
 import { useListen } from "@poetry/controllers/behaviors/listen"
+import { morphUnderway, useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
 import { useOverlay } from "@poetry/controllers/behaviors/overlay"
 import { useTypeahead } from "@poetry/controllers/behaviors/typeahead"
 import { collectionItems } from "@poetry/controllers/helpers/collection"
 import { nameListboxByLabels } from "@poetry/controllers/helpers/listbox_name"
 import { teardown } from "@poetry/controllers/helpers/scope"
+import { servedValues, valueAfterMorph, valuesAfterMorph } from "@poetry/controllers/helpers/served_options"
 import { setState } from "@poetry/controllers/helpers/state"
 import { typeaheadLabel } from "@poetry/controllers/helpers/typeahead"
 
@@ -69,6 +72,11 @@ const SCROLL_HOLD_STEP = 4 // px per frame while hovering a scroll button
  * first; a change on the native select is adopted by membership, never
  * by order, and a value no option carries is dropped from the list.
  * The change event's value, label and previous are then lists.
+ *
+ * Under a Turbo morph the choice is the person's while it differs from the
+ * one the server rendered last, and the server's otherwise; where several
+ * are taken each option is asked about on its own. A form reset gives the
+ * server's last. Neither is a person's change, so neither sends an event.
  */
 export default class SelectController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -103,6 +111,9 @@ export default class SelectController extends Controller {
   #claimed = new WeakSet()
   #typeahead = null
   #applied = ""
+  // The list the server rendered last, in its order, which the native
+  // select's defaults do not keep: what a form reset goes back to.
+  #served = []
   #placeholder = ""
   #scrollFrame = null
   // Whether the pointer has yet to move since the list opened or a key
@@ -174,6 +185,14 @@ export default class SelectController extends Controller {
     this.#applied = serverValue
     this.#apply(serverValue, { silent: true, force: true })
 
+    this.#served = this.multipleValue ? this.#applied : []
+    useMorphChoice(this, { choose: (served) => this.#chosenAfter(served), settle: () => this.#restore(this.valueValue) })
+    useFormReset(this, this.#native()?.form, () => {
+      const values = this.#nativeValues()
+
+      this.#restore(this.multipleValue ? (this.#sameMembers(values, this.#served) ? this.#served : values) : this.#native().value)
+    })
+
     this.#overlay.connect()
   }
 
@@ -211,7 +230,7 @@ export default class SelectController extends Controller {
    * @param {string} value
    */
   valueValueChanged(value) {
-    if (!this.#overlay?.connected() || value === this.#applied) return
+    if (!this.#overlay?.connected() || value === this.#applied || morphUnderway(this)) return
 
     this.#apply(value)
   }
@@ -982,6 +1001,38 @@ export default class SelectController extends Controller {
   #sameMembers(values, applied) {
     return Array.isArray(applied) && values.length === applied.length &&
       values.every((value) => applied.includes(value))
+  }
+
+  // --- a live update and a form reset ---
+
+  /**
+   * The root's value attribute once a morph has passed.
+   *
+   * @param {Element} served - the select the server renders now
+   * @returns {Record<string, string>}
+   */
+  #chosenAfter(served) {
+    const name = `data-${this.identifier}-value-value`
+    const raw = served.getAttribute(name) ?? ""
+    const native = served.querySelector(NATIVE_SELECTOR)
+
+    if (!this.multipleValue) {
+      return { [name]: valueAfterMorph(this.#native(), native, raw || (servedValues(native).at(-1) ?? "")) }
+    }
+
+    this.#served = raw ? this.#parsedList(raw) : servedValues(native)
+
+    return { [name]: JSON.stringify(valuesAfterMorph(this.#native(), native, this.#applied, this.#served)) }
+  }
+
+  /**
+   * Shows a value the person did not just choose, everywhere, with no
+   * event.
+   *
+   * @param {string | string[]} value
+   */
+  #restore(value) {
+    this.#apply(value, { silent: true, force: true })
   }
 
   // --- typeahead (the shared helper; anchor = focused option when open,

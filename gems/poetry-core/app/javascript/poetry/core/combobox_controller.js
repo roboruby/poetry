@@ -2,10 +2,13 @@ import { Controller } from "@hotwired/stimulus"
 import { collectionItems } from "@poetry/controllers/helpers/collection"
 import { isImeKeydown } from "@poetry/controllers/helpers/escape"
 import { nameListboxByLabels } from "@poetry/controllers/helpers/listbox_name"
+import { useFormReset } from "@poetry/controllers/behaviors/form_reset"
 import { useListen } from "@poetry/controllers/behaviors/listen"
+import { morphUnderway, useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
 import { useOverlay } from "@poetry/controllers/behaviors/overlay"
 import { isPortaled } from "@poetry/controllers/helpers/portal"
 import { teardown } from "@poetry/controllers/helpers/scope"
+import { servedValues, valueAfterMorph, valuesAfterMorph } from "@poetry/controllers/helpers/served_options"
 import { setState } from "@poetry/controllers/helpers/state"
 import { tabbableWithin } from "@poetry/controllers/helpers/tabbable"
 
@@ -79,6 +82,11 @@ const CONTENT_LAYER_CONTROLLERS = ["poetry--core--focus-scope", "poetry--core--d
  * Escape on the CLOSED popup clears the query and wipes the selection.
  * The input NEVER mirrors selection text; single-mode paths are
  * behavior-identical.
+ *
+ * Under a Turbo morph the choice is the person's while it differs from the
+ * one the server rendered last, and the server's otherwise; where several
+ * are taken each option is asked about on its own. A form reset gives the
+ * server's last. Neither is a person's change, so neither sends an event.
  */
 export default class ComboboxController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -104,6 +112,9 @@ export default class ComboboxController extends Controller {
 
   #overlay = null
   #applied = ""
+  // The list the server rendered last, in its order, which the native
+  // select's defaults do not keep: what a form reset goes back to.
+  #served = []
   #placeholder = ""
   #dismissedEvent = null
 
@@ -160,6 +171,14 @@ export default class ComboboxController extends Controller {
     this.#applied = serverValue
     this.#apply(serverValue, { silent: true, force: true })
 
+    this.#served = this.multipleValue ? this.#applied : []
+    useMorphChoice(this, { choose: (served) => this.#chosenAfter(served), settle: () => this.#restore(this.valueValue) })
+    useFormReset(this, this.#native()?.form, () => {
+      const values = this.#nativeValues()
+
+      this.#restore(this.multipleValue ? (this.#sameMembers(values, this.#served) ? this.#served : values) : this.#native().value)
+    })
+
     this.#overlay.connect()
   }
 
@@ -194,7 +213,7 @@ export default class ComboboxController extends Controller {
    * @param {string} value
    */
   valueValueChanged(value) {
-    if (!this.#overlay?.connected()) return
+    if (!this.#overlay?.connected() || morphUnderway(this)) return
 
     if (this.multipleValue) {
       const values = this.#listValues(value)
@@ -706,6 +725,7 @@ export default class ComboboxController extends Controller {
     const chips = this.#chips()
 
     if (!chips) return
+    if (this.#showsChips(values)) return
 
     for (const chip of this.#chipElements()) chip.remove()
 
@@ -732,6 +752,20 @@ export default class ComboboxController extends Controller {
     if (values.length > 0) chips.setAttribute("role", "toolbar")
     else chips.removeAttribute("role")
     chips.toggleAttribute("data-placeholder", values.length === 0)
+  }
+
+  /**
+   * Whether the frame already holds these values' chips, in this order
+   * and under these names: drawn again, a chip would lose its focus.
+   *
+   * @param {string[]} values
+   * @returns {boolean}
+   */
+  #showsChips(values) {
+    const chips = this.#chipElements()
+
+    return values.length > 0 && chips.length === values.length && chips.every((chip, index) =>
+      chip.dataset.value === values[index] && chip.getAttribute("aria-label") === this.#labelForValue(values[index]))
   }
 
   // Chip keyboard removal: next highlight lands on the SAME index, steps
@@ -959,6 +993,38 @@ export default class ComboboxController extends Controller {
   #sameMembers(values, applied) {
     return Array.isArray(applied) && values.length === applied.length &&
       values.every((value) => applied.includes(value))
+  }
+
+  // --- a live update and a form reset ---
+
+  /**
+   * The root's value attribute once a morph has passed.
+   *
+   * @param {Element} served - the combobox the server renders now
+   * @returns {Record<string, string>}
+   */
+  #chosenAfter(served) {
+    const name = `data-${this.identifier}-value-value`
+    const raw = served.getAttribute(name) ?? ""
+    const native = served.querySelector(NATIVE_SELECTOR)
+
+    if (!this.multipleValue) {
+      return { [name]: valueAfterMorph(this.#native(), native, raw || (servedValues(native).at(-1) ?? "")) }
+    }
+
+    this.#served = raw ? this.#listValues(raw) : servedValues(native)
+
+    return { [name]: JSON.stringify(valuesAfterMorph(this.#native(), native, this.#applied, this.#served)) }
+  }
+
+  /**
+   * Shows a value the person did not just choose, everywhere, with no
+   * event.
+   *
+   * @param {string | string[]} value
+   */
+  #restore(value) {
+    this.#apply(value, { silent: true, force: true })
   }
 
   #isOpen() {

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
+import { morphChildren } from "./support/morph"
 
 // poetry--core--slider JS-unit: the math core (snap/clamp/neighbor-gap with
 // decimal precision), the APG keyboard map under orientation x RTL x
@@ -501,6 +502,97 @@ describe("poetry--core--slider", () => {
       pointer(el("slider"), "pointerdown", { x: 14 })
       expect(now()).toBe("90")
       pointer(window, "pointerup", {})
+    })
+  })
+
+  describe("under a morph and a form reset", () => {
+    const inForm = (options) => `<form id="form">${markup(options)}</form>`
+    const remount = async (options) => {
+      document.body.replaceChildren()
+      await nextFrame()
+      document.body.innerHTML = inForm(options)
+      await nextFrame()
+    }
+    const held = () => el("slider").getAttribute("data-poetry--core--slider-value-value")
+    const reset = async () => {
+      el("form").reset()
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+    }
+
+    it("keeps the person's value whatever the server renders, with no event, and a reset gives the server's last", async () => {
+      await remount({ values: [50] })
+      press(el("thumb-0"), "ArrowRight")
+      const heard = []
+      for (const type of ["input", "change", "poetry:slider:change", "poetry:slider:commit"]) {
+        document.addEventListener(type, () => heard.push(type))
+      }
+
+      for (const served of [50, 30]) {
+        await morphChildren(document.body, inForm({ values: [served] }))
+        expect([now(), inputs(), held()]).toEqual(["51", ["51"], "[51]"])
+        expect(el("slider").style.getPropertyValue("--slider-end")).toBe("51%")
+      }
+      await reset()
+      expect([now(), inputs(), held()]).toEqual(["30", ["30"], "[30]"])
+      expect(heard).toEqual([])
+    })
+
+    it("follows the server when untouched, changed back, or agreed with", async () => {
+      await remount({ values: [50] })
+      await morphChildren(document.body, inForm({ values: [30] }))
+      expect([now(), inputs()]).toEqual(["30", ["30"]])
+
+      press(el("thumb-0"), "ArrowRight")
+      press(el("thumb-0"), "ArrowLeft")
+      await morphChildren(document.body, inForm({ values: [40] }))
+      expect([now(), inputs()]).toEqual(["40", ["40"]])
+
+      press(el("thumb-0"), "ArrowRight")
+      await morphChildren(document.body, inForm({ values: [41] }))
+      await morphChildren(document.body, inForm({ values: [20] }))
+      expect([now(), inputs()]).toEqual(["20", ["20"]])
+      await reset()
+      expect(now()).toBe("20")
+    })
+
+    it("keeps a value a host wrote, and holds the person's to bounds the server moved", async () => {
+      await remount({ values: [50] })
+      el("slider").setAttribute("data-poetry--core--slider-value-value", "[70]")
+      await nextFrame()
+      await morphChildren(document.body, inForm({ values: [50] }))
+      expect([now(), inputs()]).toEqual(["70", ["70"]])
+
+      await morphChildren(document.body, inForm({ values: [50], max: 60 }))
+      expect([now(), inputs(), held()]).toEqual(["60", ["60"], "[60]"])
+    })
+
+    it("keeps a range whole, and gives the server's words back with its value", async () => {
+      const options = { values: [20, 80], texts: ["cold", "hot"], output: "" }
+      await remount(options)
+      press(el("thumb-0"), "ArrowRight")
+      await morphChildren(document.body, inForm(options))
+      expect(inputs()).toEqual(["21", "80"])
+      expect(el("thumb-0").hasAttribute("aria-valuetext")).toBe(false)
+      expect(el("output").textContent).toBe("21–hot")
+
+      await reset()
+      expect(inputs()).toEqual(["20", "80"])
+      expect(el("output").textContent).toBe("cold–hot")
+    })
+
+    it("a drag goes on through a morph, and its release is one change", async () => {
+      await remount({ values: [50] })
+      el("track").getBoundingClientRect = () => ({ ...RECT })
+      pointer(el("slider"), "pointerdown", { x: 60 })
+      await morphChildren(document.body, inForm({ values: [50] }))
+      expect(now()).toBe("60")
+
+      const heard = []
+      el("slider").addEventListener("change", (event) => heard.push(event.target.value))
+      pointer(window, "pointermove", { x: 65 })
+      pointer(window, "pointerup")
+      expect(heard).toEqual(["65"])
+      expect(inputs()).toEqual(["65"])
     })
   })
 })

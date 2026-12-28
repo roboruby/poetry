@@ -3,8 +3,9 @@
 // order is the point. An element's attributes are written first, each
 // after its turbo:before-morph-attribute; only then is the live value of
 // a form control compared and asked about, when the attribute that is its
-// default has already changed. Children are paired by their place: what
-// moves and what is added is the browser gates' to prove.
+// default has already changed. Children are paired by their place, one of
+// another kind there is replaced, and the count becomes the server's: what
+// moves is the browser gates' to prove.
 
 const ask = (element, attributeName, mutationType) =>
   element.dispatchEvent(new CustomEvent("turbo:before-morph-attribute", {
@@ -51,6 +52,17 @@ function syncControl(current, served) {
   }
 }
 
+function syncChildren(current, served) {
+  const wanted = [...served.children]
+
+  ;[...current.children].forEach((child, index) => {
+    if (!wanted[index]) child.remove()
+    else if (child.tagName !== wanted[index].tagName) child.replaceWith(wanted[index])
+    else morphElement(child, wanted[index])
+  })
+  current.append(...wanted.slice(current.children.length))
+}
+
 function morphElement(current, served) {
   const detail = { currentElement: current, newElement: served }
 
@@ -61,7 +73,7 @@ function morphElement(current, served) {
   if (current.children.length === 0) {
     if (current.textContent !== served.textContent) current.textContent = served.textContent
   } else {
-    [...current.children].forEach((child, index) => morphElement(child, served.children[index]))
+    syncChildren(current, served)
   }
   current.dispatchEvent(new CustomEvent("turbo:morph-element", { bubbles: true, detail }))
 }

@@ -1,5 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
+import { useFormReset } from "@poetry/controllers/behaviors/form_reset"
+import { morphUnderway, useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
 import { directionOf } from "@poetry/controllers/helpers/direction"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 const LARGE_STEP_MULTIPLIER = 10
 
@@ -42,6 +45,12 @@ const LARGE_STEP_MULTIPLIER = 10
  * A thumb kept inside the track (thumbAlignment edge) has its centre
  * travel the track less one thumb, so the pointer is read over that span:
  * the thumb stays under the pointer at the ends as in the middle.
+ *
+ * Under a Turbo morph the thumbs are one choice: the person's while it
+ * differs from the one the server rendered last, the server's otherwise,
+ * and a form reset gives the server's last. A hidden input has no
+ * default to compare with, so the served Value holds the server's while
+ * another stands in its place. Neither sends an event.
  */
 export default class SliderController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -57,6 +66,9 @@ export default class SliderController extends Controller {
     step: { type: Number, default: 1 },
     // The thumb values, one per thumb, in order.
     value: { type: Array, default: [] },
+    // What the server rendered last, while the value is a person's; written
+    // by the controller, never by the server.
+    served: Array,
     // The least number of steps two thumbs keep between them.
     minStepsBetweenThumbs: { type: Number, default: 0 },
     // horizontal runs the track left to right; vertical runs it bottom to top.
@@ -80,7 +92,7 @@ export default class SliderController extends Controller {
   #trackRect = null
   #thumbSize = 0
   #gestureChanged = false
-  #serverTexts = []
+  #serverTexts = null
 
   /**
    * Adopts the value (the Value, else the server-rendered aria-valuenow),
@@ -91,17 +103,27 @@ export default class SliderController extends Controller {
     this.#values = this.valueValue.length > 0
       ? this.valueValue.map(Number)
       : this.#serverValues()
-    this.#serverTexts = this.#writtenTexts()
+    this.#serverTexts ??= this.#writtenTexts()
 
     this.#project()
     this.#syncInputs({ dispatch: false })
     this.#connected = true
+
+    useMorphChoice(this, { choose: (served) => this.#chosenAfter(served), settle: () => this.#settle() })
+    useFormReset(this, this.element.closest("form"), () => {
+      if (!this.hasServedValue) return
+
+      this.valueValue = this.servedValue
+      this.element.removeAttribute(this.#attribute("served"))
+      this.#restore()
+    })
   }
 
-  /** Ends any in-flight gesture without committing. */
+  /** Ends any in-flight gesture without committing and unwires the listeners. */
   disconnect() {
     this.#connected = false
     this.#endGesture({ commit: false })
+    teardown(this)
   }
 
   /**
@@ -109,13 +131,85 @@ export default class SliderController extends Controller {
    * Stream) may own the value.
    *
    * @param {number[]} value
+   * @param {number[]} previous
    */
-  valueValueChanged(value) {
-    if (!this.#connected || this.#same(value)) return
+  valueValueChanged(value, previous) {
+    if (!this.#connected || this.#same(value) || morphUnderway(this)) return
 
-    this.#values = value.map(Number)
+    this.#hold(previous)
+    this.#restore()
+  }
+
+  // --- a live update and a form reset ---
+
+  /**
+   * The root's attribute that carries one of the controller's values.
+   *
+   * @param {string} value - its name, dashed
+   * @returns {string}
+   */
+  #attribute(value) {
+    return `data-${this.identifier}-${value}-value`
+  }
+
+  /**
+   * Holds the server's value the first time another takes its place.
+   *
+   * @param {number[]} served
+   */
+  #hold(served) {
+    if (!this.hasServedValue) this.servedValue = served
+  }
+
+  /**
+   * The value and served attributes the root ends a morph with. The
+   * person's thumbs stay while they differ from the server's last and
+   * the new render has as many.
+   *
+   * @param {Element} served - the slider the server renders now
+   * @returns {Record<string, string | null>}
+   */
+  #chosenAfter(served) {
+    const said = this.#saidBy(served)
+    const last = this.hasServedValue ? this.servedValue : this.valueValue
+    const kept = !this.#same(last) && said.length === this.#values.length
+
+    return {
+      [this.#attribute("value")]: JSON.stringify(kept ? this.#values : said),
+      [this.#attribute("served")]: kept ? JSON.stringify(said) : null
+    }
+  }
+
+  /**
+   * The values a rendered slider says: its Value, else its thumbs'.
+   *
+   * @param {Element} served
+   * @returns {number[]}
+   */
+  #saidBy(served) {
+    const given = JSON.parse(served.getAttribute(this.#attribute("value")) ?? "[]")
+    const thumbs = served.querySelectorAll(`[data-${this.identifier}-target~="thumb"]`)
+
+    return given.length > 0 ? given.map(Number) : this.#readThumbs([...thumbs])
+  }
+
+  // The words on the thumbs are the server's again once a morph has
+  // passed. A person's value is held to the bounds it may have moved.
+  #settle() {
+    this.#serverTexts = this.#writtenTexts()
+    if (this.hasServedValue) {
+      this.valueValue = this.valueValue.map((value) => Math.min(Math.max(value, this.minValue), this.maxValue))
+    }
+    this.#restore()
+  }
+
+  /** Draws the Value and gives it to the inputs, with no event. */
+  #restore() {
+    this.#values = this.valueValue.map(Number)
     this.#project()
-    this.#syncInputs({ dispatch: false })
+    // A drag under way gives the inputs its value, with their events, as
+    // it ends.
+    if (this.#dragIndex === null) this.#syncInputs({ dispatch: false })
   }
 
   // --- the keyboard path (action: keydown->...#keydown on each thumb) ---
@@ -488,6 +582,7 @@ export default class SliderController extends Controller {
   // controllable-state surface.
   #commit() {
     this.#syncInputs({ dispatch: true })
+    this.#hold(this.valueValue)
     this.valueValue = [...this.#values] // #same() guards the changed callback
     this.dispatch("commit", { prefix: "poetry:slider", detail: { value: [...this.#values] } })
   }
@@ -511,7 +606,11 @@ export default class SliderController extends Controller {
 
   // Server-rendered fallback: thumbs carry aria-valuenow; else one thumb at min.
   #serverValues() {
-    const values = this.thumbTargets
+    return this.#readThumbs(this.thumbTargets)
+  }
+
+  #readThumbs(thumbs) {
+    const values = thumbs
       .map((thumb) => Number(thumb.getAttribute("aria-valuenow")))
       .filter((value) => !Number.isNaN(value))
 

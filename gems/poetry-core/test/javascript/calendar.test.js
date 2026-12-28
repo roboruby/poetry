@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
+import { morphChildren } from "./support/morph"
 
 // poetry--core--calendar JS-unit: the own-the-engine month grid. What this
 // file proves: selection writes the hidden input + the data-selected/aria
@@ -1464,5 +1465,113 @@ describe("poetry--core--calendar with unavailable days", () => {
       dayFor("2026-06-20").click()
       expect(pair()).toEqual(["", ""])
     })
+  })
+})
+
+// The hidden input has no default to compare with, so the calendar holds
+// the server's pick itself while another stands in its place.
+describe("poetry--core--calendar under a morph and a form reset", () => {
+  let application
+  let heard
+
+  const inForm = (html) => `<form id="form">${html}</form>`
+  const start = async (html) => {
+    document.body.innerHTML = `<div id="host">${inForm(html)}</div>`
+    application = Application.start()
+    registerPoetryControllers(application)
+    await nextFrame()
+    heard = []
+    el("cal").addEventListener("poetry:calendar:change", () => heard.push("change"))
+    el("cal").addEventListener("poetry:calendar:restore", (event) => heard.push(event.detail))
+  }
+  const morph = (html) => morphChildren(el("host"), inForm(html))
+  const reset = async () => {
+    el("form").reset()
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+  }
+  const marked = () => [...document.querySelectorAll("[data-date][data-selected]")].map((day) => day.dataset.date)
+  const aria = () => [...document.querySelectorAll("[aria-selected=true] [data-date]")].map((day) => day.dataset.date)
+  const caption = () => document.querySelector("[data-poetry--core--calendar-target=caption]").textContent
+
+  beforeEach(() => async () => {
+    application?.stop()
+    document.body.replaceChildren()
+    await nextFrame()
+  })
+
+  it("keeps the person's day whatever the server renders, and a reset gives the server's last", async () => {
+    await start(markup({ selected: "2026-06-10" }))
+    dayFor("2026-06-20").click()
+    heard = []
+
+    for (const served of ["2026-06-10", "2026-06-25"]) {
+      await morph(markup({ selected: served }))
+      expect([el("input").value, marked(), aria()]).toEqual(["2026-06-20", ["2026-06-20"], ["2026-06-20"]])
+      expect(heard).toEqual([{ value: "2026-06-20", kept: true }])
+      heard = []
+    }
+    await reset()
+    expect([el("input").value, marked(), aria()]).toEqual(["2026-06-25", ["2026-06-25"], ["2026-06-25"]])
+    expect(heard).toEqual([{ value: "2026-06-25", kept: true }])
+  })
+
+  it("follows the server when untouched, picked back, or agreed with", async () => {
+    await start(markup({ selected: "2026-06-10" }))
+    await morph(markup({ selected: "2026-06-25" }))
+    expect([el("input").value, marked()]).toEqual(["2026-06-25", ["2026-06-25"]])
+    expect(heard).toEqual([{ value: "2026-06-25", kept: false }])
+
+    dayFor("2026-06-20").click()
+    dayFor("2026-06-25").click()
+    await morph(markup({ selected: "2026-06-10" }))
+    expect([el("input").value, marked()]).toEqual(["2026-06-10", ["2026-06-10"]])
+
+    dayFor("2026-06-20").click()
+    await morph(markup({ selected: "2026-06-20" }))
+    await morph(markup({ selected: "2026-06-05" }))
+    expect([el("input").value, marked()]).toEqual(["2026-06-05", ["2026-06-05"]])
+  })
+
+  it("stays on the month the person turned to with their pick", async () => {
+    await start(markup({ selected: "2026-06-10" }))
+    el("next").click()
+    dayFor("2026-07-15").click()
+    await morph(markup({ selected: "2026-06-10" }))
+    expect([caption(), el("input").value, marked()]).toEqual(["July 2026", "2026-07-15", ["2026-07-15"]])
+
+    await reset()
+    expect([caption(), el("input").value, marked()]).toEqual(["June 2026", "2026-06-10", ["2026-06-10"]])
+  })
+
+  it("keeps a pick made with none before it, and a reset takes it away", async () => {
+    await start(markup())
+    dayFor("2026-06-20").click()
+    await morph(markup())
+    expect([el("input").value, marked()]).toEqual(["2026-06-20", ["2026-06-20"]])
+    await reset()
+    expect([el("input").value, marked()]).toEqual(["", []])
+  })
+
+  it("keeps a day a host wrote", async () => {
+    await start(markup({ selected: "2026-06-10" }))
+    el("cal").setAttribute("data-poetry--core--calendar-selected-value", "2026-06-20")
+    await nextFrame()
+    await morph(markup({ selected: "2026-06-10" }))
+    expect([el("input").value, marked()]).toEqual(["2026-06-20", ["2026-06-20"]])
+  })
+
+  it("keeps a range whole, a half-made one too", async () => {
+    const ends = () => [el("start-input").value, el("end-input").value]
+    await start(rangeMarkup({ start: "2026-06-05", end: "2026-06-10" }))
+    dayFor("2026-06-15").click()
+    await morph(rangeMarkup({ start: "2026-06-05", end: "2026-06-10" }))
+    expect(ends()).toEqual(["2026-06-05", "2026-06-15"])
+    await morph(rangeMarkup({ start: "2026-06-20", end: "2026-06-25" }))
+    expect(ends()).toEqual(["2026-06-05", "2026-06-15"])
+    expect(aria()).toHaveLength(11)
+
+    await reset()
+    expect(ends()).toEqual(["2026-06-20", "2026-06-25"])
+    expect(aria()).toHaveLength(6)
   })
 })

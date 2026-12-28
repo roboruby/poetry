@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
+import { morphChildren } from "./support/morph"
 
 // poetry--core--combobox JS-unit: the thin
 // orchestrator - Select's shell (open/close, the native-first 5-step
@@ -1062,4 +1063,103 @@ describe("poetry--core--combobox (the listbox's name)", () => {
     expect(el("list").getAttribute("aria-label")).toBe("Frameworks")
     expect(el("list").hasAttribute("aria-labelledby")).toBe(false)
   })
+})
+
+// A morph writes the server's choice over the person's in the native
+// select and on the root; what is shown, marked and posted must be one
+// choice, and restoring it is nobody's change.
+describe("poetry--core--combobox under a morph and a form reset", () => {
+  const HEARD = ["input", "change", "poetry:combobox:change"]
+  let application
+  let heard
+  const hear = (event) => heard.push(event.type)
+
+  const start = async (html) => {
+    document.body.innerHTML = `<div id="host"><form id="form">${html}</form></div>`
+    application = Application.start()
+    registerPoetryControllers(application)
+    await nextFrame()
+  }
+  const morph = (html) => morphChildren(el("host"), `<form id="form">${html}</form>`)
+  const reset = async () => {
+    el("form").reset()
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+  }
+  const held = () => el("root").getAttribute("data-poetry--core--combobox-value-value")
+  const marked = () => [...document.querySelectorAll("[data-slot=combobox-item]")]
+    .filter((item) => item.hasAttribute("data-selected") && item.getAttribute("aria-selected") === "true")
+    .map((item) => item.dataset.value)
+  const posted = () => [...el("native").selectedOptions].map((option) => option.value).filter(Boolean)
+
+  beforeEach(() => {
+    heard = []
+    for (const type of HEARD) document.addEventListener(type, hear)
+    return async () => {
+      for (const type of HEARD) document.removeEventListener(type, hear)
+      document.body.replaceChildren()
+      await nextFrame()
+      application.stop()
+    }
+  })
+
+  it("one value: the person's stays whatever the server renders, and a reset gives the server's last", async () => {
+    await start(markup({ value: "astro" }))
+    controllerOf().setValue("remix")
+    await nextFrame()
+    heard = []
+
+    for (const served of ["astro", "sveltekit"]) {
+      await morph(markup({ value: served }))
+      expect([el("display").textContent, held(), marked(), posted()]).toEqual(["Remix", "remix", ["remix"], ["remix"]])
+    }
+    await reset()
+    expect([el("display").textContent, held(), marked(), posted()]).toEqual(["SvelteKit", "sveltekit", ["sveltekit"], ["sveltekit"]])
+    expect(heard).toEqual([])
+  })
+
+  it("one value: the server's lands when untouched, changed back or agreed with, and sends nothing", async () => {
+    await start(markup({ value: "astro" }))
+    await morph(markup({ value: "sveltekit" }))
+    expect([el("display").textContent, marked(), posted()]).toEqual(["SvelteKit", ["sveltekit"], ["sveltekit"]])
+    expect(heard).toEqual([])
+
+    controllerOf().setValue("remix")
+    controllerOf().setValue("sveltekit")
+    await morph(markup({ value: "astro" }))
+    expect(marked()).toEqual(["astro"])
+
+    controllerOf().setValue("remix")
+    await morph(markup({ value: "remix" }))
+    await morph(markup({ value: "sveltekit" }))
+    expect([el("display").textContent, marked(), posted()]).toEqual(["SvelteKit", ["sveltekit"], ["sveltekit"]])
+  })
+
+  it("one value: a choice the new render does not offer gives way to the server's", async () => {
+    await start(markup({ value: "astro" }))
+    controllerOf().setValue("remix")
+    await nextFrame()
+    await morph(markup({ value: "sveltekit" }).replaceAll('value="remix"', 'value="gone"'))
+    expect([el("display").textContent, marked(), posted()]).toEqual(["SvelteKit", ["sveltekit"], ["sveltekit"]])
+  })
+
+  it("several values: each is the person's or the server's on its own", async () => {
+    await start(multipleMarkup({ values: ["astro"] }))
+    controllerOf().setValue(["astro", "remix"])
+    await nextFrame()
+    heard = []
+
+    await morph(multipleMarkup({ values: ["astro"] }))
+    expect([marked().sort(), posted().sort()]).toEqual([["astro", "remix"], ["astro", "remix"]])
+    expect(JSON.parse(held())).toEqual(["astro", "remix"])
+
+    // The server takes the first out and puts a third in.
+    await morph(multipleMarkup({ values: ["sveltekit"] }))
+    expect([marked().sort(), posted().sort(), JSON.parse(held()).sort()]).toEqual(Array(3).fill(["remix", "sveltekit"].sort()))
+
+    await reset()
+    expect([marked(), posted(), JSON.parse(held())]).toEqual(Array(3).fill(["sveltekit"]))
+    expect(heard).toEqual([])
+  })
+
+  const controllerOf = () => application.getControllerForElementAndIdentifier(el("root"), "poetry--core--combobox")
 })

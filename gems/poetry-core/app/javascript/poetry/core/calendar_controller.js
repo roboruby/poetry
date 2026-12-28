@@ -1,4 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
+import { useFormReset } from "@poetry/controllers/behaviors/form_reset"
+import { morphUnderway, useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 const DAY_SELECTOR = '[data-slot="calendar-day"]'
 const MS_PER_DAY = 86400000
@@ -70,11 +73,19 @@ const EVENT_PREFIX = "poetry:calendar"
  * while contiguous is true, a pick that would make a range holding an
  * unavailable day starts a new range at the picked day; contiguous false
  * lets the range run across, and the days inside keep the range's marks.
+ *
+ * Under a Turbo morph the pick is the person's while it differs from the
+ * one the server rendered last, and the months they turned to stay with
+ * it; otherwise both are the server's. A form reset gives the server's
+ * last. A hidden input has no default to compare with, so the served
+ * value holds the server's pick while another stands in its place.
+ * Neither is a pick, so neither sends the change event: the restore event
+ * tells whatever draws the pick (the DatePicker) to draw it again.
  */
 export default class CalendarController extends Controller {
   // The events this controller dispatches (manifest surface;
   // events_declaration.test.js enforces the list stays honest).
-  static events = ["poetry:calendar:change"]
+  static events = ["poetry:calendar:change", "poetry:calendar:restore"]
 
   static targets = ["grid", "caption", "input", "startInput", "endInput", "day", "previousButton", "nextButton",
                     "selection"]
@@ -86,6 +97,9 @@ export default class CalendarController extends Controller {
     mode: { type: String, default: "single" }, // "single" | "range"
     rangeStart: String, // "YYYY-MM-DD" (or "")
     rangeEnd: String,
+    // The server's last pick while another stands in its place, a range as
+    // "start/end"; written by the controller, never by the server.
+    served: String,
     // The first day of the week, 0 for Sunday through 6 for Saturday.
     weekStart: { type: Number, default: 0 }, // 0 = Sunday
     min: String,
@@ -133,6 +147,8 @@ export default class CalendarController extends Controller {
 
   #today = null
   #booted = false
+  // The pick last drawn: another one is a change to it.
+  #drawn = ""
 
   /**
    * Syncs the selected/today vocabulary over the server-rendered grid
@@ -143,7 +159,29 @@ export default class CalendarController extends Controller {
     // The server rendered the initial month correctly; just sync the
     // selected/today vocabulary in case selected was set programmatically.
     this.#reflectSelection()
+    this.#drawn = this.#pick()
     this.#booted = true
+
+    let before = null
+
+    useMorphChoice(this, {
+      choose: (served) => {
+        before = `${this.monthValue} ${this.#pick()}`
+        return this.#chosenAfter(served)
+      },
+      settle: () => {
+        // The morph wrote the days of the month the server renders.
+        if (this.hasServedValue || before !== `${this.monthValue} ${this.#pick()}`) this.#render()
+        else this.#reflectSelection()
+        this.#restored({ kept: this.hasServedValue })
+      }
+    })
+    useFormReset(this, this.element.closest("form"), () => this.#reset())
+  }
+
+  /** Unwires the morph and form-reset listeners. */
+  disconnect() {
+    teardown(this)
   }
 
   /** The previous-month button's click action: refused while it is aria-disabled. */
@@ -258,12 +296,14 @@ export default class CalendarController extends Controller {
 
     if (this.modeValue === "range") {
       this.#addToRange(button.dataset.date)
+      this.#hold()
       this.#reflectSelection()
       this.dispatch("change", { prefix: EVENT_PREFIX, detail: { start: this.rangeStartValue, end: this.rangeEndValue } })
       return
     }
 
     this.selectedValue = button.dataset.date
+    this.#hold()
     this.#reflectSelection()
     this.dispatch("change", { prefix: EVENT_PREFIX, detail: { value: this.selectedValue } })
   }
@@ -468,12 +508,15 @@ export default class CalendarController extends Controller {
    * diff makes that free.
    */
   selectedValueChanged() {
-    if (this.#booted) this.#render()
+    if (!this.#booted || morphUnderway(this)) return
+
+    this.#hold()
+    this.#render()
   }
 
   /** Stimulus value callback: re-renders on external month writes (see above). */
   monthValueChanged() {
-    if (this.#booted) this.#render()
+    if (this.#booted && !morphUnderway(this)) this.#render()
   }
 
   /**
@@ -488,6 +531,90 @@ export default class CalendarController extends Controller {
   // Rewrite the day buttons of every month shown IN PLACE (42 cells each,
   // stable layout) - date/label/name/outside/today/disabled/selected. Reuses
   // the existing button DOM; only cells that changed are touched.
+  // --- a live update and a form reset ---
+
+  /**
+   * The root's attribute that carries one of the controller's values.
+   *
+   * @param {string} value - its name, dashed
+   * @returns {string}
+   */
+  #attribute(value) {
+    return `data-${this.identifier}-${value}-value`
+  }
+
+  /**
+   * The pick as one text: the day, or a range's two ends.
+   *
+   * @returns {string}
+   */
+  #pick() {
+    return this.modeValue === "range" ? `${this.rangeStartValue}/${this.rangeEndValue}` : this.selectedValue
+  }
+
+  /** Holds the server's pick the first time another takes its place. */
+  #hold() {
+    const pick = this.#pick()
+
+    if (pick === this.#drawn) return
+    if (!this.hasServedValue) this.servedValue = this.#drawn
+
+    this.#drawn = pick
+  }
+
+  /**
+   * The attributes the root ends a morph with: the person's pick and the
+   * months they are on while the pick differs from the server's last,
+   * else the server's.
+   *
+   * @param {Element} served - the calendar the server renders now
+   * @returns {Record<string, string | null>}
+   */
+  #chosenAfter(served) {
+    const kept = this.hasServedValue && this.servedValue !== this.#pick()
+
+    if (!kept) return { [this.#attribute("served")]: null }
+
+    const said = (value) => served.getAttribute(this.#attribute(value)) ?? ""
+    const names = this.modeValue === "range" ? ["month", "range-start", "range-end"] : ["month", "selected"]
+
+    return {
+      ...Object.fromEntries(names.map((name) => [this.#attribute(name), this.element.getAttribute(this.#attribute(name))])),
+      [this.#attribute("served")]:
+        this.modeValue === "range" ? `${said("range-start")}/${said("range-end")}` : said("selected")
+    }
+  }
+
+  /** Goes back to the server's pick, and to its month, with no event for a pick. */
+  #reset() {
+    if (!this.hasServedValue) return
+
+    const [start, end = ""] = this.servedValue.split("/")
+
+    if (this.modeValue === "range") [this.rangeStartValue, this.rangeEndValue] = [start, end]
+    else this.selectedValue = start
+    if (start) this.monthValue = start.slice(0, 7)
+    this.element.removeAttribute(this.#attribute("served"))
+    this.#render()
+    this.#restored({ kept: true })
+  }
+
+  /**
+   * Tells what draws the pick elsewhere to draw it again.
+   *
+   * @param {{kept: boolean}} detail - whether the pick on the page is not
+   *   the one the server's own markup around it was rendered with
+   */
+  #restored({ kept }) {
+    this.#drawn = this.#pick()
+    this.dispatch("restore", {
+      prefix: EVENT_PREFIX,
+      detail: this.modeValue === "range"
+        ? { start: this.rangeStartValue, end: this.rangeEndValue, kept }
+        : { value: this.selectedValue, kept }
+    })
+  }
+
   #render() {
     this.#months().forEach((month, index) => this.#renderMonth(month, index))
     this.#reflectNavigation()

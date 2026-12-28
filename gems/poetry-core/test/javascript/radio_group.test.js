@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
+import { morphChildren } from "./support/morph"
 
 // poetry--core--radio-group JS-unit: the checked-value machine - check()
 // writes aria-checked/the checked pair/indicator/input.checked together + moves
@@ -213,5 +214,68 @@ describe("poetry--core--radio-group", () => {
 
     controller(application).setValue("nope")
     expect(ariaChecked()).toEqual(["false", "true", "false"])
+  })
+
+  describe("under a morph and a form reset", () => {
+    const remount = async (options) => {
+      document.body.replaceChildren()
+      await nextFrame()
+      application.stop()
+      application = await mount(options)
+    }
+    // Every place that says the choice, or the places that differ.
+    const says = () => {
+      const group = el("group")
+      const all = [
+        VALUES.filter((v) => el(`item-${v}`).getAttribute("aria-checked") === "true"),
+        VALUES.filter((v) => el(`item-${v}`).hasAttribute("data-checked")),
+        VALUES.filter((v) => !el(`item-${v}`).querySelector("[data-slot=radio-group-indicator]").hidden),
+        VALUES.filter((v) => el(`item-${v}`).querySelector("input").checked),
+        VALUES.filter((v) => el(`item-${v}`).tabIndex === 0),
+        [group.getAttribute("data-poetry--core--radio-group-value-value")]
+      ].map(String)
+      return new Set(all).size === 1 ? all[0] : all.join(" / ")
+    }
+
+    it("keeps the person's choice whatever the server renders, and a reset gives the server's last", async () => {
+      await remount({ value: "comfortable" })
+      click(el("item-compact"))
+      const heard = []
+      for (const type of ["input", "change", "poetry:radio-group:change"]) document.addEventListener(type, () => heard.push(type))
+
+      await morphChildren(document.body, markup({ value: "comfortable" }))
+      expect(says()).toBe("compact")
+      await morphChildren(document.body, markup({ value: "dense" }))
+      expect(says()).toBe("compact")
+
+      el("form").reset()
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      expect(says()).toBe("dense")
+      expect(heard).toEqual([])
+    })
+
+    it("follows the server when untouched, changed back, or agreed with", async () => {
+      await remount({ value: "comfortable" })
+      await morphChildren(document.body, markup({ value: "dense" }))
+      expect(says()).toBe("dense")
+
+      click(el("item-compact"))
+      click(el("item-dense"))
+      await morphChildren(document.body, markup({ value: "comfortable" }))
+      expect(says()).toBe("comfortable")
+
+      click(el("item-compact"))
+      await morphChildren(document.body, markup({ value: "compact" }))
+      await morphChildren(document.body, markup({ value: "dense" }))
+      expect(says()).toBe("dense")
+    })
+
+    it("takes the server's when the new render no longer has the item", async () => {
+      await remount({ value: "comfortable" })
+      click(el("item-compact"))
+      await morphChildren(document.body, markup({ value: "dense" }).replace(/data-value="compact"/, 'data-value="other"'))
+      expect(el("item-dense").getAttribute("aria-checked")).toBe("true")
+      expect(el("item-compact").getAttribute("aria-checked")).toBe("false")
+    })
   })
 })

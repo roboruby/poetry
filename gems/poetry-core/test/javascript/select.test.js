@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
+import { morphChildren } from "./support/morph"
 
 // poetry--core--select JS-unit (geometry-free; popper is markup-owned and
 // exercised in its own suite): the listbox state machine - open focuses the
@@ -1483,4 +1484,103 @@ describe("poetry--core--select with several values", () => {
       expect(controller(application).openValue).toBe(true)
     })
   })
+})
+
+// A morph writes the server's choice over the person's in the native
+// select and on the root; what is shown, marked and posted must be one
+// choice, and restoring it is nobody's change.
+describe("poetry--core--select under a morph and a form reset", () => {
+  const HEARD = ["input", "change", "poetry:select:change"]
+  let application
+  let heard
+  const hear = (event) => heard.push(event.type)
+
+  const start = async (html) => {
+    document.body.innerHTML = `<div id="host"><form id="form">${html}</form></div>`
+    application = Application.start()
+    registerPoetryControllers(application)
+    await nextFrame()
+  }
+  const morph = (html) => morphChildren(el("host"), `<form id="form">${html}</form>`)
+  const reset = async () => {
+    el("form").reset()
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+  }
+  const held = () => el("root").getAttribute("data-poetry--core--select-value-value")
+  const marked = () => [...document.querySelectorAll("[data-slot=select-item]")]
+    .filter((item) => item.hasAttribute("data-selected") && item.getAttribute("aria-selected") === "true")
+    .map((item) => item.dataset.value)
+  const posted = () => [...el("native").selectedOptions].map((option) => option.value).filter(Boolean)
+
+  beforeEach(() => {
+    heard = []
+    for (const type of HEARD) document.addEventListener(type, hear)
+    return async () => {
+      for (const type of HEARD) document.removeEventListener(type, hear)
+      document.body.replaceChildren()
+      await nextFrame()
+      application.stop()
+    }
+  })
+
+  it("one value: the person's stays whatever the server renders, and a reset gives the server's last", async () => {
+    await start(markup({ value: "apple" }))
+    controllerOf().setValue("banana")
+    await nextFrame()
+    heard = []
+
+    for (const served of ["apple", "cherry"]) {
+      await morph(markup({ value: served }))
+      expect([el("display").textContent, held(), marked(), posted()]).toEqual(["Banana", "banana", ["banana"], ["banana"]])
+    }
+    await reset()
+    expect([el("display").textContent, held(), marked(), posted()]).toEqual(["Cherry", "cherry", ["cherry"], ["cherry"]])
+    expect(heard).toEqual([])
+  })
+
+  it("one value: the server's lands when untouched, changed back or agreed with, and sends nothing", async () => {
+    await start(markup({ value: "apple" }))
+    await morph(markup({ value: "cherry" }))
+    expect([el("display").textContent, marked(), posted()]).toEqual(["Cherry", ["cherry"], ["cherry"]])
+    expect(heard).toEqual([])
+
+    controllerOf().setValue("banana")
+    controllerOf().setValue("cherry")
+    await morph(markup({ value: "apple" }))
+    expect(marked()).toEqual(["apple"])
+
+    controllerOf().setValue("banana")
+    await morph(markup({ value: "banana" }))
+    await morph(markup({ value: "cherry" }))
+    expect([el("display").textContent, marked(), posted()]).toEqual(["Cherry", ["cherry"], ["cherry"]])
+  })
+
+  it("one value: a choice the new render does not offer gives way to the server's", async () => {
+    await start(markup({ value: "apple" }))
+    controllerOf().setValue("banana")
+    await nextFrame()
+    await morph(markup({ value: "cherry" }).replaceAll('value="banana"', 'value="gone"'))
+    expect([el("display").textContent, marked(), posted()]).toEqual(["Cherry", ["cherry"], ["cherry"]])
+  })
+
+  it("several values: each is the person's or the server's on its own", async () => {
+    await start(severalMarkup({ values: ["cat"] }))
+    controllerOf().setValue(["cat", "dog"])
+    await nextFrame()
+    heard = []
+
+    await morph(severalMarkup({ values: ["cat"] }))
+    expect([marked().sort(), posted().sort()]).toEqual([["cat", "dog"], ["cat", "dog"]])
+    expect(JSON.parse(held())).toEqual(["cat", "dog"])
+
+    // The server takes the first out and puts a third in.
+    await morph(severalMarkup({ values: ["panda"] }))
+    expect([marked().sort(), posted().sort(), JSON.parse(held()).sort()]).toEqual(Array(3).fill(["dog", "panda"].sort()))
+
+    await reset()
+    expect([marked(), posted(), JSON.parse(held())]).toEqual(Array(3).fill(["panda"]))
+    expect(heard).toEqual([])
+  })
+
+  const controllerOf = () => application.getControllerForElementAndIdentifier(el("root"), "poetry--core--select")
 })

@@ -1,4 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
+import { useListen } from "@poetry/controllers/behaviors/listen"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 /**
  * The DatePicker glue: the thin coordinator between a Popover and
@@ -6,7 +8,10 @@ import { Controller } from "@hotwired/stimulus"
  * name: hidden input); this controller only reacts to the calendar's change
  * event to (a) write the human-formatted date into the trigger label and
  * (b) close the popover so the pick feels complete. Everything hard is
- * already done by poetry--core--calendar and poetry--core--popover.
+ * already done by poetry--core--calendar and poetry--core--popover. After a
+ * Turbo morph or a form reset the calendar says which pick it kept or took
+ * back, and the label, or the text of the input variant, is written again
+ * from it; the popover stays as it is.
  */
 export default class DatePickerController extends Controller {
   static targets = ["label", "input"]
@@ -17,6 +22,25 @@ export default class DatePickerController extends Controller {
     mode: { type: String, default: "single" },
     // The locale the chosen date is formatted in.
     locale: { type: String, default: "en-US" }
+  }
+
+  // Whether the typed text named the calendar's date as a morph reached
+  // the picker; text that does not yet is a person's, still being typed.
+  #committed = true
+
+  /** Hears a morph reach the picker and the calendar settle after it. */
+  connect() {
+    useListen(this, this.element, "turbo:before-morph-element", (event) => {
+      if (event.target !== this.element || !this.hasInputTarget) return
+
+      this.#committed = this.#typedDate() === (this.#calendar()?.selectedValue ?? "")
+    })
+    useListen(this, this.element, "poetry:calendar:restore", (event) => this.#restore(event.detail))
+  }
+
+  /** Unwires both listeners. */
+  disconnect() {
+    teardown(this)
   }
 
   /**
@@ -32,20 +56,14 @@ export default class DatePickerController extends Controller {
   picked(event) {
     if (this.modeValue === "range") {
       const { start, end } = event.detail ?? {}
-      if (this.hasLabelTarget) {
-        this.labelTarget.textContent = start
-          ? [start, end].filter(Boolean).map((iso) => this.#format(iso)).join(" – ")
-          : this.placeholderValue
-      }
+      this.#label([start, end])
       if (start && end) this.#closePopover()
       return
     }
 
     const iso = event.detail?.value
 
-    if (this.hasLabelTarget) {
-      this.labelTarget.textContent = iso ? this.#format(iso) : this.placeholderValue
-    }
+    this.#label([iso])
     if (this.hasInputTarget && iso) this.inputTarget.value = this.#format(iso)
     if (iso) this.#closePopover()
   }
@@ -61,15 +79,10 @@ export default class DatePickerController extends Controller {
   inputChanged() {
     if (!this.hasInputTarget) return
 
-    const parsed = new Date(this.inputTarget.value)
-
-    if (Number.isNaN(parsed.getTime())) return
-
-    const pad = (n) => String(n).padStart(2, "0")
-    const iso = `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}`
+    const iso = this.#typedDate()
     const calendar = this.#calendar()
 
-    if (!calendar) return
+    if (!iso || !calendar) return
 
     calendar.monthValue = iso.slice(0, 7)
     calendar.selectedValue = iso
@@ -111,6 +124,50 @@ export default class DatePickerController extends Controller {
     const root = this.element.querySelector('[data-controller~="poetry--core--popover"]')
 
     return root && this.application.getControllerForElementAndIdentifier(root, "poetry--core--popover")
+  }
+
+  /**
+   * The date the input's text names, or an empty text for none.
+   *
+   * @returns {string} as YYYY-MM-DD
+   */
+  #typedDate() {
+    const parsed = new Date(this.inputTarget.value)
+
+    if (Number.isNaN(parsed.getTime())) return ""
+
+    const pad = (n) => String(n).padStart(2, "0")
+
+    return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}`
+  }
+
+  /**
+   * Writes the picked dates into the trigger label, or the placeholder
+   * when there are none.
+   *
+   * @param {string[]} days - as ISO, "" for none
+   */
+  #label(days) {
+    if (!this.hasLabelTarget) return
+
+    const picked = days.filter(Boolean)
+
+    this.labelTarget.textContent = picked.length > 0
+      ? picked.map((iso) => this.#format(iso)).join(" – ")
+      : this.placeholderValue
+  }
+
+  /**
+   * The calendar's pick after a morph or a form reset. The server's own
+   * markup already words a pick it rendered. The input's text is the
+   * morph guard's and the browser's to keep or put back; text that named
+   * a date the calendar no longer holds goes back to the server's.
+   *
+   * @param {{value?: string, start?: string, end?: string, kept: boolean}} detail
+   */
+  #restore({ value, start, end, kept }) {
+    if (kept) this.#label(this.modeValue === "range" ? [start, end] : [value])
+    else if (this.hasInputTarget && this.#committed) this.inputTarget.value = this.inputTarget.defaultValue
   }
 
   #format(iso) {

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
+import { morphChildren } from "./support/morph"
 
 // poetry--core--date-picker JS-unit: the Popover<->Calendar glue. What this
 // file proves: a calendar change writes the human-formatted date into the
@@ -245,5 +246,68 @@ describe("poetry--core--date-picker trigger keys", () => {
     expect(left).toEqual([true, true, true, true, true])
     expect(el("trigger").getAttribute("aria-expanded")).toBe("false")
     expect(el("content").hasAttribute("data-closed")).toBe(true)
+  })
+})
+
+// The picker draws the calendar's pick again when the calendar restored
+// it, as the wired picker's own markup has them.
+describe("poetry--core--date-picker after the calendar restores its pick", () => {
+  let application
+
+  const start = async (html) => {
+    document.body.innerHTML = html
+    application = Application.start()
+    registerPoetryControllers(application)
+    await nextFrame()
+  }
+  const restore = (detail) =>
+    el("picker").dispatchEvent(new CustomEvent("poetry:calendar:restore", { bubbles: true, detail }))
+  const reached = () =>
+    el("picker").dispatchEvent(new CustomEvent("turbo:before-morph-element", { bubbles: true, detail: {} }))
+  const typing = `
+    <div id="picker" data-controller="poetry--core--date-picker">
+      <input id="din" type="text" value="June 10, 2026" data-poetry--core--date-picker-target="input">
+      <div id="cal" data-controller="poetry--core--calendar" data-poetry--core--calendar-month-value="2026-06"
+           data-poetry--core--calendar-selected-value="2026-06-20"></div>
+    </div>`
+
+  beforeEach(() => async () => {
+    application.stop()
+    document.body.replaceChildren()
+    await nextFrame()
+  })
+
+  it("words a kept day, and the placeholder for none", async () => {
+    await start(markup())
+    restore({ value: "2026-06-20", kept: true })
+    expect(el("label").textContent).toBe("June 20, 2026")
+    restore({ value: "", kept: true })
+    expect(el("label").textContent).toBe("Pick a date")
+  })
+
+  it("words a kept range", async () => {
+    await start(markup({ mode: "range" }))
+    restore({ start: "2026-06-05", end: "2026-06-20", kept: true })
+    expect(el("label").textContent).toBe("Jun 5, 2026 – Jun 20, 2026")
+  })
+
+  it("leaves the server's words for the server's pick", async () => {
+    await start(markup())
+    el("label").textContent = "10 June"
+    restore({ value: "2026-06-10", kept: false })
+    expect(el("label").textContent).toBe("10 June")
+  })
+
+  it("typed text that named the calendar's day goes with it; text still being typed stays", async () => {
+    await start(typing)
+    el("din").value = "June 20, 2026"
+    reached()
+    restore({ value: "2026-06-10", kept: false })
+    expect(el("din").value).toBe("June 10, 2026")
+
+    el("din").value = "June 2"
+    reached()
+    restore({ value: "2026-06-10", kept: false })
+    expect(el("din").value).toBe("June 2")
   })
 })

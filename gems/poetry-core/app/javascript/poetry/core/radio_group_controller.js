@@ -1,4 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
+import { useFormReset } from "@poetry/controllers/behaviors/form_reset"
+import { morphUnderway, useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
+import { teardown } from "@poetry/controllers/helpers/scope"
 import { setState } from "@poetry/controllers/helpers/state"
 
 const ITEM_SELECTOR = '[data-slot="radio-group-item"]'
@@ -23,6 +26,11 @@ const INDICATOR_SELECTOR = '[data-slot="radio-group-indicator"]'
  * belt and braces), moves the roving tab stop to the checked item, and
  * dispatches poetry:radio-group:change + native input/change on the newly
  * checked hidden input (Rails autosave/change-tracking listeners fire).
+ *
+ * Under a Turbo morph the group is one choice: the person's while it
+ * differs from the one the server rendered last (the inputs' defaults)
+ * and the new render still has its item, the server's otherwise. A form
+ * reset gives the server's last. Neither sends an event.
  */
 export default class RadioGroupController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -56,6 +64,19 @@ export default class RadioGroupController extends Controller {
     }
 
     this.#connected = true
+    useMorphChoice(this, {
+      choose: (served) => ({ [`data-${this.identifier}-value-value`]: this.#valueAfter(served) || null }),
+      settle: () => this.#write(this.valueValue)
+    })
+    useFormReset(this, this.element.closest("form"), () => {
+      this.valueValue = this.#items().find((item) => this.#inputFor(item)?.checked)?.dataset.value ?? ""
+      this.#write(this.valueValue)
+    })
+  }
+
+  /** Unwires the morph and form-reset listeners. */
+  disconnect() {
+    teardown(this)
   }
 
   // --- actions ---
@@ -113,7 +134,7 @@ export default class RadioGroupController extends Controller {
    * @param {string} previous
    */
   valueValueChanged(value, previous) {
-    if (!this.#connected || value === previous) return
+    if (!this.#connected || value === previous || morphUnderway(this)) return
 
     this.#write(value)
   }
@@ -142,6 +163,21 @@ export default class RadioGroupController extends Controller {
 
     input?.dispatchEvent(new Event("input", { bubbles: true }))
     input?.dispatchEvent(new Event("change", { bubbles: true }))
+  }
+
+  /**
+   * The value the group ends a morph with.
+   *
+   * @param {Element} served - the group the server renders now
+   * @returns {string}
+   */
+  #valueAfter(served) {
+    const last = this.#items().find((item) => this.#inputFor(item)?.defaultChecked)?.dataset.value ?? ""
+    const items = [...served.querySelectorAll(ITEM_SELECTOR)]
+
+    if (this.valueValue !== last && items.some((item) => item.dataset.value === this.valueValue)) return this.valueValue
+
+    return items.find((item) => item.getAttribute("aria-checked") === "true")?.dataset.value ?? ""
   }
 
   // The one write path: aria-checked + the checked pair written together on every
