@@ -7,8 +7,10 @@ module Poetry
       # Shared vocabularies, declared once at module level so the root
       # Component and the nested menu-level classes read the same lists.
       DIRS = %i[ltr rtl].freeze
-      # The closed vocabulary for the side axis.
-      SIDES = %i[top right bottom left].freeze
+      # The closed vocabulary for the side axis: the four sides of the
+      # window, and the side a line of text ends on, which is the right, or
+      # the left where text runs right to left.
+      SIDES = %i[top right bottom left inline-end].freeze
 
       # The shared menus-family kernel wearing this family identity -
       # SLOT_BUILDERS (reopened at the bottom, once the classes exist) keeps
@@ -25,8 +27,9 @@ module Poetry
       # surface is NOT a widget - no role, no aria-haspopup, not in the
       # tab order (unless focusable_surface: opts in) - and with no JS
       # the browser-native context menu appears untouched. The menu
-      # anchors at the pointer position; side: picks which side of the
-      # pointer it opens toward (default right), and collisions can
+      # anchors at the pointer position and opens from it towards the end
+      # of the line: to the right, or to the left where text runs right to
+      # left. side: names another side of the pointer, and collisions can
       # still flip it.
       #
       # @example Right-click surface with actions
@@ -51,8 +54,9 @@ module Poetry
           "menu is DropdownMenu.",
           "Do not add aria-haspopup or a role to the trigger surface; do not make it focusable except " \
           "via focusable_surface: true.",
-          "side: picks which side of the pointer the menu opens toward (top/right/bottom/left, default " \
-          ":right); align and offsets are not API - collisions still flip the side.",
+          "side: picks which side of the pointer the menu opens toward (top/right/bottom/left). Leave it out: " \
+          "the default, :\"inline-end\", is the right, and the left on a right-to-left page. align and offsets " \
+          "are not API - collisions still flip the side.",
           "Wrap the whole logical object (row/card) as the trigger surface, not a fragment.",
           "Destructive items use variant: :destructive AND still confirm irreversible actions via a dialog.",
           "shortcut: is a visual hint only - it does NOT bind the key.",
@@ -141,8 +145,11 @@ module Poetry
         option :focusable_surface, :boolean, default: false,
                                              doc: "Puts the surface in the tab order and advertises Shift+F10."
         option :dir, :symbol, doc: "Writing-direction override (ltr/rtl) stamped on the root."
-        option :side, :symbol, default: :right,
-                               doc: "Which side of the pointer the menu opens toward; collisions may still flip it."
+        option :side, :symbol, default: :"inline-end",
+                               doc: "Which side of the pointer the menu opens toward; collisions may still flip it. " \
+                                    "The default is the side a line of text ends on: the right, or the left where " \
+                                    "text runs right to left. :right and :left are the window's, whichever way " \
+                                    "text runs."
 
         validates :dir, inclusion: { in: DIRS }, allow_nil: true
         validates :side, inclusion: { in: SIDES }
@@ -161,8 +168,8 @@ module Poetry
              states: {
                "data-open" => "menu is open (presence flips the pair at runtime)",
                "data-closed" => "menu is closed or animating out (the server-rendered state)",
-               "data-side" => { condition: "the placement side (the side: option, default right; popper " \
-                                           "re-writes it after collision flips)",
+               "data-side" => { condition: "the placement side (the side: option, by default the side a line " \
+                                           "ends on; popper re-writes it after collision flips)",
                                 values: %w[top right bottom left] },
                "data-align" => { condition: "the alignment (forced start initially; popper re-resolves it)",
                                  values: %w[start center end] }
@@ -279,8 +286,8 @@ module Poetry
             "aria-label" => label.presence || t("poetry.context_menu.menu_label_fallback"),
             "tabindex" => "-1",
             (open ? "data-open" : "data-closed") => "",
-            # The initial placement (side: option; re-resolved live by popper).
-            "data-side" => side.to_s, "data-align" => "start",
+            # The initial placement (re-resolved live by popper).
+            "data-side" => initial_side.to_s, "data-align" => "start",
             "class" => css(:content, class: content_class)
           }
           attrs = element_attributes(:content, attrs)
@@ -289,6 +296,15 @@ module Poetry
         end
 
         private
+
+        # The side the panel says until popper has placed it: one of the
+        # four, which is all a theme's rule asks for. The page's direction
+        # is not known here, only the menu's own.
+        def initial_side
+          return side unless side == :"inline-end"
+
+          dir == :rtl ? :left : :right
+        end
 
         # The menu's text direction.
         def menu_dir

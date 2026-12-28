@@ -1,5 +1,6 @@
-<%# side: picks which side of the pointer the menu opens toward
-    (default :right). Collisions still flip it near viewport edges. %>
+<%# side: picks which side of the pointer the menu opens toward. Without
+    it that is the end of the line: the right, or the left on a page read
+    right to left. Collisions still flip it near viewport edges. %>
 <div class="grid w-full max-w-sm grid-cols-2 gap-4">
   <%= poetry_context_menu(side: :top) do |menu| %>
     <% menu.with_trigger(tag: :div, class: "flex aspect-video w-full items-center justify-center rounded-md border border-dashed text-sm select-none") { "Right-click (top)" } %>

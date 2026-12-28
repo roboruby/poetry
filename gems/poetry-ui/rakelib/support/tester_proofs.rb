@@ -222,6 +222,10 @@ class PoetryTesterProofs
     text_sides_carousel_turns_round: "carousel's buttons and arrow keys go to the slide on their side, left to " \
                                      "right and right to left, and the slide comes to rest flush with the " \
                                      "edge text starts from",
+    text_sides_context_menu_opens_along_the_line: "context menu opens from the pointer towards the end of the " \
+                                                  "line, and from the surface when the keyboard opens it, and " \
+                                                  "to the other side at the window's edge, left to right and " \
+                                                  "right to left; a side the caller names is the window's",
     reorderable_list_moves_by_button_and_keyboard: "reorderable list moves a row by button and by keyboard, " \
                                                    "keeps focus, and the order on the page is the server's",
     reorderable_list_drags_and_refuses: "reorderable list drags a row by its grip, and puts back a move the " \
@@ -3120,6 +3124,38 @@ class PoetryTesterProofs
     end
   end
 
+  # A context menu opened to the pointer's right whichever way text ran,
+  # over what a person reading right to left had yet to read. The surface
+  # is laid over the window, so the pointer has room on both sides, and
+  # then none on the side the menu opens to.
+  def text_sides_context_menu_opens_along_the_line
+    ARROWS.each do |direction, (onward, back)|
+      width = context_menu_surface(direction)
+      { width / 2 => onward, (direction == "ltr" ? width - 6 : 6) => back }.each do |left, side|
+        @session.driver.browser.mouse.click(x: left, y: 100, button: :right)
+        raise "#{direction}: from a pointer at #{left} the menu opened at #{context_menu_edges}, not #{side}" unless
+          wait_for { context_menu_beside?(left, side) }
+
+        @session.active_element.send_keys(:escape)
+        @session.assert_selector("[data-slot='context-menu-content'][data-closed]", visible: :all)
+      end
+
+      context_menu_surface(direction, "position: fixed; left: 40%; width: 20%; top: 100px; height: 100px")
+      surface = edges_of("[data-slot='context-menu-trigger']")
+      open_context_menu_by_key
+      edge = onward == :right ? surface.last : surface.first
+      raise "#{direction}: the keyboard opened the menu at #{context_menu_edges} by a surface at #{surface}" unless
+        wait_for { context_menu_beside?(edge, onward) }
+
+      width = context_menu_surface(direction)
+      @session.execute_script("document.querySelector(\"[data-slot='context-menu']\")" \
+                              ".setAttribute('data-poetry--core--popper-side-value', 'right')")
+      @session.driver.browser.mouse.click(x: width / 2, y: 100, button: :right)
+      raise "#{direction}: side: :right opened the menu at #{context_menu_edges}" unless
+        wait_for { context_menu_beside?(width / 2, :right) }
+    end
+  end
+
   # A submenu opens after its row: on the right left to right, on the left
   # right to left. On a page read right to left the arrow keys were turned
   # and nothing else was: the chevron pointed right, against the row's
@@ -3554,6 +3590,40 @@ class PoetryTesterProofs
                         rail: edges("rail"), "menu-button": edges("menu-button"),
                         window: document.documentElement.clientWidth } })()
     JS
+  end
+
+  # Lays the context menu preview's surface out, over most of the window
+  # unless told otherwise, and answers the window's width.
+  def context_menu_surface(direction, style = "position: fixed; inset: 0; width: 100vw; height: 80vh")
+    visit("/previews/poetry/ui/context_menu/focusable_surface")
+    write_direction(direction)
+    @session.evaluate_script(<<~JS, style)
+      (() => { document.querySelector("[data-slot='context-menu-trigger']").style.cssText += `;${arguments[0]}`
+               return document.documentElement.clientWidth })()
+    JS
+  end
+
+  # What Shift+F10 on the surface gives the page: a contextmenu event with
+  # no point. (A headless Chrome makes none of the key itself.)
+  def open_context_menu_by_key
+    @session.execute_script(<<~JS)
+      const surface = document.querySelector("[data-slot='context-menu-trigger']")
+      surface.focus()
+      surface.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 0, clientY: 0 }))
+    JS
+  end
+
+  def context_menu_edges
+    edges_of("[data-slot='context-menu-content']")
+  end
+
+  # Whether the open context menu stands on one side of a place in the
+  # window, two pixels from it, and says that side.
+  def context_menu_beside?(left, side)
+    return false unless now?("[data-slot='context-menu-content'][data-open][data-side='#{side}']")
+
+    from, to = context_menu_edges
+    ((side == :right ? from - left : left - to) - 2).abs <= 1
   end
 
   # The side a submenu's chevron points to, the side of the row it stands

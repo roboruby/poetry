@@ -86,6 +86,19 @@ module Poetry
         end
       end
 
+      # A popup that opens beside its anchor opens along the line, unless
+      # the caller names a side. The sides of a Sheet and of a Sidebar are
+      # edges of the window.
+      test "no popup opens to the left or the right by default" do
+        files = Dir[Ui.root.join("app/components/poetry/ui/*/component.rb").to_s]
+        popups = files.map { |file| File.read(file, encoding: "UTF-8") }.grep(/behavior :popper/)
+        sides = popups.filter_map { |code| code[/^ +option :side, :symbol, default: :"?([\w-]+)/, 1] }
+
+        assert_operator sides.size, :>=, 4
+        assert_includes sides, "inline-end"
+        assert_empty sides & %w[left right]
+      end
+
       # The inset gives up its margin beside the column while it is open:
       # the left, or the right for a column on the right, whichever way
       # text runs.

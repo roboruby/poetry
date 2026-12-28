@@ -34,8 +34,8 @@ module Poetry
           assert_equal "false", root["data-poetry--core--context-menu-disabled-value"]
           assert_equal "false", root["data-poetry--core--menu-open-value"]
           assert_equal "true", root["data-poetry--core--menu-modal-value"]
-          # side: defaults right; align start / side_offset 2 stay fixed.
-          assert_equal "right", root["data-poetry--core--popper-side-value"]
+          # side: defaults to the end of the line; align start / side_offset 2 stay fixed.
+          assert_equal "inline-end", root["data-poetry--core--popper-side-value"]
           assert_equal "start", root["data-poetry--core--popper-align-value"]
           assert_equal "2", root["data-poetry--core--popper-side-offset-value"]
           assert_equal "true", root["data-poetry--core--popper-avoid-collisions-value"]
@@ -52,8 +52,16 @@ module Poetry
           assert_equal "top", fragment.css('[data-slot="context-menu-content"]').first["data-side"]
         end
 
-        def test_side_defaults_to_right_on_the_content
-          assert_equal "right", doc(render_menu).css('[data-slot="context-menu-content"]').first["data-side"]
+        # The panel says one of the four sides until popper has placed it.
+        def test_the_default_side_is_the_end_of_the_line_as_far_as_the_server_knows_it
+          { {} => %w[inline-end right], { dir: :ltr } => %w[inline-end right], { dir: :rtl } => %w[inline-end left],
+            { dir: :rtl, side: :right } => %w[right right], { side: :left } => %w[left left] }.each do |options, sides|
+            menu = doc(render_menu(**options))
+            root = menu.css('[data-slot="context-menu"]').first
+            content = menu.css('[data-slot="context-menu-content"]').first
+
+            assert_equal sides, [root["data-poetry--core--popper-side-value"], content["data-side"]], options.inspect
+          end
         end
 
         def test_trigger_is_a_role_less_surface_not_a_button
