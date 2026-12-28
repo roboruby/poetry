@@ -11004,7 +11004,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/slider_controller.js",
-          "line": 225
+          "line": 227
         },
         {
           "name": "pointerdown",
@@ -11024,7 +11024,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/slider_controller.js",
-          "line": 288
+          "line": 290
         },
         {
           "name": "setValue",
@@ -11044,7 +11044,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/slider_controller.js",
-          "line": 400
+          "line": 402
         }
       ],
       "constants": []
