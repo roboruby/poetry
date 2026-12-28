@@ -134,13 +134,15 @@ module Poetry
         end
 
         # Removes an attached file by its name and waits for its chip to go.
+        # Of several files with that name, the first goes and the others stay.
         #
         # @param name [String] the file's whole name, as its chip shows it
         # @return [Composer] self
         # @raise [Capybara::ElementNotFound] when no attached file has that name
         def remove_attachment(name)
+          before = attachments.count(name)
           remove_chip("composer-attachments", name)
-          wait_until("#{name.inspect} is still attached") { attachments.exclude?(name) }
+          wait_until("#{name.inspect} is still attached") { attachments.count(name) < before }
           self
         end
 
@@ -196,13 +198,15 @@ module Poetry
         end
 
         # Removes a chosen reference by its name and waits for its chip to go.
+        # Of several references with that name, the first goes and the others stay.
         #
         # @param name [String] the reference's whole name, as its chip shows it
         # @return [Composer] self
         # @raise [Capybara::ElementNotFound] when no chosen reference has that name
         def remove_reference(name)
+          before = references.count(name)
           remove_chip("composer-references", name)
-          wait_until("#{name.inspect} is still referenced") { references.exclude?(name) }
+          wait_until("#{name.inspect} is still referenced") { references.count(name) < before }
           self
         end
 

@@ -606,6 +606,28 @@ module Poetry
         assert_equal %w[remove-1 remove-1], clicks
       end
 
+      # A page whose Remove, a form's button here, answers with one chip less.
+      def losing_a_chip(slot, *names)
+        left = names.dup
+        app = lambda do |env|
+          left.shift if env["REQUEST_METHOD"] == "POST"
+          html = chips(slot, *left).gsub("type='button'", "type='submit'")
+          [200, { "content-type" => "text/html" }, ["<html><body><form method='post'>#{html}</form></body></html>"]]
+        end
+        Capybara::Session.new(:rack_test, app).tap { |session| session.visit("/") }
+      end
+
+      test "a composer with two chips of one name takes one away and keeps the other" do
+        names = %w[plan.pdf notes.pdf plan.pdf]
+        attached = poetry_composer("body", session: losing_a_chip("composer-attachments", *names))
+        referenced = poetry_composer("body", session: losing_a_chip("composer-references", *names))
+
+        assert_same attached, attached.remove_attachment("plan.pdf")
+        assert_equal %w[notes.pdf plan.pdf], attached.attachments
+        assert_same referenced, referenced.remove_reference("plan.pdf")
+        assert_equal %w[notes.pdf plan.pdf], referenced.references
+      end
+
       test "a composer with no chip of the name given presses nothing and says which chips there are" do
         html = chips("composer-attachments", "old plan.pdf", "plan.pdf.bak") + chips("composer-references")
         composer = poetry_composer("body", session: written(html))

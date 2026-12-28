@@ -1500,12 +1500,25 @@ class PoetryTesterProofs
     said = refusal(Capybara::ElementNotFound) { composer.remove_attachment("plan.pdf") }
     raise "with no file left: #{said.inspect}" unless said == 'no chip "plan.pdf" - chips: []'
 
+    drop_files("[data-slot='composer']", "plan.pdf", "notes.pdf", "plan.pdf")
+    chained(composer, composer.remove_attachment("plan.pdf"))
+    raise "one of two files of one name: #{composer.attachments.inspect}" unless
+      composer.attachments == ["notes.pdf", "plan.pdf"]
+
     visit("/previews/poetry/ui/composer/with_menus")
     composer = Poetry::Ui::Testing::Composer.new(root_for("composer"), session: @session)
     composer.choose("#", "Q3 plan.pdf")
     relabel("[data-slot='composer-references'] [data-slot='attachment-title']", "Old Roadmap.md")
     composer.choose("#", "Roadmap.md").remove_reference("Roadmap.md")
     raise "references #{composer.references.inspect}" unless composer.references == ["Old Roadmap.md"]
+
+    composer.choose("#", "Q3 plan.pdf")
+    relabel("[data-slot='composer-references'] [data-slot='attachment-title']", "Roadmap.md")
+    composer.choose("#", "Roadmap.md")
+    names = composer.references
+    chained(composer, composer.remove_reference("Roadmap.md"))
+    raise "one of two references of one name: #{names.inspect}, then #{composer.references.inspect}" unless
+      names.count("Roadmap.md") > 1 && composer.references.count("Roadmap.md") == names.count("Roadmap.md") - 1
   end
 
   # A chip's Remove pressed from the keyboard goes with its chip, and a
