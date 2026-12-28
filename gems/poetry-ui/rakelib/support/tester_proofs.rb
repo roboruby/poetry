@@ -3135,9 +3135,11 @@ class PoetryTesterProofs
         raise "#{page}, #{direction}: the #{onward} arrow opened no submenu" unless
           @session.has_css?("[data-slot='#{family}-sub-content'][data-open][data-side]")
 
-        seen = submenu_sides(row)
+        # The page was turned after its poppers had placed their closed
+        # rows, so the rows' place is read once the popper has placed them open.
+        seen = nil
         raise "#{page}, #{direction}: #{seen}, and the #{onward} arrow opened it" unless
-          seen.values.uniq == [onward.to_s]
+          wait_for { (seen = submenu_sides(row)).values.uniq == [onward.to_s] }
 
         @session.active_element.send_keys(back)
         raise "#{page}, #{direction}: the #{back} arrow closed no submenu" unless
