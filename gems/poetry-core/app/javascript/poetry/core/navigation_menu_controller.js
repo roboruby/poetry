@@ -5,6 +5,7 @@ import { setState } from "@poetry/controllers/helpers/state"
 import { enterPresence, exitPresence, flushPendingExits } from "@poetry/controllers/helpers/presence"
 import { useBeforeCache } from "@poetry/controllers/behaviors/before_cache"
 import { useListen } from "@poetry/controllers/behaviors/listen"
+import { placeInMorphs } from "@poetry/controllers/helpers/morph_panels"
 import { scopeOf, teardown } from "@poetry/controllers/helpers/scope"
 
 const TRIGGER_SELECTOR = '[data-slot="navigation-menu-trigger"]'
@@ -71,6 +72,16 @@ export default class NavigationMenuController extends Controller {
       this.#close()
       flushPendingExits()
     })
+
+    scopeOf(this).defer(placeInMorphs(this.element, {
+      active: () => Boolean(this.#viewport()?.querySelector(PANEL_SELECTOR)),
+      place: (served, hold) => this.#placeServed(served, hold),
+      close: () => {
+        this.#clearTimer()
+        this.#close()
+        flushPendingExits()
+      }
+    }))
 
     // A morph or stream that removes the OPEN trigger's item takes the
     // per-item panel with it but leaves an adopted viewport panel behind,
@@ -270,6 +281,40 @@ export default class NavigationMenuController extends Controller {
     this.#bindOutsidePress()
   }
 
+  /**
+   * Before a morph: the server renders every panel in its item. Those
+   * this bar has adopted are put in the server's viewport, in the same
+   * order, and the shell around them keeps the size and the place it was
+   * given.
+   *
+   * @param {Element} served - the server's root
+   * @param {(part: Element) => void} hold - keeps the state of a part
+   */
+  #placeServed(served, hold) {
+    const viewport = served.querySelector(VIEWPORT_SELECTOR)
+    const adopted = [...this.#viewport().querySelectorAll(PANEL_SELECTOR)]
+    if (!viewport) return
+
+    for (const panel of adopted) {
+      const next = panel.id ? served.querySelector(`#${CSS.escape(panel.id)}`) : null
+      if (!next) continue
+
+      viewport.append(next)
+      hold(panel)
+    }
+    for (const selector of [POSITIONER_SELECTOR, POPUP_SELECTOR]) hold(this.element.querySelector(selector))
+    for (const trigger of this.#triggers()) hold(trigger)
+  }
+
+  /**
+   * Every trigger of the bar.
+   *
+   * @returns {Element[]}
+   */
+  #triggers() {
+    return [...this.element.querySelectorAll(TRIGGER_SELECTOR)]
+  }
+
   #reconcileRemovedItems() {
     const viewport = this.#viewport()
     if (viewport) {
@@ -288,7 +333,7 @@ export default class NavigationMenuController extends Controller {
   #ownerOf(panel) {
     if (!panel.id) return null
 
-    return [...this.element.querySelectorAll(TRIGGER_SELECTOR)]
+    return this.#triggers()
       .find((trigger) => trigger.getAttribute("aria-controls") === panel.id) ?? null
   }
 

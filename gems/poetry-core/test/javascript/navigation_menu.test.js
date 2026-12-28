@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
+import { prepareMorph } from "@poetry/controllers/helpers/morph_panels"
 
 // The viewport tests mount the popper on the nav root; jsdom computes no
 // layout, so the vendored floating-ui is mocked (the popper suite's own
@@ -396,6 +397,30 @@ describe("poetry--core--navigation-menu viewport mode", () => {
     // to await) lands synchronously - vars end at auto.
     expect(el("popup").style.getPropertyValue("--popup-width")).toBe("auto")
     expect(el("positioner").style.getPropertyValue("--positioner-height")).toBe("auto")
+  })
+
+  // The server renders every panel in its item.
+  it("before a morph, the server's panel is put in the viewport where the page's stands", async () => {
+    application = await mountViewport()
+    const served = new DOMParser().parseFromString(viewportMarkup(), "text/html").body
+    el("trigger-products").click()
+    await nextFrame()
+    prepareMorph(document.body, served)()
+
+    expect(served.querySelector("#viewport > #panel-products")).not.toBe(null)
+    expect(served.querySelector("#item-solutions #panel-solutions")).not.toBe(null)
+    expect(el("trigger-products").getAttribute("aria-expanded")).toBe("true")
+  })
+
+  it("a morph whose render has no such menu closes the panel at once", async () => {
+    application = await mountViewport()
+    el("trigger-products").click()
+    await nextFrame()
+    prepareMorph(document.body, document.createDocumentFragment())()
+
+    expect(el("trigger-products").getAttribute("aria-expanded")).toBe("false")
+    expect(el("panel-products").hidden).toBe(true)
+    expect(el("positioner").hidden).toBe(true)
   })
 
   it("switching stamps the travel direction on BOTH panels and swaps them", async () => {
