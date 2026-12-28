@@ -28,7 +28,7 @@
         <% card.with_title { t("announcements.index.title") } %>
         <% card.with_description { t("announcements.index.description", name: Jumpstart.config.application_name) } %>
         <%= poetry_link(href: announcements_path, underline: :always, class: "inline-flex items-center gap-1 text-sm") do %>
-          <%= t(".read_updates", default: "Read the updates") %> <%= poetry_icon(name: :"arrow-right", class: "size-3.5") %>
+          <%= t(".read_updates", default: "Read the updates") %> <%= poetry_icon(name: :"arrow-right", class: "size-3.5 cn-rtl-flip") %>
         <% end %>
       <% end %>
 
@@ -36,7 +36,7 @@
         <% card.with_title { t("public.about.title") } %>
         <% card.with_description { t(".about_description", default: "Who runs %{name} and how to reach us.", name: Jumpstart.config.application_name) } %>
         <%= poetry_link(href: about_path, underline: :always, class: "inline-flex items-center gap-1 text-sm") do %>
-          <%= t(".about_us", default: "About us") %> <%= poetry_icon(name: :"arrow-right", class: "size-3.5") %>
+          <%= t(".about_us", default: "About us") %> <%= poetry_icon(name: :"arrow-right", class: "size-3.5 cn-rtl-flip") %>
         <% end %>
       <% end %>
 
@@ -45,7 +45,7 @@
           <% card.with_title { t(".pricing", default: "Pricing") } %>
           <% card.with_description { t(".pricing_description", default: "Plans and what each one includes.") } %>
           <%= poetry_link(href: pricing_path, underline: :always, class: "inline-flex items-center gap-1 text-sm") do %>
-            <%= t(".view_pricing", default: "View pricing") %> <%= poetry_icon(name: :"arrow-right", class: "size-3.5") %>
+            <%= t(".view_pricing", default: "View pricing") %> <%= poetry_icon(name: :"arrow-right", class: "size-3.5 cn-rtl-flip") %>
           <% end %>
         <% end %>
       <% end %>
@@ -62,7 +62,7 @@
         <div class="flex flex-wrap items-center gap-3">
           <%= poetry_button(variant: :outline, href: jumpstart_path, data: { turbo: false }) { "Configure Jumpstart" } %>
           <%= poetry_link(href: jumpstart.docs_path, external: true, underline: :always, data: { turbo: false }, class: "inline-flex items-center gap-1 text-sm font-medium") do %>
-            Read the Docs <%= poetry_icon(name: :"arrow-right", class: "size-3.5") %>
+            Read the Docs <%= poetry_icon(name: :"arrow-right", class: "size-3.5 cn-rtl-flip") %>
           <% end %>
         </div>
       </div>

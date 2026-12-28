@@ -13,6 +13,9 @@ module Poetry
       PHYSICAL = /(?<![\w.-])-?(?:text-(?:left|right)|float-(?:left|right)|(?:scroll-)?[mp][lr]-[\w.\[]+|
                   border-[lr](?![a-z])|rounded-(?:l|r|tl|tr|bl|br)(?![a-z]))/x
 
+      # An arrow or a chevron that points along the line: onward, or back.
+      ALONG = /poetry_icon\((?:[^()]|\([^()]*\))*?name: :"(?:arrow|chevron)-(?:left|right)"(?:[^()]|\([^()]*\))*\)/m
+
       def physical(files)
         files.flat_map do |file|
           File.readlines(file, encoding: "UTF-8").each_with_index.filter_map do |line, index|
@@ -35,6 +38,14 @@ module Poetry
 
         assert_operator blocks.size, :>, 5
         assert_empty physical(blocks)
+      end
+
+      test "an arrow in a block, a recipe or a scaffold that points onward or back turns with the line" do
+        views = Dir[Ui.root.join("lib/generators/poetry/**/*.{erb,erb.tt}").to_s]
+        arrows = views.flat_map { |file| File.read(file, encoding: "UTF-8").scan(ALONG) }
+
+        assert_not_empty arrows
+        assert_empty arrows.grep_v(/cn-rtl-flip|rtl:rotate-180/)
       end
 
       test "the views a scaffold writes do too" do

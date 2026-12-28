@@ -58,7 +58,8 @@
                     <%= poetry_sidebar_menu_button(active: active, **wiring) do %>
                       <%= poetry_icon(name: icon) %><span><%= title %></span>
                       <%= poetry_icon(name: :"chevron-right",
-                                      class: "ms-auto transition-transform in-data-open:rotate-90") %>
+                                      class: "ms-auto transition-transform in-data-open:rotate-90 " \
+                                             "rtl:rotate-180 rtl:in-data-open:rotate-90") %>
                     <% end %>
                   <% end %>
                   <%= poetry_sidebar_menu_sub do %>

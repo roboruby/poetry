@@ -25,7 +25,7 @@
   <div class="flex flex-wrap items-center justify-between gap-3">
     <%= poetry_button(variant: :outline, href: edit_account_password_path) { t("cancel") } %>
     <%= poetry_button(href: verify_user_two_factor_path) do |button| %>
-      <% button.with_trailing { poetry_icon(name: :"arrow-right") } %>
+      <% button.with_trailing { poetry_icon(name: :"arrow-right", class: "cn-rtl-flip") } %>
       <%= t(".next") %>
     <% end %>
   </div>

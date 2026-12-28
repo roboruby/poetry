@@ -8,7 +8,7 @@
 <% end %>
 <article class="flex w-full max-w-2xl flex-col gap-6">
   <%= poetry_button(href: @back, variant: :outline, size: :sm, class: "self-start") do |button| %>
-    <% button.with_leading { poetry_icon(name: :"arrow-left") } %>
+    <% button.with_leading { poetry_icon(name: :"arrow-left", class: "cn-rtl-flip") } %>
     Back
   <% end %>
   <%= poetry_shared_element(name: "product-42") do %>

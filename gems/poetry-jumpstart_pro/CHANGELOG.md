@@ -10,6 +10,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 - On the billing page the View link of an invoice and of a receipt ends where its word does. Its hidden words ("Invoice", "Receipt") stood straight against it, and the line break after them became an item of the link's flex row, which draws nothing and takes a gap: the link and its focus ring were 4px wider than what they hold. A screen reader hears the same words. An app that installed the views takes the change by running the generator again.
 - The installed screens read right to left: the amounts and actions of the accounts, API token and invoice tables stand at the end of their column, the rule beside the billing details at the start of the quote, and the unread dot at the end of its bell. They named the left and the right. Left to right nothing moves; run the installer again to take the new views.
+- Arrows that point onward or back turn where text runs right to left: "Read the updates", "About us", "View pricing" and "Read the Docs" on the public pages, the way back from an announcement, and the button under the backup codes. They pointed right (or left) whichever way the page was read. Run the installer again to take the new views.
 
 ## [0.2.0] - 2026-12-15
 

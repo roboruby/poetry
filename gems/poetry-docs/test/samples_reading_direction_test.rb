@@ -14,6 +14,15 @@ class SamplesReadingDirectionTest < ActiveSupport::TestCase
   # A cell's align attribute names a side itself.
   ALIGNED = /\[&\[align=\w+\]\]:text-\w+/
 
+  # An arrow or a chevron that points along the line: onward, or back.
+  ALONG = /poetry_icon\((?:[^()]|\([^()]*\))*?name: :"(?:arrow|chevron)-(?:left|right)"(?:[^()]|\([^()]*\))*\)/m
+
+  # The arrows that are not a way onward or back, each with the reason.
+  NOT_TURNED = {
+    "app/views/examples/components/icon/_default.html.erb" => "the example is the icon itself",
+    "app/views/examples/components/dropdown-menu/_radio_with_icons.html.erb" => "a picture beside a choice, no way onward"
+  }.freeze
+
   # Every place a template names a side, comments apart: "file:line class".
   def physical(files)
     files.flat_map do |file|
@@ -38,5 +47,15 @@ class SamplesReadingDirectionTest < ActiveSupport::TestCase
 
     assert_operator pages.size, :>, 50
     assert_empty physical(pages)
+  end
+
+  test "an arrow that points onward or back turns with the line" do
+    arrows = Dir[Poetry::Docs.root.join("app/views/**/*.erb").to_s].flat_map do |file|
+      File.read(file, encoding: "UTF-8").scan(ALONG).map { |icon| { file: file.delete_prefix("#{Poetry::Docs.root}/"), icon: icon } }
+    end
+    still = arrows.reject { |arrow| arrow[:icon].match?(/cn-rtl-flip|rtl:rotate-180/) }.pluck(:file)
+
+    assert_operator arrows.size, :>, 10
+    assert_equal NOT_TURNED.keys.sort, still.sort
   end
 end

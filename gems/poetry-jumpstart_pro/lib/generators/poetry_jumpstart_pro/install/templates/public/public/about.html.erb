@@ -25,7 +25,7 @@
       <% card.with_title { t("announcements.index.title") } %>
       <% card.with_description { t("announcements.index.description", name: Jumpstart.config.application_name) } %>
       <%= poetry_link(href: announcements_path, underline: :always, class: "inline-flex items-center gap-1 text-sm") do %>
-        <%= t(".read_updates", default: "Read the updates") %> <%= poetry_icon(name: :"arrow-right", class: "size-3.5") %>
+        <%= t(".read_updates", default: "Read the updates") %> <%= poetry_icon(name: :"arrow-right", class: "size-3.5 cn-rtl-flip") %>
       <% end %>
     <% end %>
   </div>

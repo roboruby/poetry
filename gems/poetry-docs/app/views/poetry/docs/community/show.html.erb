@@ -13,7 +13,7 @@
     <%# The way back is the tab this page is under: the engine's index, or
         the list a host serves in its place. %>
     <%= link_to (community_tab&.last || community_path), class: "inline-flex items-center gap-1 text-muted-foreground hover:text-foreground", data: { community_back: true } do %>
-      <%= poetry_icon(name: :"arrow-left", class: "size-3.5") %> All components
+      <%= poetry_icon(name: :"arrow-left", class: "size-3.5 cn-rtl-flip") %> All components
     <% end %>
   </p>
   <header class="flex flex-col gap-3">
