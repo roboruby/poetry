@@ -1161,5 +1161,71 @@ describe("poetry--core--combobox under a morph and a form reset", () => {
     expect(heard).toEqual([])
   })
 
+  // A list the server loads as one types (filter: false): what it loaded
+  // stands on the page, item and native option, and in no render of it.
+  const loading = (html) => html.replace(/data-controller="[^"]*poetry--core--command"/, '$& data-poetry--core--command-filter-value="false"')
+  const load = () => {
+    const item = el("item-remix").cloneNode(true)
+    item.id = "item-loaded"
+    item.dataset.value = "loaded"
+    item.querySelector("[data-slot=combobox-item-text]").textContent = "Loaded"
+    el("item-remix").after(item)
+    el("native").append(new Option("Loaded", "loaded"))
+  }
+  const chips = () => [...document.querySelectorAll("[data-slot=combobox-chip]")]
+    .map((chip) => [chip.dataset.value, chip.textContent.trim()])
+
+  it("one value, a loaded list: a pick the new render does not list stays, worded, until a reset", async () => {
+    await start(loading(markup({ value: "astro" })))
+    load()
+    controllerOf().setValue("loaded")
+    await nextFrame()
+    heard = []
+
+    for (const served of ["astro", "sveltekit", "sveltekit"]) {
+      await morph(loading(markup({ value: served })))
+      expect([el("display").textContent, held(), posted()]).toEqual(["Loaded", "loaded", ["loaded"]])
+      expect(el("trigger").hasAttribute("data-placeholder")).toBe(false)
+    }
+    await reset()
+    expect([el("display").textContent, held(), marked(), posted()]).toEqual(["SvelteKit", "sveltekit", ["sveltekit"], ["sveltekit"]])
+    expect(heard).toEqual([])
+  })
+
+  it("several values, a loaded list: the pick keeps its chip beside the server's", async () => {
+    await start(loading(multipleMarkup({ values: ["astro"] })))
+    load()
+    controllerOf().setValue(["astro", "loaded"])
+    await nextFrame()
+    heard = []
+
+    await morph(loading(multipleMarkup({ values: ["astro"] })))
+    expect([chips(), posted()]).toEqual([[["astro", "Astro"], ["loaded", "Loaded"]], ["astro", "loaded"]])
+    await morph(loading(multipleMarkup({ values: ["remix"] })))
+    expect([chips(), posted()]).toEqual([[["loaded", "Loaded"], ["remix", "Remix"]], ["remix", "loaded"]])
+    await reset()
+    expect([chips(), posted()]).toEqual([[["remix", "Remix"]], ["remix"]])
+    expect(heard).toEqual([])
+  })
+
+  it("a loaded list: a loaded option no one picked is not carried, nor one the person let go", async () => {
+    await start(loading(markup({ value: "astro" })))
+    load()
+    controllerOf().setValue("loaded")
+    controllerOf().setValue("astro")
+    await morph(loading(markup({ value: "sveltekit" })))
+    expect([el("display").textContent, posted()]).toEqual(["SvelteKit", ["sveltekit"]])
+    expect([...el("native").options].some((option) => option.value === "loaded")).toBe(false)
+  })
+
+  it("a list that is not loaded lets go of an option the new render does not list", async () => {
+    await start(markup({ value: "astro" }))
+    load()
+    controllerOf().setValue("loaded")
+    await nextFrame()
+    await morph(markup({ value: "astro" }))
+    expect([el("display").textContent, held(), posted()]).toEqual(["Astro", "astro", ["astro"]])
+  })
+
   const controllerOf = () => application.getControllerForElementAndIdentifier(el("root"), "poetry--core--combobox")
 })

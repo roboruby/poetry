@@ -8,7 +8,7 @@ import { morphUnderway, useMorphChoice } from "@poetry/controllers/behaviors/mor
 import { useOverlay } from "@poetry/controllers/behaviors/overlay"
 import { isPortaled } from "@poetry/controllers/helpers/portal"
 import { teardown } from "@poetry/controllers/helpers/scope"
-import { servedValues, valueAfterMorph, valuesAfterMorph } from "@poetry/controllers/helpers/served_options"
+import { carryPicked, servedValues, valueAfterMorph, valuesAfterMorph } from "@poetry/controllers/helpers/served_options"
 import { setState } from "@poetry/controllers/helpers/state"
 import { tabbableWithin } from "@poetry/controllers/helpers/tabbable"
 
@@ -87,6 +87,9 @@ const CONTENT_LAYER_CONTROLLERS = ["poetry--core--focus-scope", "poetry--core--d
  * one the server rendered last, and the server's otherwise; where several
  * are taken each option is asked about on its own. A form reset gives the
  * server's last. Neither is a person's change, so neither sends an event.
+ * An option the new render no longer lists is let go, except where the
+ * server loads the list as one types (the engine's filter off): there the
+ * page never listed it, and the person's pick stays with its option.
  */
 export default class ComboboxController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -655,11 +658,14 @@ export default class ComboboxController extends Controller {
     }
 
     const display = this.#display()
-    const label = selected ? this.#labelOf(selected) : null
+    // A loaded option's item goes when the list is loaded again; the
+    // native option it came with still words it.
+    const known = selected !== null || (value !== "" && this.#loadsItems() && this.#nativeValues().includes(value))
+    const label = known ? this.#labelForValue(value) : null
 
     if (display) display.textContent = label ?? this.#placeholder
 
-    this.#trigger()?.toggleAttribute("data-placeholder", !selected)
+    this.#trigger()?.toggleAttribute("data-placeholder", !known)
     // The show_clear X follows the VALUE (not the matched item - the async
     // recipe can commit values whose item is not rendered); the chevron
     // swap derives from this one flip in CSS.
@@ -896,11 +902,28 @@ export default class ComboboxController extends Controller {
       this.element.querySelector(CONTENT_SELECTOR)
   }
 
+  /**
+   * The engine's element: multiple mounts it on the ROOT (the input sits
+   * outside the popup); single keeps it on the popup's command part.
+   *
+   * @returns {Element | null}
+   */
+  #commandRoot() {
+    return this.#content()?.querySelector(COMMAND_SELECTOR) ?? (this.multipleValue ? this.element : null)
+  }
+
+  /**
+   * Whether the server loads the options as one types (filter: false), so
+   * a page's own render does not list all there are.
+   *
+   * @returns {boolean}
+   */
+  #loadsItems() {
+    return this.#commandRoot()?.getAttribute(`data-${COMMAND_IDENTIFIER}-filter-value`) === "false"
+  }
+
   #command() {
-    // multiple mounts the engine on the ROOT (the input sits outside the
-    // popup); single keeps it on the popup's command part.
-    const root = this.#content()?.querySelector(COMMAND_SELECTOR) ??
-      (this.multipleValue ? this.element : null)
+    const root = this.#commandRoot()
 
     return root
       ? this.application.getControllerForElementAndIdentifier(root, COMMAND_IDENTIFIER)
@@ -1008,6 +1031,7 @@ export default class ComboboxController extends Controller {
     const raw = served.getAttribute(name) ?? ""
     const native = served.querySelector(NATIVE_SELECTOR)
 
+    if (this.#loadsItems()) carryPicked(this.#native(), native)
     if (!this.multipleValue) {
       return { [name]: valueAfterMorph(this.#native(), native, raw || (servedValues(native).at(-1) ?? "")) }
     }

@@ -40,6 +40,15 @@ class PoetryMorphChoices
           held: held.startsWith("[") ? JSON.parse(held).sort() : held, posts: posts(name).sort()
         })
       }
+      // What a list loaded as one types shows and posts: the item of what
+      // was picked goes with the list, its words do not.
+      const loaded = (name) => {
+        const control = root(name).closest("[data-controller~='poetry--core--combobox']")
+        const chips = [...control.querySelectorAll("[data-slot=combobox-chip]")].map((chip) => chip.textContent.trim())
+        const held = control.getAttribute("data-poetry--core--combobox-value-value")
+        const shown = control.querySelector("[data-slot=combobox-value]")?.textContent.trim() ?? chips.sort().join()
+        return shown + ": " + agree({ held: held.startsWith("[") ? JSON.parse(held).sort() : held, posts: posts(name).sort() })
+      }
       const slider = (name) => {
         const control = root(name)
         const thumbs = [...control.querySelectorAll("[role=slider]")]
@@ -73,6 +82,7 @@ class PoetryMorphChoices
         }),
         select: listed("select", "select"), selects: listed("selects", "select"),
         combobox: listed("combobox", "combobox"), comboboxes: listed("comboboxes", "combobox"),
+        loaded: loaded("loaded"), loadeds: loaded("loadeds"),
         slider: slider("slider"), range: slider("range"),
         number: agree({ shown: number.value, posts: "$" + Number(posted.get("number")).toFixed(2) }),
         calendar: agree(calendar(root("calendar"), "calendar")),
@@ -142,6 +152,22 @@ class PoetryMorphChoices
   # The controls whose items carry the letter itself.
   LETTERED = %w[radio select selects combobox comboboxes toggles].freeze
 
+  # Options the server answered a person's typing with, in the two lists
+  # that load and in one that does not: each an item and its native
+  # option.
+  LOAD = <<~JS
+    for (const name of ["loaded", "loadeds", "combobox"]) {
+      const control = document.getElementById("gate-" + name).closest("[data-controller~='poetry--core--combobox']")
+      const item = control.querySelector("[data-slot=combobox-item][data-value=b]")
+      const answer = item.cloneNode(true)
+      answer.id = `gate-${name}-answer`
+      answer.dataset.value = "z"
+      answer.querySelector("[data-slot=combobox-item-text]").textContent = "Zed"
+      item.after(answer)
+      control.querySelector("select").append(new Option("Zed", "z"))
+    }
+  JS
+
   # What each control says when the server has chosen a, b or c.
   RENDERED = { "a" => 10, "b" => 20, "c" => 30 }.to_h do |value, amount|
     day = amount.to_s
@@ -161,6 +187,7 @@ class PoetryMorphChoices
     kept
     changed_back
     agreed
+    loaded
     ticks
     ticked_row_gone
     @failures
@@ -227,6 +254,27 @@ class PoetryMorphChoices
     expect("the server came to agree", RENDERED["b"].except("range"))
     serve("c")
     expect("the server came to agree, then says another", RENDERED["c"].except("range").merge("toggles" => "b"))
+  end
+
+  # A render lists none of what was loaded, which says nothing of whether
+  # it is still offered; a list that is all on the page does say so.
+  def loaded
+    start("a")
+    @session.execute_script(LOAD)
+    settle
+    @session.execute_script("for (const answer of document.querySelectorAll('[id$=-answer]')) answer.click()")
+    settle
+    expect("a loaded option picked", { "loaded" => "Zed: z", "loadeds" => "Zed,a: a,z" })
+    serve("a")
+    expect("a loaded option, the server says the same again",
+           { "loaded" => "Zed: z", "loadeds" => "Zed,a: a,z", "combobox" => "a" })
+    serve("c")
+    expect("a loaded option, the server says another",
+           { "loaded" => "Zed: z", "loadeds" => "Zed,c: c,z", "combobox" => "c" })
+    reset
+    expect("a loaded option, then a reset", { "loaded" => "c: c", "loadeds" => "c: c" })
+    serve("b")
+    expect("a loaded option, a reset, then the server's", { "loaded" => "b: b", "loadeds" => "b: b" })
   end
 
   # A tick goes where its row goes, whatever the render does around it.

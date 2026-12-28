@@ -18,6 +18,13 @@
                       "aria-label" => "Comboboxes") do |combobox| %>
     <% %w[a b c d].each { |value| combobox.with_item(value: value) { value } } %>
   <% end %>
+  <%= poetry_combobox(id: "gate-loaded", name: "loaded", value: @picks, filter: false, "aria-label" => "Loaded") do |combobox| %>
+    <% %w[a b c].each { |value| combobox.with_item(value: value) { value } } %>
+  <% end %>
+  <%= poetry_combobox(id: "gate-loadeds", name: "loadeds", value: [@picks], multiple: true, filter: false,
+                      placeholder: "None", "aria-label" => "Loadeds") do |combobox| %>
+    <% %w[a b c].each { |value| combobox.with_item(value: value) { value } } %>
+  <% end %>
   <% amount = { "a" => 10, "b" => 20, "c" => 30 }.fetch(@picks) %>
   <%= poetry_slider(id: "gate-slider", name: "slider", value: amount, label: "Slider", show_value: true) %>
   <%= poetry_slider(id: "gate-range", name: "range", values: [amount, amount + 50], label: %w[Low High],

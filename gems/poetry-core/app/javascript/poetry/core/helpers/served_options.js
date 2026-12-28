@@ -55,6 +55,21 @@ export function valuesAfterMorph(native, served, live, said) {
 }
 
 /**
+ * Puts the options a person picked, and the new render does not list,
+ * into that render, unselected: for a list loaded as one types, whose
+ * page never lists what was loaded. Called before the morph has reached
+ * the select, which then keeps each as an option the server offers.
+ *
+ * @param {HTMLSelectElement | null} native - the select on the page, not yet morphed
+ * @param {HTMLSelectElement | null} served - the one the server renders now
+ */
+export function carryPicked(native, served) {
+  for (const option of native?.options ?? []) {
+    if (option.selected && !option.defaultSelected && !offers(served, option.value)) served?.append(option.cloneNode(true))
+  }
+}
+
+/**
  * Whether a select has an option of this value.
  *
  * @param {HTMLSelectElement | null} select

@@ -54,6 +54,7 @@
 ### Fixed
 
 - The words of a running Trace step and the title of an Attachment that uploads shimmer where the app says `data-motion="full"` on `<html>`, though the system asks for less. They stood still. Under `data-motion="reduce"` they are plain text, as under the system's preference. In the page the trace title's `motion-reduce:shimmer-none` class is now `motion-off:shimmer-none`.
+- `poetry_combobox(filter: false)` keeps an option a person picked from what the server loaded through a live update, and posts it. The update went back to the server's choice, since the page's own render does not list what was loaded.
 - `poetry_data_table(selectable:)` keeps each tick with its own row through a live update, with rows added, taken away or moved. The ticks went and the rows stayed marked, so a bulk action posted nothing for rows that looked selected.
 - `poetry_toggle_group(type: :single)` never shows two items pressed after a live update.
 - `poetry_number_field(format:)` shows the amount it posts after a live update. A field no one had touched showed the old amount and posted the new one.
