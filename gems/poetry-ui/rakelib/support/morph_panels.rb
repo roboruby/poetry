@@ -2,8 +2,9 @@
 
 require "timeout"
 
-# The morph state gate's panels (rake test:morph_state), on a page of
-# their own (/mgate/panels): everything that opens. The round cookie is in all their text, and
+# The morph state gate's panels (rake test:morph_state), on two pages of
+# their own: everything that opens (/mgate/panels) and a sidebar in its
+# mobile sheet (/mgate/shell). The round cookie is in all their text, and
 # an even round has news above them. With the ids cookie saying changing,
 # no caller gives an id, and each render makes new ones.
 #
@@ -71,9 +72,21 @@ class PoetryMorphPanels
     for (const name of ["popover", "menu", "select", "combobox", "hover-card", "tooltip", "autocomplete"]) {
       for (const type of ["open", "closed"]) document.addEventListener(`poetry:${name}:${type}`, () => window.__mgateHeard.push(`${name} ${type}`))
     }
-    for (const type of ["input", "change", "poetry:menubar:value-changed"]) {
+    for (const type of ["input", "change", "poetry:menubar:value-changed", "poetry:sidebar:mobile-toggle"]) {
       document.addEventListener(type, () => window.__mgateHeard.push(type))
     }
+  JS
+
+  SHEET = <<~JS
+    (() => {
+      const rows = (name) => document.querySelectorAll(`[data-slot=${name}] [id^=gate-row]`).length
+      const dialog = document.querySelector("dialog")
+      return [
+        dialog.matches(":modal") ? "open" : "closed", `sheet ${rows("sidebar-mobile-inner")}`, `column ${rows("sidebar-inner")}`,
+        document.getElementById("gate-row-0").textContent.trim(), document.activeElement.id || "no focus",
+        `scroll ${document.querySelector("[data-slot=sidebar-content]").scrollTop}`, document.body.style.overflow || "free"
+      ].join(", ")
+    })()
   JS
 
   KINDS = %w[page frame stream].freeze
@@ -90,6 +103,8 @@ class PoetryMorphPanels
     %w[stable changing].product(KINDS).each { |ids, kind| stays_open(ids, kind) }
     KINDS.each { |kind| twins(kind) }
     %w[popover menu select served].product(%w[stable changing]).each { |name, ids| the_servers_word(name, ids) }
+    browser.resize(width: 500, height: 700)
+    %w[stable changing].product(KINDS).each { |ids, kind| sheet(ids, kind) }
     cookies(round: 1, ids: "stable", open: "", twins: "")
     @failures
   ensure
@@ -153,6 +168,33 @@ class PoetryMorphPanels
     @failures << "panels path: #{step}: the server's word: open #{states.inspect}, not #{wanted.inspect}" if states != wanted
     left = read
     @failures << "panels path: #{step}: the server's word left #{left.inspect}" if left["marks"].positive? || left["body"] != "|"
+  end
+
+  def sheet(ids, kind)
+    start("shell", kind, ids: ids)
+    step = "the sidebar's sheet, #{ids} ids, #{kind}"
+    @session.execute_script("document.querySelector('[data-slot=sidebar-trigger]').click()")
+    settle
+    @session.execute_script("document.querySelector('[data-slot=sidebar-content]').scrollTop = 90; " \
+                            "document.getElementById('gate-row-4').focus({ preventScroll: true })")
+    told = heard { serve(kind) }
+    @failures << "panels path: #{step}: sent #{told.inspect}" if told.any?
+    sheet_says("#{step}: through the morph", "open, sheet 12, column 0, Row 0 round #{@round}, gate-row-4, scroll 90, hidden")
+    keyboard.type(:escape)
+    settle
+    sheet_says("#{step}: closed", "closed, sheet 0, column 12, Row 0 round #{@round}", "free")
+    @session.execute_script("document.querySelector('[data-slot=sidebar-trigger]').click()")
+    settle
+    serve(kind)
+    browser.resize(width: 1100, height: 700)
+    settle
+    sheet_says("#{step}: widened", "closed, sheet 0, column 12, Row 0 round #{@round}", "free")
+    browser.resize(width: 500, height: 700)
+  end
+
+  def sheet_says(step, *wanted)
+    found = @session.evaluate_script(SHEET)
+    @failures << "panels path: #{step}: #{found}, not #{wanted.join(" .. ")}" unless wanted.all? { |part| found.include?(part) }
   end
 
   MIDDLE = "const middle = (el) => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] };"

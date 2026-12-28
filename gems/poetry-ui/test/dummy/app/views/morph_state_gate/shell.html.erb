@@ -1,0 +1,21 @@
+<%# A shell whose rows the server renders by the round it is on. %>
+<turbo-frame id="gate-panels">
+<div id="gate-panels-body" data-round="<%= @round %>">
+<%= poetry_sidebar(**(@named ? { id: "gate-shell" } : {})) do |shell| %>
+  <% shell.with_nav do %>
+    <%= poetry_sidebar_content(style: "max-height: 200px") do %>
+      <%= poetry_sidebar_group do %>
+        <%= poetry_sidebar_menu do %>
+          <% 12.times do |row| %>
+            <%= poetry_sidebar_menu_item do %>
+              <%= poetry_sidebar_menu_button(href: "#row-#{row}", id: "gate-row-#{row}") do %><span>Row <%= row %> round <%= @round %></span><% end %>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <% shell.with_inset do %><%= poetry_sidebar_trigger %><p>The page, round <%= @round %></p><% end %>
+<% end %>
+</div>
+</turbo-frame>

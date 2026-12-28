@@ -61,6 +61,7 @@
 
 - A reset of a `poetry_questionnaire` with a `default_item:` goes back to that question. It went to the first one. The form says which it is in `data-poetry--core--questionnaire-default-item-value`, only where one is given.
 
+- `poetry_sidebar`'s mobile sheet stays open through a live update (a Turbo morph) with the server's rows in it. The sheet stayed open and empty, and the rows were behind it.
 - An open `poetry_navigation_menu` panel stays open through a live update, with the server's new content. The panel went and its trigger still said it was open.
 - Whatever a person has open stays open through a live update of the page, a frame or a stream, with the server's new content in it, focus where it was, and Escape closing it as before: `poetry_popover`, `poetry_dropdown_menu`, `poetry_context_menu`, `poetry_menubar`, `poetry_select`, `poetry_combobox`, `poetry_date_picker`, `poetry_autocomplete`, `poetry_hover_card`, `poetry_tooltip`, `poetry_dialog`, `poetry_sheet` and `poetry_drawer`. A live update closed the popups, or left one that nothing could close, and let the page scroll under an open dialog. It needs no `id:`, but give one where two on a page have the same trigger, such as a menu in each row (an `id:` on the row does too): two that cannot be told apart are never taken for each other, and the open one closes.
 - A popup with no `id:` works after a live update. Opened after one, it took no key and no press, Escape included.

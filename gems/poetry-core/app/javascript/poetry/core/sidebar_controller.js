@@ -3,9 +3,10 @@ import { useBeforeCache } from "@poetry/controllers/behaviors/before_cache"
 import { useListen } from "@poetry/controllers/behaviors/listen"
 import { useMobile } from "@poetry/controllers/behaviors/mobile"
 import { useScrollLock } from "@poetry/controllers/behaviors/scroll_lock"
+import { placeInMorphs } from "@poetry/controllers/helpers/morph_panels"
 import { matchesHotkey } from "@poetry/controllers/helpers/hotkey"
-import { enterPresence, exitPresence } from "@poetry/controllers/helpers/presence"
-import { teardown } from "@poetry/controllers/helpers/scope"
+import { enterPresence, exitPresence, flushPendingExits } from "@poetry/controllers/helpers/presence"
+import { scopeOf, teardown } from "@poetry/controllers/helpers/scope"
 import { setState } from "@poetry/controllers/helpers/state"
 
 const EVENT_PREFIX = "poetry:sidebar"
@@ -76,12 +77,17 @@ export default class SidebarController extends Controller {
     // restores as a de-modalized zombie holding the nav children hostage
     // over a frozen scroll lock.
     useBeforeCache(this, () => {
-      if (!this.#mobileOpen) return
-      this.#closingMobile = false
-      this.mobileDialogTarget.removeAttribute("data-ending-style")
-      setState(this.mobileDialogTarget, "closed")
-      this.#restoreMobile()
+      if (this.#mobileOpen) this.#closeAtOnce()
     })
+
+    // A morph while the sheet is open: the server renders the rows in the
+    // column, and an empty sheet.
+    scopeOf(this).defer(placeInMorphs(this.element, {
+      active: () => this.#mobileOpen,
+      place: (served, hold) => this.#placeServed(served, hold),
+      close: () => this.#closeAtOnce(),
+      called: "sidebar"
+    }))
 
     useListen(this, window, "keydown", (event) => {
       // The full descriptor grammar (the dialog idiom): a bare metaKey||
@@ -184,11 +190,34 @@ export default class SidebarController extends Controller {
   // exit animation - the layout is changing wholesale anyway).
   #mobileChanged(mobile) {
     this.#isMobile = mobile
-    if (!mobile && this.#mobileOpen && !this.#closingMobile) {
-      this.mobileDialogTarget.removeAttribute("data-ending-style")
-      setState(this.mobileDialogTarget, "closed")
-      this.#restoreMobile()
-    }
+    if (!mobile && this.#mobileOpen && !this.#closingMobile) this.#closeAtOnce()
+  }
+
+  /**
+   * Closes the sheet with no exit, its rows home.
+   */
+  #closeAtOnce() {
+    flushPendingExits()
+    if (!this.#mobileOpen) return
+
+    setState(this.mobileDialogTarget, "closed")
+    this.#restoreMobile()
+  }
+
+  /**
+   * Before a morph: the server's rows go from its column to its sheet, as
+   * those on the page have, and the sheet stays as open as it is.
+   *
+   * @param {Element} served - the server's root
+   * @param {(part: Element) => void} hold - keeps the state of a part
+   */
+  #placeServed(served, hold) {
+    const [inner, sheet] = ["inner", "mobileInner"]
+      .map((name) => served.querySelector(`[data-poetry--core--sidebar-target~="${name}"]`))
+    if (!inner || !sheet) return
+
+    while (inner.firstChild) sheet.append(inner.firstChild)
+    hold(this.mobileDialogTarget)
   }
 
   /** Programmatically expands the desktop sidebar (persisted). */

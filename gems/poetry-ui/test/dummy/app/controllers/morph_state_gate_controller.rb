@@ -95,6 +95,11 @@ class MorphStateGateController < ApplicationController
     @twins = cookies[:twins] == "1"
   end
 
+  # A shell with a sidebar, by the same two cookies.
+  def shell
+    panel_cookies
+  end
+
   def save
     cookies[:details] = params[:details].presence || "1"
     redirect_to "/mgate", status: :see_other

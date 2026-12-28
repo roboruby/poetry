@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
+import { prepareMorph } from "@poetry/controllers/helpers/morph_panels"
 /* eslint-disable no-unused-vars */
 
 // poetry--core--sidebar JS-unit: the collapse state machine. What this
@@ -185,6 +186,28 @@ describe("poetry--core--sidebar mobile", () => {
     delete window.matchMedia
     document.body.replaceChildren()
     await nextFrame()
+  })
+
+  // The server renders the rows in the column and an empty sheet.
+  it("before a morph, an open sheet has the server's rows put where its own are", async () => {
+    ({ application } = await mountMobile())
+    const served = new DOMParser().parseFromString(mobileMarkup(), "text/html").body
+    prepareMorph(document.body, served)()
+    expect(served.querySelector("#inner #nav")).not.toBe(null)
+
+    el("trigger").click()
+    prepareMorph(document.body, served)()
+    expect(served.querySelector("#mobile-inner #nav")).not.toBe(null)
+    expect(served.querySelector("#inner").children.length).toBe(0)
+  })
+
+  it("a morph whose render has no sidebar closes the sheet with its rows home", async () => {
+    ({ application } = await mountMobile())
+    el("trigger").click()
+    prepareMorph(document.body, document.createDocumentFragment())()
+
+    expect(el("mobile").hasAttribute("open")).toBe(false)
+    expect(el("inner").querySelector("#nav")).not.toBe(null)
   })
 
   it("the trigger routes to the sheet: adopt the nav, show, never persist", async () => {
