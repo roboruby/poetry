@@ -429,13 +429,13 @@
       "poetry:combobox:select"
     ],
     "method_docs": {
-      "chipKeydown": "A focused chip's keyboard map: Left/Right walk the chips (off either end -> back to the input), Backspace/Delete remove (next highlight: same index, step back at the tail, the input once emptied), Enter/Space are no-ops returning to the input, ArrowDown/Up reopen the popup, and a printable char resumes the typing session.",
+      "chipKeydown": "A focused chip's keyboard map: Left/Right go to the chip on their side (off either end -> back to the input), Backspace/Delete remove (next highlight: same index, step back at the tail, the input once emptied), Enter/Space are no-ops returning to the input, ArrowDown/Up reopen the popup, and a printable char resumes the typing session.",
       "chipsPointerdown": "The chips frame's pointerdown action (multiple): a press anywhere in the FRAME focuses the input and opens the popup (the whole frame IS the field) - except a chip-remove press, which is a removal, never a chips-area press.",
       "clear": "The show_clear X's click action - the trigger-side deselection surface: commits the blank value through the pipeline, then hands focus to the trigger (the X hides itself once the value empties, and a focused hidden button would drop focus to body). Single mode only (the component raises on multiple; the guard here is belt and braces).",
       "close": "Programmatically closes.",
       "connect": "Wires the content (and chips-field) listeners, captures the placeholder, reconciles silently from the native select / the Value (multiple parses the JSON-array seam), and catches a server-open popup up (layers + the late portal).",
       "disconnect": "Tears the scope down: the content and chips listeners, a pending exit, the layer tokens and portaled content (restored home, or dropped when the home is gone - never stranded).",
-      "inputKeydown": "The inline input's OWN keyboard map (multiple; the engine's map rides the same keydown): Backspace on an empty input removes the LAST chip (focus stays here), ArrowLeft at caret 0 walks into the chips, ArrowDown/Up reopen the popup, Enter with no highlight closes, and Escape on the CLOSED popup clears the query AND wipes the selection to [] (contractual; readOnly blocks every mutation).",
+      "inputKeydown": "The inline input's OWN keyboard map (multiple; the engine's map rides the same keydown): Backspace on an empty input removes the LAST chip (focus stays here), the arrow toward the chips at caret 0 walks into them (ArrowLeft, and ArrowRight under dir=\"rtl\"), ArrowDown/Up reopen the popup, Enter with no highlight closes, and Escape on the CLOSED popup clears the query AND wipes the selection to [] (contractual; readOnly blocks every mutation).",
       "nativeChanged": "The hidden native's change action: browser autofill (or any programmatic write) adopts - multiple compares MEMBERSHIP, not order (the body comment holds the reorder rule).",
       "open": "Programmatically opens.",
       "openValueChanged": "Stimulus value callback - controllable open state.",

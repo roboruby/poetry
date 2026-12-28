@@ -891,6 +891,24 @@ describe("poetry--core--combobox (multiple)", () => {
       expect(document.activeElement).toBe(el("input"))
     })
 
+    it("goes to the chip on the key's side under dir=\"rtl\", where the first chip is on the right", async () => {
+      el("root").setAttribute("dir", "rtl")
+      await openMultiple()
+
+      const caret = press(el("input"), "ArrowLeft") // the text's own key there
+      expect(caret.defaultPrevented).toBe(false)
+      expect(document.activeElement).toBe(el("input"))
+
+      press(el("input"), "ArrowRight")
+      expect(document.activeElement).toBe(chip("remix"))
+      press(chip("remix"), "ArrowRight")
+      expect(document.activeElement).toBe(chip("sveltekit"))
+      press(chip("sveltekit"), "ArrowLeft")
+      expect(document.activeElement).toBe(chip("remix"))
+      press(chip("remix"), "ArrowLeft") // off the END -> input
+      expect(document.activeElement).toBe(el("input"))
+    })
+
     it("Backspace removes the chip: next highlight same index, step back at the tail, input when emptied", async () => {
       application.stop()
       application = await mountMultiple({ values: ["next.js", "sveltekit", "remix"] })

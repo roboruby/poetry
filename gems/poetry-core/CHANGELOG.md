@@ -124,6 +124,7 @@
 - The `calendar` controller's left and right arrow keys go to the day on their side. Under `dir="rtl"` the next day is to the left, and the left arrow went to the day before.
 - The `questionnaire` controller's left and right arrow keys follow the reading direction. Under `dir="rtl"` the right arrow goes back, as the Previous button on that side does, and the left arrow goes on.
 - The `resizable` controller sends a horizontal group's handle to the side of the arrow key pressed, and with the pointer that drags it, where text runs right to left. Both went the other way.
+- The `combobox` controller's left and right arrow keys go to the chip on their side where text runs right to left. From the start of the input ArrowRight goes to the last chip there, and ArrowLeft is left to the text.
 
 ## [0.2.0] - 2026-12-15
 

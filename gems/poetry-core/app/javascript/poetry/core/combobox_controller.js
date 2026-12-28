@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { collectionItems } from "@poetry/controllers/helpers/collection"
+import { directionOf } from "@poetry/controllers/helpers/direction"
 import { isImeKeydown } from "@poetry/controllers/helpers/escape"
 import { nameListboxByLabels } from "@poetry/controllers/helpers/listbox_name"
 import { useFormReset } from "@poetry/controllers/behaviors/form_reset"
@@ -293,7 +294,8 @@ export default class ComboboxController extends Controller {
   /**
    * The inline input's OWN keyboard map (multiple; the engine's map rides
    * the same keydown): Backspace on an empty input removes the LAST chip
-   * (focus stays here), ArrowLeft at caret 0 walks into the chips,
+   * (focus stays here), the arrow toward the chips at caret 0 walks into
+   * them (ArrowLeft, and ArrowRight under dir="rtl"),
    * ArrowDown/Up reopen the popup, Enter with no highlight closes, and
    * Escape on the CLOSED popup clears the query AND wipes the selection
    * to [] (contractual; readOnly blocks every mutation).
@@ -313,7 +315,9 @@ export default class ComboboxController extends Controller {
         this.#apply(this.#applied.slice(0, -1))
         return
       }
-      case "ArrowLeft": {
+      case "ArrowLeft":
+      case "ArrowRight": {
+        if (event.key !== this.#backKey()) return
         if (input.selectionStart !== 0 || input.selectionEnd !== 0) return
 
         const chips = this.#chipElements()
@@ -348,7 +352,7 @@ export default class ComboboxController extends Controller {
   }
 
   /**
-   * A focused chip's keyboard map: Left/Right walk the chips
+   * A focused chip's keyboard map: Left/Right go to the chip on their side
    * (off either end -> back to the input), Backspace/Delete remove (next
    * highlight: same index, step back at the tail, the input once
    * emptied), Enter/Space are no-ops returning to the input, ArrowDown/Up
@@ -370,7 +374,7 @@ export default class ComboboxController extends Controller {
       case "ArrowRight": {
         event.preventDefault()
 
-        const next = index + (event.key === "ArrowRight" ? 1 : -1)
+        const next = index + (event.key === this.#backKey() ? -1 : 1)
 
         if (next >= 0 && next < chips.length) this.#focusChip(chips[next])
         else this.#input()?.focus()
@@ -788,6 +792,16 @@ export default class ComboboxController extends Controller {
 
     if (chips.length === 0) this.#input()?.focus()
     else this.#focusChip(chips[Math.min(index, chips.length - 1)])
+  }
+
+  /**
+   * The arrow key that goes back along the chips, toward the side text
+   * starts from.
+   *
+   * @returns {"ArrowLeft" | "ArrowRight"}
+   */
+  #backKey() {
+    return directionOf(this.element) === "rtl" ? "ArrowRight" : "ArrowLeft"
   }
 
   // Real DOM focus IS the chip highlight (:focus-visible/:focus-within

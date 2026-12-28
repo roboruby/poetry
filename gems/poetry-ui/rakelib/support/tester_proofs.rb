@@ -233,6 +233,9 @@ class PoetryTesterProofs
                                                 "with the pointer that drags it, and says the size its first " \
                                                 "panel is drawn at, Home and End too, left to right and right " \
                                                 "to left; a vertical one goes up and down",
+    text_sides_combobox_chips_keys_go_to_their_side: "combobox's arrow key goes to the chip on its side, from " \
+                                                     "the input and from chip to chip, and the other one moves " \
+                                                     "the caret in what is typed, left to right and right to left",
     text_sides_context_menu_opens_along_the_line: "context menu opens from the pointer towards the end of the " \
                                                   "line, and from the surface when the keyboard opens it, and " \
                                                   "to the other side at the window's edge, left to right and " \
@@ -3223,6 +3226,24 @@ class PoetryTesterProofs
     resizable_stays_vertical
   end
 
+  # The chips run the way text does, and the keys went by their order: right
+  # to left the left arrow went from the input to the chip on its right, and
+  # took from the text its key onward.
+  def text_sides_combobox_chips_keys_go_to_their_side
+    ARROWS.each do |direction, (onward, back)|
+      visit("/previews/poetry/ui/combobox/multiple")
+      write_direction(direction)
+      @session.execute_script("document.querySelector('[data-slot=combobox-chip-input]').focus()")
+      stops = [back, back, onward].map { |key| chip_focused_by(key) }
+      raise "#{direction}: #{back}, #{back} and #{onward} went to #{stops}" unless
+        stops.map(&:first) == %w[remix sveltekit remix]
+      raise "#{direction}: the chips stand at #{stops}" unless
+        (stops[1].last < stops[0].last) == (back == :left)
+
+      combobox_caret_goes_on(direction, onward, back)
+    end
+  end
+
   # A context menu opened to the pointer's right whichever way text ran,
   # over what a person reading right to left had yet to read. The surface
   # is laid over the window, so the pointer has room on both sides, and
@@ -3760,6 +3781,29 @@ class PoetryTesterProofs
 
     handle.send_keys(:down)
     raise "the down arrow left a vertical handle at #{place.call}, from #{from}" unless place.call > from
+  end
+
+  def chip_focused_by(key)
+    @session.active_element.send_keys(key)
+    @session.evaluate_script(<<~JS)
+      [document.activeElement.dataset.value, document.activeElement.getBoundingClientRect().x]
+    JS
+  end
+
+  # From the start of what is typed the key onward moves the caret, and the
+  # key back goes to the last chip.
+  def combobox_caret_goes_on(direction, onward, back)
+    input = @session.find("[data-slot='combobox-chip-input']")
+    input.send_keys("re")
+    @session.execute_script("arguments[0].setSelectionRange(0, 0)", input)
+    keyboard = @session.driver.browser.keyboard
+    keyboard.type(onward)
+    raise "#{direction}: the #{onward} arrow left the caret where it was" unless
+      @session.evaluate_script("document.activeElement.selectionStart") == 1
+
+    keyboard.type(back, back)
+    raise "#{direction}: the #{back} arrow at the start went to no chip" unless
+      @session.evaluate_script("document.activeElement.dataset.value") == "remix"
   end
 
   def questionnaire_title

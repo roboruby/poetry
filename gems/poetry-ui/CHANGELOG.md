@@ -153,6 +153,7 @@
 - A Calendar and a Date Picker read right to left. Under `dir="rtl"` Previous month stands on the right and Next month on the left, and each chevron pointed in, at the month's name; they now point outward. The left and right arrow keys move to the day on their side: they went by the date, so the left arrow moved focus to the right. An app that turned the chevrons itself with a `transform` or a `rotate` takes that out, or they turn twice and point in again.
 - A Questionnaire's left and right arrow keys do what the button on their side does. Under `dir="rtl"` Previous stands on the right, and the right arrow went on to the next question.
 - A Resizable's handle goes where it is sent on a page read right to left. Under `dir="rtl"` the right arrow key moved it to the left, and a drag moved it away from the pointer. `aria-valuenow` is still the size of the panel written first, and Home and End still give that panel its least and its most.
+- The arrow keys of a Combobox that takes several values go to the chip on their side. Under `dir="rtl"` the left arrow went to the chip on the right, and with the caret at the start of what was typed it left the text.
 
 ## [0.2.0] - 2026-12-15
 
