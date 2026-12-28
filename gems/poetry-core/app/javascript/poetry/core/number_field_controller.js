@@ -1,6 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 import { useAnnounce } from "@poetry/controllers/behaviors/announce"
+import { useFormReset } from "@poetry/controllers/behaviors/form_reset"
 import { useTimeout } from "@poetry/controllers/behaviors/interval"
+import { useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
 import { teardown } from "@poetry/controllers/helpers/scope"
 
 const START_AUTO_CHANGE_DELAY = 400
@@ -24,6 +26,13 @@ const ANNOUNCE_DEBOUNCE = 100
  * no scrub area, Latin-digit parsing only (locale separators and
  * currency/percent symbols ARE handled via Intl.formatToParts), and the
  * server renders the raw number - the display formats on connect.
+ *
+ * Under a Turbo morph the hidden input alone says whose the value is: the
+ * person's while it differs from the one the server rendered last, the
+ * server's otherwise, as for any form control. The visible input, which
+ * never holds what the server rendered once it is formatted, shows that
+ * value; text a person is still typing stays while the value does. A form
+ * reset gives the server's last. Neither sends an event.
  */
 export default class extends Controller {
   static targets = ["input", "hidden", "increment", "decrement"]
@@ -86,6 +95,17 @@ export default class extends Controller {
     this.#onRelease = () => this.#endHold()
     window.addEventListener("pointerup", this.#onRelease)
     window.addEventListener("pointercancel", this.#onRelease)
+
+    let shown = null
+
+    useMorphChoice(this, {
+      choose: () => {
+        shown = { value: this.#value, text: this.inputTarget.value }
+        return {}
+      },
+      settle: () => this.#adopt(shown)
+    })
+    useFormReset(this, this.hiddenTarget.form, () => this.#adopt())
   }
 
   /**
@@ -333,6 +353,24 @@ export default class extends Controller {
       this.dispatch("change", { prefix: "poetry:number-field", detail: { value } })
       if (say) this.#say(value)
     }
+  }
+
+  /**
+   * Takes the hidden input's value as the field's and shows it, with no
+   * event.
+   *
+   * @param {{value: number | null, text: string}} [shown] - what the
+   *   field held and showed: its text is put back while the value is
+   *   still that one
+   */
+  #adopt(shown) {
+    this.#value = this.#fromHidden()
+
+    const drawn = this.#value === null ? "" : this.#format(this.#value)
+    const text = shown?.value === this.#value ? shown.text : drawn
+
+    if (this.inputTarget.value !== text) this.inputTarget.value = text
+    this.#reflect()
   }
 
   #commit() {

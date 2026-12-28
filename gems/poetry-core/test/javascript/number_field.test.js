@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
+import { morphChildren } from "./support/morph"
 
 const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -424,6 +425,79 @@ describe("poetry--core--number-field", () => {
       stop()
 
       expect(said).toEqual([])
+    })
+  })
+
+  describe("under a morph and a form reset", () => {
+    const DOLLARS = { style: "currency", currency: "USD" }
+    // The field as the server renders it: the raw number in both inputs.
+    const render = (value, options = {}) => {
+      mount({ value, format: DOLLARS, input: `value="${value}"`, ...options })
+      const html = `<div id="host"><form id="form">${document.body.innerHTML}</form></div>`
+      document.body.replaceChildren()
+      return html
+    }
+    const morph = async (html) => {
+      const template = document.createElement("template")
+      template.innerHTML = html
+      await morphChildren(el("host"), template.content.firstElementChild.innerHTML)
+    }
+    const says = () => [el("input").value, el("hidden").value]
+
+    it("an untouched field shows the amount it posts", async () => {
+      const [ten, thirty] = [render("10", { max: 30 }), render("30", { max: 30 })]
+      document.body.innerHTML = ten
+      await nextFrame()
+      expect(says()).toEqual(["$10.00", "10"])
+
+      await morph(thirty)
+      expect(says()).toEqual(["$30.00", "30"])
+      expect(el("inc").disabled).toBe(true)
+
+      await morph(ten)
+      expect(says()).toEqual(["$10.00", "10"])
+      expect(el("inc").disabled).toBe(false)
+    })
+
+    it("keeps the person's amount with no event, and a reset shows the server's last, formatted", async () => {
+      const [ten, thirty] = [render("10"), render("30")]
+      document.body.innerHTML = ten
+      await nextFrame()
+      type("20")
+      el("input").dispatchEvent(new Event("blur"))
+      const heard = []
+      for (const name of ["change", "commit"]) el("root").addEventListener(`poetry:number-field:${name}`, () => heard.push(name))
+
+      await morph(ten)
+      expect(says()).toEqual(["$20.00", "20"])
+      await morph(thirty)
+      expect(says()).toEqual(["$20.00", "20"])
+
+      el("form").reset()
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      expect(says()).toEqual(["$30.00", "30"])
+      expect(heard).toEqual([])
+      key({ key: "ArrowUp" })
+      expect(says()).toEqual(["$31.00", "31"])
+    })
+
+    it("text still being typed stays while the amount does", async () => {
+      const [ten, thirty] = [render("10"), render("30")]
+      document.body.innerHTML = ten
+      await nextFrame()
+      type("10.")
+      await morph(ten)
+      expect(says()).toEqual(["10.", "10"])
+      await morph(thirty)
+      expect(says()).toEqual(["$30.00", "30"])
+    })
+
+    it("a field the server empties shows nothing", async () => {
+      const [ten, none] = [render("10"), render("").replaceAll('value=""', "")]
+      document.body.innerHTML = ten
+      await nextFrame()
+      await morph(none)
+      expect(says()).toEqual(["", ""])
     })
   })
 })
