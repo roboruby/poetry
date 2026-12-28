@@ -209,6 +209,13 @@ files against the manifest stamped at last bless.
   the morph reaches it, the input written again once it has passed). A
   change the server made on purpose still lands on anything
   the client never touched; a controller never patches a morph itself.
+  What is open does not stand where the server renders it, so
+  `helpers/morph_panels.js` arranges the server's tree before each morph:
+  the popup in its container, by the page's ids, with a mark at home. A
+  controller that moves parts within its own root says where with
+  `placeInMorphs` (the sidebar's sheet, the navigation menu's viewport),
+  and one that listens to its content does it through `usePartListeners`
+  or `useOverlay`'s `listen`, since a morph may replace a closed content.
   Overlays still close before Turbo caches a restoration snapshot, and a
   dialog closes on its own form's successful submission.
 - A layered popup (a trigger, portaled content, focus-scope and

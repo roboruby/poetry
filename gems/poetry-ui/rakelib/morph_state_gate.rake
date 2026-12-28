@@ -24,7 +24,12 @@
 # (support/morph_fields.rb), and fields given no id, which a render puts
 # in another order, on a fourth (support/morph_orders.rb). An agent's
 # calls to a tool of the page run once for one answer, on a fifth
-# (support/morph_calls.rb).
+# (support/morph_calls.rb). What is open - a popup out in its container, a
+# dialog, a shared viewport's panel, a sidebar's mobile sheet - stays open
+# where it is, with the server's content in it, on two pages more
+# (support/morph_panels.rb). What controllers mark on their own elements,
+# which the server cannot render, says the same after a render that
+# changes nothing, on a page of its own (support/morph_marks.rb).
 # Browser-gated like morph_identity.
 
 require_relative "support/morph_calls"
@@ -32,6 +37,7 @@ require_relative "support/morph_choices"
 require_relative "support/morph_dates"
 require_relative "support/morph_fields"
 require_relative "support/morph_orders"
+require_relative "support/morph_panels"
 
 namespace :test do
   desc "Morph state gate: client-changed state survives a Turbo morph, server changes still land"
@@ -559,6 +565,7 @@ namespace :test do
     failures.concat(PoetryMorphFields.new(session).failures)
     failures.concat(PoetryMorphOrders.new(session).failures)
     failures.concat(PoetryMorphCalls.new(session).failures)
+    failures.concat(PoetryMorphPanels.new(session).failures)
 
     if failures.any?
       abort "Morph state gate FAILED:\n  #{failures.join("\n  ")}\n  after: #{after.inspect}\n  " \
@@ -582,6 +589,9 @@ namespace :test do
          "stays with its row whatever the render adds, takes away or moves; a code, a masked field and a " \
          "questionnaire draw what they post, a caret stays where it was, and the question a person went to stays " \
          "open; text typed in a field with no id stays with that field, and with it the focus, wherever a render " \
-         "puts it; an agent's call runs once for one answer, and one the server changed asks again"
+         "puts it; an agent's call runs once for one answer, and one the server changed asks again; " \
+         "everything that opens stays open through a morph of the page, a frame or a stream, with ids a caller " \
+         "gave or ids made anew, with its focus, its layers and the server's new content; and what controllers " \
+         "mark on their own elements says the same after a render that changes nothing"
   end
 end

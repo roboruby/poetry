@@ -84,6 +84,17 @@ class MorphStateGateController < ApplicationController
     render html: "Away", layout: true
   end
 
+  # Everything that opens, by the round cookie, which its text names, and
+  # the ids cookie: with changing in it no caller gives an id, so each
+  # render makes new ones. The open cookie names what the server renders
+  # open, and the twins cookie adds popovers and dialogs no one can tell
+  # apart.
+  def panels
+    panel_cookies
+    @open = cookies[:open]
+    @twins = cookies[:twins] == "1"
+  end
+
   def save
     cookies[:details] = params[:details].presence || "1"
     redirect_to "/mgate", status: :see_other
@@ -110,6 +121,11 @@ class MorphStateGateController < ApplicationController
   end
 
   private
+
+  def panel_cookies
+    @round = cookies[:round].to_i
+    @named = cookies[:ids] != "changing"
+  end
 
   # Two folders and a file. Docs holds a folder (which holds a file) and a
   # file, and with extra: a second file after them; Photos holds one.

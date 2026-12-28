@@ -1,0 +1,113 @@
+<%# Everything that opens, each rendered with the round the server is on.
+    The ids cookie says whether a caller gave each an id: with none, every
+    render makes new ones. The open cookie names what the server renders
+    open. The twins cookie adds two popovers and
+    two dialogs, neither to be told from the other. An even round has news above them all, so what
+    is open is not where it was. %>
+<% named = ->(name) { @named ? { id: "gate-#{name}" } : {} } %>
+<turbo-frame id="gate-panels">
+  <div id="gate-panels-body" class="mx-auto flex max-w-xl flex-col items-start gap-4 p-8" data-round="<%= @round %>">
+    <% if @round.even? %>
+      <p>News of round <%= @round %></p>
+      <div>And more of it</div>
+    <% end %>
+    <%= poetry_popover(open: @open == "popover", **named["popover"]) do |popover| %>
+      <% popover.with_trigger { "Popover" } %>
+      <% popover.with_title { "Popover round #{@round}" } %>
+      <input name="popover_note" aria-label="Popover note">
+      <% if @round.odd? %><p>An odd round</p><% end %>
+    <% end %>
+    <%= poetry_popover(modal: true, label: "Modal panel", **named["modal"]) do |popover| %>
+      <% popover.with_trigger { "Modal" } %>
+      Modal round <%= @round %>
+      <button type="button">First</button>
+      <button type="button">Last</button>
+    <% end %>
+    <%= poetry_dropdown_menu(open: @open == "menu", **named["menu"]) do |menu| %>
+      <% menu.with_trigger { "Menu" } %>
+      <% menu.with_item { "Item round #{@round}" } %>
+      <% menu.with_sub do |sub| %>
+        <% sub.with_trigger { "More" } %>
+        <% sub.with_item { "Deep round #{@round}" } %>
+      <% end %>
+    <% end %>
+    <%= poetry_context_menu(**named["context"]) do |menu| %>
+      <% menu.with_trigger(tag: :div, class: "border p-4") { "Context" } %>
+      <% menu.with_item { "Context round #{@round}" } %>
+    <% end %>
+    <%= poetry_menubar(label: "Bar", **named["bar"]) do |bar| %>
+      <% bar.with_menu do |menu| %>
+        <% menu.with_trigger { "File" } %>
+        <% menu.with_item { "File round #{@round}" } %>
+      <% end %>
+      <% bar.with_menu do |menu| %>
+        <% menu.with_trigger { "Edit" } %>
+        <% menu.with_item { "Edit round #{@round}" } %>
+      <% end %>
+    <% end %>
+    <%= poetry_select(name: "fruit", placeholder: "Fruit", "aria-label": "Fruit", open: @open == "select", **named["select"]) do |select| %>
+      <% select.with_item(value: "apple") { "Apple round #{@round}" } %>
+      <% select.with_item(value: "banana") { "Banana" } %>
+    <% end %>
+    <%= poetry_combobox(name: "tool", placeholder: "Tool", "aria-label": "Tool", **named["combobox"]) do |combobox| %>
+      <% combobox.with_item(value: "saw") { "Saw round #{@round}" } %>
+      <% combobox.with_item(value: "axe") { "Axe" } %>
+    <% end %>
+    <%= poetry_date_picker(name: "due", label: "Due", value: "2026-06-12", month: "2026-06-01", **named["date"]) %>
+    <%= poetry_autocomplete(name: "city", label: "City", **named["autocomplete"]) do |auto| %>
+      <% auto.with_item(label: "Rome round #{@round}") %>
+      <% auto.with_item(label: "Oslo") %>
+    <% end %>
+    <%= poetry_hover_card(open_delay: 0, **named["card"]) do |card| %>
+      <% card.with_trigger(href: "#card") { "Card" } %>
+      Card round <%= @round %>
+    <% end %>
+    <%= poetry_tooltip(**named["tooltip"]) do |tooltip| %>
+      <% tooltip.with_trigger { "Tooltip" } %>
+      Tooltip round <%= @round %>
+    <% end %>
+    <%= poetry_dialog(**named["dialog"]) do |dialog| %>
+      <% dialog.with_trigger { "Dialog" } %>
+      <% dialog.with_title { "Dialog round #{@round}" } %>
+      <input name="dialog_note" aria-label="Dialog note">
+    <% end %>
+    <%= poetry_dialog(open: @open == "served", **named["served"]) do |dialog| %>
+      <% dialog.with_title { "Served dialog" } %>
+      Served round <%= @round %>
+    <% end %>
+    <%= poetry_sheet(**named["sheet"]) do |sheet| %>
+      <% sheet.with_trigger { "Sheet" } %>
+      <% sheet.with_title { "Sheet round #{@round}" } %>
+      <input name="sheet_note" aria-label="Sheet note">
+    <% end %>
+    <%= poetry_drawer(**named["drawer"]) do |drawer| %>
+      <% drawer.with_trigger { "Drawer" } %>
+      <% drawer.with_title { "Drawer round #{@round}" } %>
+      <input name="drawer_note" aria-label="Drawer note">
+    <% end %>
+    <% [false, true].each do |viewport| %>
+      <%= poetry_navigation_menu(viewport: viewport, label: viewport ? "Shared" : "Apart",
+                                 **named[viewport ? "shared" : "apart"]) do |menu| %>
+        <% %w[Products Company].each do |title| %>
+          <% menu.with_item(title, value: title.downcase) do %>
+            <a href="#nav"><%= title %> round <%= @round %></a>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+    <% if @twins %>
+      <% %w[one two].each do |twin| %>
+        <%= poetry_popover(label: "Twin") do |popover| %>
+          <% popover.with_trigger { "Twin" } %>
+          Twin <%= twin %>
+        <% end %>
+        <%= poetry_dialog do |dialog| %>
+          <% dialog.with_trigger { "Pair" } %>
+          <% dialog.with_title { "Pair" } %>
+          <input name="pair_note" aria-label="Pair note">
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+</turbo-frame>
+<%= poetry_toaster(**named["toaster"]) %>

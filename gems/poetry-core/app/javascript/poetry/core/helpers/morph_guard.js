@@ -27,7 +27,9 @@
 // page without Turbo never fires the events, and the observer costs one
 // filtered callback per client write. A node the morph replaces (no
 // stable id to pair it) loses its state with the node - the guard works
-// on what the morph keeps.
+// on what the morph keeps, and what is open is given its place in the
+// server's tree beforehand (helpers/morph_panels.js), so that it is kept.
+import { installMorphPanels, isHeld, isStaying, noteServedWord, OPEN_WORDS } from "@poetry/controllers/helpers/morph_panels"
 import { VOCABULARY } from "@poetry/controllers/helpers/state"
 import { isOwnField } from "@poetry/controllers/helpers/typed_text"
 
@@ -276,6 +278,10 @@ function recordMorphOwnership(records) {
   if (morphInFlight) return
   for (const { target, attributeName: name, oldValue } of records) {
     if (!name || oldValue === target.getAttribute(name)) continue
+    if (OPEN_WORDS.includes(name)) {
+      noteServedWord(target, name, oldValue)
+      continue
+    }
     let owned = morphOwnership.get(target)
     if (!owned) morphOwnership.set(target, (owned = new Set()))
     owned.add(name)
@@ -284,7 +290,8 @@ function recordMorphOwnership(records) {
 
 /**
  * Installs the guard on `doc` once: the attribute observer that records
- * the client's writes, the window that ignores a morph's own writes and
+ * the client's writes, the arrangement that keeps what is open in its
+ * place, the window that ignores a morph's own writes and
  * decides each form control as the morph reaches it, and the
  * `turbo:before-morph-attribute` listener that keeps what the client
  * owns. Returns false when it is already installed, or when the
@@ -299,10 +306,12 @@ export function installMorphGuard(doc = document) {
 
   const observer = new MutationObserver(recordMorphOwnership)
   observer.observe(doc.documentElement, {
-    attributes: true, attributeOldValue: true, subtree: true, attributeFilter: [...MORPH_GUARDED_ATTRIBUTES]
+    attributes: true, attributeOldValue: true, subtree: true, attributeFilter: [...MORPH_GUARDED_ATTRIBUTES, ...OPEN_WORDS]
   })
+  installMorphPanels(doc)
 
   doc.addEventListener("turbo:before-morph-element", (event) => {
+    if (isStaying(event.target)) event.preventDefault()
     if (!event.defaultPrevented) decideControl(event.target, event.detail?.newElement)
     if (morphInFlight) return
     morphInFlight = true
@@ -314,7 +323,8 @@ export function installMorphGuard(doc = document) {
   })
   doc.addEventListener("turbo:morph-element", (event) => morphKeeps.delete(event.target))
   doc.addEventListener("turbo:before-morph-attribute", (event) => {
-    if (keepsAttribute(event.target, event.detail && event.detail.attributeName)) event.preventDefault()
+    const name = event.detail && event.detail.attributeName
+    if (isHeld(event.target, name) || keepsAttribute(event.target, name)) event.preventDefault()
   })
 
   morphGuards.set(doc, observer)

@@ -67,6 +67,39 @@ export function isPortaled(content) {
 }
 
 /**
+ * What is out in a container now, in the order it went: a level that
+ * opened from another comes after it.
+ *
+ * @returns {Element[]}
+ */
+export function portaledContents() {
+  return [...portaled.keys()]
+}
+
+/**
+ * The comment that marks where `content` goes home to.
+ *
+ * @param {Node} content
+ * @returns {Comment | null} null for content that is not out
+ */
+export function placeholderOf(content) {
+  return portaled.get(content)?.placeholder ?? null
+}
+
+/**
+ * Gives `content` another mark to go home to, where a morph wrote a new
+ * one in place of the one the page had. Its events follow.
+ *
+ * @param {Element} content
+ * @param {Comment} placeholder
+ */
+export function rehome(content, placeholder) {
+  const state = portaled.get(content)
+
+  if (state) state.placeholder = placeholder
+}
+
+/**
  * Containment that follows portals HOME: a node inside portaled content
  * counts as inside `container` when the content's home position does.
  * Focus-scope's trap keys on this - a portaled sub level is outside the
@@ -141,7 +174,7 @@ export function portalContent(content, { container = document.body } = {}) {
   const bridges = []
 
   for (const type of bridgeEvents) {
-    const listener = (event) => bridge(event, placeholder)
+    const listener = (event) => bridge(event, placeholderOf(content))
 
     content.addEventListener(type, listener)
     bridges.push([type, listener])
