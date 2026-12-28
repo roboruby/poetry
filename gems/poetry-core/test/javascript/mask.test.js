@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import MaskController from "@poetry/controllers/mask_controller"
+import { installMorphGuard } from "@poetry/controllers/helpers/morph_guard"
+import { morphChildren } from "./support/morph"
 import {
   applyMaskToRaw,
   buildDisplayValue,
@@ -554,5 +556,134 @@ describe("poetry--core--mask", () => {
     await frame()
 
     expect(el().selectionStart).toBe(3)
+  })
+
+  describe("under a morph and a form reset", () => {
+    let extra = ""
+    const page = (value) => `
+      <form id="form"><input id="field" name="phone" data-controller="poetry--core--mask"
+        data-poetry--core--mask-mask-value="(999) 999" ${extra}${value === null ? "" : ` value="${value}"`}></form>`
+    const start = async (value, attributes = "") => {
+      extra = attributes
+      document.body.innerHTML = page(value)
+      installMorphGuard()
+      await nextFrame()
+    }
+    const field = () => document.getElementById("field")
+    const says = () => [field().value, field().getAttribute("data-raw")]
+    const serve = (value) => morphChildren(document.body, page(value))
+    const enter = (text) => {
+      field().focus()
+      field().select()
+      for (const key of text) field().dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
+    }
+    const listen = () => {
+      const heard = []
+      for (const name of ["input", "poetry:mask:change", "poetry:mask:complete"]) {
+        field().addEventListener(name, () => heard.push(name))
+      }
+      return heard
+    }
+
+    it("a field no one touched shows the server's value through the mask, rendered raw or masked", async () => {
+      await start("111222")
+      const heard = listen()
+
+      expect(says()).toEqual(["(111) 222", "111222"])
+      await serve("333444")
+      expect(says()).toEqual(["(333) 444", "333444"])
+      await serve("(555) 666")
+      expect(says()).toEqual(["(555) 666", "555666"])
+      await serve("777")
+      expect(says()).toEqual(["(777) ", "777"])
+      await serve(null)
+      expect(says()).toEqual(["", ""])
+      await serve("888999")
+      expect(says()).toEqual(["(888) 999", "888999"])
+      expect(heard).toEqual([])
+    })
+
+    it("keeps the pattern it made, and takes the server's own", async () => {
+      await start("111222")
+      const made = field().getAttribute("pattern")
+
+      await serve("333444")
+      expect(field().getAttribute("pattern")).toBe(made)
+      extra = 'pattern="own"'
+      await serve("333444")
+      expect(field().getAttribute("pattern")).toBe("own")
+    })
+
+    it("the person's stays, with its caret and no event, and a reset gives the server's last", async () => {
+      await start("111222")
+      enter("222333")
+      field().setSelectionRange(3, 3)
+      const heard = listen()
+
+      for (const value of ["111222", "444555"]) {
+        await serve(value)
+        expect(says()).toEqual(["(222) 333", "222333"])
+        expect(field().selectionStart).toBe(3)
+      }
+
+      document.getElementById("form").reset()
+      await frame()
+      expect(says()).toEqual(["(444) 555", "444555"])
+      expect(heard).toEqual([])
+      enter("666")
+      expect(says()[1]).toBe("666")
+    })
+
+    it("a field emptied by a person stays empty", async () => {
+      await start("111222")
+      field().focus()
+      field().select()
+      field().dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true }))
+      field().dispatchEvent(new Event("blur"))
+      await serve("111222")
+      expect(says()).toEqual(["", ""])
+    })
+
+    it("changed back, or agreed with, it follows the server again", async () => {
+      await start("111222")
+      enter("333444")
+      enter("111222")
+      await serve("555666")
+      expect(says()).toEqual(["(555) 666", "555666"])
+      enter("777888")
+      await serve("777888")
+      await serve("999000")
+      expect(says()).toEqual(["(999) 000", "999000"])
+    })
+
+    it("a caret in a field not yet typed in stays, or stops at the end of a shorter value", async () => {
+      await start("111222")
+      field().focus()
+      await frame()
+      field().setSelectionRange(7, 7)
+      await serve("111222")
+      expect(field().selectionStart).toBe(7)
+      await serve("333444")
+      expect(says()).toEqual(["(333) 444", "333444"])
+      expect(field().selectionStart).toBe(7)
+      await serve("5")
+      expect(says()).toEqual(["(5__) ___", "5"])
+      expect(field().selectionStart).toBe(2)
+    })
+
+    it("empty places always shown stay shown", async () => {
+      await start("11", 'data-poetry--core--mask-always-show-mask-value="true"')
+      await serve("22")
+      expect(says()).toEqual(["(22_) ___", "22"])
+      await serve(null)
+      expect(says()).toEqual(["(___) ___", ""])
+    })
+
+    it("a value an app wrote with no event is not the server's", async () => {
+      await start("111222")
+      field().value = "(999) 999"
+      await serve("333444")
+      expect(says()).toEqual(["(999) 999", "999999"])
+    })
   })
 })

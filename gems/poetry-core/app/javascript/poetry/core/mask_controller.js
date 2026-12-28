@@ -1,4 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
+import { useFormReset } from "@poetry/controllers/behaviors/form_reset"
+import { useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
 import {
   applyMaskToRaw,
   buildDisplayValue,
@@ -11,6 +13,7 @@ import {
   prevTokenPosition,
   processInput
 } from "@poetry/controllers/helpers/mask"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 const MAX_UNDO_HISTORY = 100
 
@@ -48,6 +51,13 @@ const MAX_UNDO_HISTORY = 100
  * its own echo) so Rails/Turbo listeners stay live. The raw value mirrors
  * to data-raw after every change; `pattern` is set on connect from
  * generatePattern("full-inexact") unless the input already carries one.
+ *
+ * Under a Turbo morph the field is the person's while its raw value
+ * differs from the raw value the server rendered last, and the server's
+ * otherwise: the text itself never says, since the server may render
+ * "5551234567" and the field shows "(555) 123-4567". What the server
+ * brings, there or by a form reset, is masked as a rendered value is on
+ * connect, with no event.
  */
 export default class MaskController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -98,12 +108,33 @@ export default class MaskController extends Controller {
     }
 
     this.#listen("addEventListener")
-    this.#initialize()
+    this.#adopt(this.element.value)
+
+    let kept = false
+
+    useMorphChoice(this, {
+      choose: (served) => {
+        const raw = this.#held()
+
+        kept = raw !== this.#rawOf(this.element.defaultValue)
+
+        return {
+          value: served.getAttribute("value"),
+          pattern: served.getAttribute("pattern") ?? generatePattern(this.#slots, "full-inexact"),
+          "data-raw": kept ? raw : this.#rawOf(served.getAttribute("value") ?? "")
+        }
+      },
+      settle: () => {
+        if (!kept) this.#adopt(this.element.defaultValue)
+      }
+    })
+    useFormReset(this, this.element.form, () => this.#adopt(this.element.defaultValue))
   }
 
   /** Unwires the listener set. */
   disconnect() {
     this.#listen("removeEventListener")
+    teardown(this)
   }
 
   #listen(method) {
@@ -118,25 +149,50 @@ export default class MaskController extends Controller {
     ]) this.element[method](type, handler)
   }
 
-  // Mount: a server-rendered value is processed through the mask SILENTLY -
-  // no poetry events, no native input echo (nothing changed semantically).
-  #initialize() {
-    const value = this.element.value
+  /**
+   * Takes a value the server rendered (on connect, by a morph, by a form
+   * reset) through the mask SILENTLY - no poetry events, no native input
+   * echo (nothing a person did). A caret in the field stays, or goes to
+   * the end of a shorter value.
+   *
+   * @param {string} value - the text as rendered, masked or raw
+   */
+  #adopt(value) {
+    // Nothing in it is nothing typed, not the literals a mask opens with.
+    const processed = value === "" ? "" : processInput(value, this.#slots)
+    const showSlots = (value === "" && this.alwaysShowMaskValue) || this.#showSlots(processed)
 
-    if (value) {
-      const processed = processInput(value, this.#slots)
-
-      this.#processed = processed
-      this.#raw = extractRaw(processed, this.#slots)
-      this.#display = buildDisplayValue(processed, this.#slots, this.slotCharValue, this.#showSlots(processed))
-      this.#wasComplete = checkComplete(processed, this.#slots)
-      this.element.value = this.#display
-    } else if (this.alwaysShowMaskValue) {
-      this.#display = buildDisplayValue("", this.#slots, this.slotCharValue, true)
-      this.element.value = this.#display
-    }
-
+    this.#processed = processed
+    this.#raw = extractRaw(processed, this.#slots)
+    this.#display = buildDisplayValue(processed, this.#slots, this.slotCharValue, showSlots)
+    this.#wasComplete = checkComplete(processed, this.#slots)
     this.element.setAttribute("data-raw", this.#raw)
+    if (this.element.value === this.#display) return
+
+    const caret = Math.min(this.element.selectionStart ?? 0, processed.length)
+
+    this.element.value = this.#display
+    if (document.activeElement === this.element) this.element.setSelectionRange(caret, caret)
+  }
+
+  /**
+   * The raw value the field holds: its own, or that of a text an app
+   * wrote with no event.
+   *
+   * @returns {string}
+   */
+  #held() {
+    return this.element.value === this.#display ? this.#raw : this.#rawOf(this.element.value)
+  }
+
+  /**
+   * The raw value of a text, masked or not.
+   *
+   * @param {string} text
+   * @returns {string}
+   */
+  #rawOf(text) {
+    return extractRaw(processInput(text, this.#slots), this.#slots)
   }
 
   // --- the keydown path (primary: full editing control) ---

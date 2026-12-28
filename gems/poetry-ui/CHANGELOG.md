@@ -53,6 +53,7 @@
 
 ### Fixed
 
+- `poetry_input(mask:)` shows the server's new value after a live update when no one has touched the field. It kept the old one and posted it. What a person has typed stays, and a form reset shows the server's value through the mask.
 - `poetry_input_otp` shows the code it posts after a live update (a Turbo morph). It kept what a person had typed and drew the server's digits over it.
 - The words of a running Trace step and the title of an Attachment that uploads shimmer where the app says `data-motion="full"` on `<html>`, though the system asks for less. They stood still. Under `data-motion="reduce"` they are plain text, as under the system's preference. In the page the trace title's `motion-reduce:shimmer-none` class is now `motion-off:shimmer-none`.
 - The Data Table tester (`poetry_data_table` in a system test) finds its table again on the page that arrives after `sort_by` or `filter`, when it was given a node and not a selector. It held the node of the page before, and on a slow machine the next step could fail with an error about an element no longer on the page.
