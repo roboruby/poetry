@@ -48,6 +48,13 @@ class MorphStateGateController < ApplicationController
     end
   end
 
+  # The fields that draw what is typed, and a questionnaire, by the picks
+  # cookie; the question cookie names the question the server opens.
+  def fields
+    @picks = cookies[:picks].presence || "a"
+    @question = cookies[:question].presence || "one"
+  end
+
   def save
     cookies[:details] = params[:details].presence || "1"
     redirect_to "/mgate", status: :see_other

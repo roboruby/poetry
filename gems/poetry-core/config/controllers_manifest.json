@@ -1776,7 +1776,7 @@
     }
   },
   "poetry--core--questionnaire": {
-    "doc": "The Questionnaire machine, adapted from an MIT-licensed source (source and license in THIRD_PARTY_NOTICES.md): a native <form> of fieldset items shown ONE at a time. The server renders the complete initial state (active item, statuses, shortcuts, button visibility); this controller owns the runtime transitions - navigation (validate-gated Next, Skip for optional items, submit validates every item and jumps to the first invalid), answer tracking (choice change / text input -> status), the keyboard map (Cmd/Ctrl+Enter confirm, ArrowUp/Down answer focus, ArrowLeft/Right item navigation, Enter-on-filled-answer confirm, letter/number shortcuts), and the data-attribute stamps the styling contract reads. Answers are native radio/checkbox/text inputs - the form serializes with zero JS.",
+    "doc": "The Questionnaire machine, adapted from an MIT-licensed source (source and license in THIRD_PARTY_NOTICES.md): a native <form> of fieldset items shown ONE at a time. The server renders the complete initial state (active item, statuses, shortcuts, button visibility); this controller owns the runtime transitions - navigation (validate-gated Next, Skip for optional items, submit validates every item and jumps to the first invalid), answer tracking (choice change / text input -> status), the keyboard map (Cmd/Ctrl+Enter confirm, ArrowUp/Down answer focus, ArrowLeft/Right item navigation, Enter-on-filled-answer confirm, letter/number shortcuts), and the data-attribute stamps the styling contract reads. Answers are native radio/checkbox/text inputs - the form serializes with zero JS.\n\nUnder a Turbo morph each answer is kept or not as any form control is, and every stamp is derived again from the answers once it has passed, with no event. The question a person went to stays open until a full render, with what they skipped and what they were told is missing; one who has gone nowhere follows the question the server opens.",
     "targets": [
       "next",
       "previous",
@@ -1795,6 +1795,7 @@
     "methods": [
       "change",
       "connect",
+      "disconnect",
       "input",
       "keydown",
       "next",
@@ -1810,6 +1811,7 @@
     "method_docs": {
       "change": "The choice inputs' change action: re-stamps the item's choices, status, and validity.",
       "connect": "Derives every stamp (checked/filled/status/progress/buttons) from the server-rendered DOM.",
+      "disconnect": "Unwires the morph listeners.",
       "input": "The text inputs' input action: re-stamps filled/status/validity.",
       "keydown": "The form's keydown action (the primitive's full map): Cmd/Ctrl+Enter confirms, ArrowUp/Down move answer focus, ArrowLeft/Right navigate items (outside text entry and radios), Enter on a filled answer confirms, and letter/number shortcuts pick choices.",
       "next": "The next button's click action: validate-gated advance - an invalid active item takes focus instead.",

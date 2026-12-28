@@ -1,0 +1,28 @@
+<%# Fields that draw what is typed into them, each rendered by the picks
+    cookie (a, b or c), and a questionnaire, which is a form of its own. %>
+<% digit = { "a" => "1", "b" => "2", "c" => "3" }.fetch(@picks) %>
+<form id="gate-fields" class="mx-auto flex max-w-xl flex-col gap-6 p-8">
+  <%= poetry_input_otp(id: "gate-code", name: "code", length: 4, groups: [2, 2], value: digit * 4, "aria-label": "Code") %>
+  <%= poetry_input(id: "gate-phone", name: "phone", mask: "(999) 999-9999", value: digit * 10, "aria-label": "Phone") %>
+  <%# Half filled, its empty places always drawn. %>
+  <%= poetry_input(id: "gate-day", name: "day", mask: "99/99", value: digit * 2, "aria-label": "Day",
+                   data: { "poetry--core--mask-always-show-mask-value": true }) %>
+  <%# Nothing in it until the server says c. %>
+  <%= poetry_input(id: "gate-post", name: "post", mask: "99-99", value: (digit * 4 if @picks == "c"), "aria-label": "Post") %>
+  <%= poetry_field(id: "gate-seats", label_text: "Seats #{@picks}") do |field| %>
+    <%= poetry_number_field(name: "seats", value: digit.to_i, **field.control_attributes) %>
+  <% end %>
+</form>
+
+<%= poetry_questionnaire(url: "/mgate/fields", id: "gate", default_item: @question) do |quiz| %>
+  <% quiz.with_progress %>
+  <% quiz.with_item(name: "one", title: "One of three", required: true) do |item| %>
+    <% %w[a b c].each { |value| item.with_choice(value: value, label: value, checked: value == @picks) } %>
+  <% end %>
+  <% quiz.with_item(name: "some", title: "Some of three", multiple: true) do |item| %>
+    <% %w[a b c].each { |value| item.with_choice(value: value, label: value, checked: value == @picks) } %>
+  <% end %>
+  <% quiz.with_item(name: "words", title: "In words") do |item| %>
+    <% item.with_input(label: "Words", value: (@picks if @picks != "a")) %>
+  <% end %>
+<% end %>

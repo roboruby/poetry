@@ -18,12 +18,15 @@
 # person's or the server's, and a reset gives the server's last. Poetry's
 # own controls over a hidden input are held to the same on a page of their
 # own, with a table whose ticks stay with their rows
-# (support/morph_choices.rb), and the date and time fields, whose segments
-# the browser builds, on another (support/morph_dates.rb).
+# (support/morph_choices.rb), the date and time fields, whose segments the
+# browser builds, on another (support/morph_dates.rb), and the fields that
+# draw what is typed into them, with a questionnaire, on a third
+# (support/morph_fields.rb).
 # Browser-gated like morph_identity.
 
 require_relative "support/morph_choices"
 require_relative "support/morph_dates"
+require_relative "support/morph_fields"
 
 namespace :test do
   desc "Morph state gate: client-changed state survives a Turbo morph, server changes still land"
@@ -548,6 +551,7 @@ namespace :test do
 
     failures.concat(PoetryMorphChoices.new(session).failures)
     failures.concat(PoetryMorphDates.new(session).failures)
+    failures.concat(PoetryMorphFields.new(session).failures)
 
     if failures.any?
       abort "Morph state gate FAILED:\n  #{failures.join("\n  ")}\n  after: #{after.inspect}\n  " \
@@ -568,6 +572,7 @@ namespace :test do
          "a box, a switch, a select-all box, a tag and the browser's own controls each draw, say and post " \
          "one state through a morph, the person's while it differs from the server's, and a reset gives " \
          "the server's last; so does each control Poetry draws over a hidden input; and a tick in a table " \
-         "stays with its row whatever the render adds, takes away or moves"
+         "stays with its row whatever the render adds, takes away or moves; a code, a masked field and a " \
+         "questionnaire draw what they post, a caret stays where it was, and the question a person went to stays open"
   end
 end

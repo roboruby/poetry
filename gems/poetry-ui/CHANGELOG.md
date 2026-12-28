@@ -53,6 +53,7 @@
 
 ### Fixed
 
+- `poetry_questionnaire` draws one choice where one is taken after a live update, and keeps the question a person went to open. The server's choice was drawn beside theirs, and after any update past the first question the one on show took no press and its Next button was gone.
 - The buttons of a `poetry_number_field` inside a field keep the field's name ("Increase Seats") through a live update.
 - `poetry_input(mask:)` shows the server's new value after a live update when no one has touched the field. It kept the old one and posted it. What a person has typed stays, and a form reset shows the server's value through the mask.
 - `poetry_input_otp` shows the code it posts after a live update (a Turbo morph). It kept what a person had typed and drew the server's digits over it.

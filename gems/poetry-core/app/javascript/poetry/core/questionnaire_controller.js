@@ -1,4 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
+import { useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
+import { ownsAttribute } from "@poetry/controllers/helpers/morph_guard"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 const ITEM = '[data-slot="questionnaire-item"]'
 const CHOICE = '[data-slot="questionnaire-choice"]'
@@ -21,6 +24,12 @@ const DESCRIPTION = '[data-slot="questionnaire-description"]'
  * letter/number shortcuts), and the data-attribute stamps the styling
  * contract reads. Answers are native radio/checkbox/text inputs - the
  * form serializes with zero JS.
+ *
+ * Under a Turbo morph each answer is kept or not as any form control is,
+ * and every stamp is derived again from the answers once it has passed,
+ * with no event. The question a person went to stays open until a full
+ * render, with what they skipped and what they were told is missing; one
+ * who has gone nowhere follows the question the server opens.
  */
 export default class QuestionnaireController extends Controller {
   // The events this controller dispatches (manifest surface).
@@ -43,6 +52,21 @@ export default class QuestionnaireController extends Controller {
    */
   connect() {
     this.#sync()
+
+    let left = null
+
+    useMorphChoice(this, {
+      choose: (served) => {
+        left = this.#left(served)
+        return {}
+      },
+      settle: () => this.#settle(left)
+    })
+  }
+
+  /** Unwires the morph listeners. */
+  disconnect() {
+    teardown(this)
   }
 
   // --- navigation actions -------------------------------------------------
@@ -116,7 +140,7 @@ export default class QuestionnaireController extends Controller {
       this.#items().forEach((item) => {
         delete item.dataset.skipped
         delete item.dataset.validated
-        item.querySelectorAll(TEXT_INPUT).forEach((input) => this.#stampFilled(input))
+        this.#stampAnswers(item)
         this.#setStatus(item)
         this.#syncInvalid(item)
       })
@@ -140,10 +164,7 @@ export default class QuestionnaireController extends Controller {
     if (!item) return
 
     delete item.dataset.skipped
-    item.querySelectorAll(CHOICE).forEach((choice) => {
-      const choiceInput = choice.querySelector(CHOICE_INPUT)
-      this.#stampChecked(choice, choiceInput)
-    })
+    this.#stampChoices(item)
     this.#setStatus(item)
     this.#syncInvalid(item)
   }
@@ -228,6 +249,51 @@ export default class QuestionnaireController extends Controller {
     const input = choice.querySelector(CHOICE_INPUT)
     input?.focus()
     input?.click()
+  }
+
+  // --- a live update ------------------------------------------------------
+
+  /**
+   * What a morph cannot be asked to keep, by the questions' names, read
+   * as it reaches the form.
+   *
+   * @param {Element} served - the form the server renders now
+   * @returns {{open: string | undefined, skipped: string[], validated: string[]}}
+   *   the question to be open afterwards (the person's once they have gone
+   *   to one still asked, else the server's), those skipped and those found wanting
+   */
+  #left(served) {
+    const active = this.#activeItem()
+    const moved = active && ownsAttribute(active, "data-active")
+    const offered = [...served.querySelectorAll(ITEM)].filter((item) => !item.disabled)
+    const theirs = moved && offered.find((item) => item.dataset.name === active.dataset.name)
+    const named = (mark) => this.#items().filter((item) => mark in item.dataset).map((item) => item.dataset.name)
+
+    return {
+      open: (theirs || offered.find((item) => item.hasAttribute("data-active")))?.dataset.name,
+      skipped: named("skipped"),
+      validated: named("validated")
+    }
+  }
+
+  /**
+   * Derives every stamp again after a morph, with no event and no move of
+   * the focus.
+   *
+   * @param {{open: string | undefined, skipped: string[], validated: string[]}} left - what #left read
+   */
+  #settle({ open, skipped, validated }) {
+    for (const item of this.#items()) {
+      item.toggleAttribute("data-skipped", skipped.includes(item.dataset.name))
+      item.toggleAttribute("data-validated", validated.includes(item.dataset.name))
+      this.#stampAnswers(item)
+      item.dataset.status = this.#status(item)
+      this.#syncInvalid(item)
+    }
+
+    const items = this.#enabledItems()
+
+    this.#show(items.find((item) => item.dataset.name === open) ?? items[0])
   }
 
   // --- internals ----------------------------------------------------------
@@ -349,6 +415,27 @@ export default class QuestionnaireController extends Controller {
     input.toggleAttribute("data-unchecked", !input.checked)
   }
 
+  /**
+   * Stamps an item's choices with what their inputs hold.
+   *
+   * @param {Element} item
+   */
+  #stampChoices(item) {
+    item.querySelectorAll(CHOICE).forEach((choice) => {
+      this.#stampChecked(choice, choice.querySelector(CHOICE_INPUT))
+    })
+  }
+
+  /**
+   * Stamps an item's choices and its text answer.
+   *
+   * @param {Element} item
+   */
+  #stampAnswers(item) {
+    this.#stampChoices(item)
+    item.querySelectorAll(TEXT_INPUT).forEach((input) => this.#stampFilled(input))
+  }
+
   #stampFilled(input) {
     const filled = input.value.trim() !== ""
     input.toggleAttribute("data-filled", filled)
@@ -362,6 +449,20 @@ export default class QuestionnaireController extends Controller {
       return
     }
 
+    this.#show(item)
+    this.dispatch("item-change", {
+      prefix: "poetry:questionnaire",
+      detail: { item: item.dataset.name },
+    })
+    if (focus) this.#focusFirstAnswer(item)
+  }
+
+  /**
+   * Shows one item alone, with the progress and the buttons it gives.
+   *
+   * @param {Element} [item]
+   */
+  #show(item) {
     this.#items().forEach((candidate) => {
       const active = candidate === item
       candidate.toggleAttribute("data-active", active)
@@ -370,11 +471,6 @@ export default class QuestionnaireController extends Controller {
     })
     this.#syncProgress()
     this.#syncButtons()
-    this.dispatch("item-change", {
-      prefix: "poetry:questionnaire",
-      detail: { item: item.dataset.name },
-    })
-    if (focus) this.#focusFirstAnswer(item)
   }
 
   #focusFirstAnswer(item) {
@@ -415,10 +511,7 @@ export default class QuestionnaireController extends Controller {
 
   #sync() {
     this.#items().forEach((item) => {
-      item.querySelectorAll(CHOICE).forEach((choice) => {
-        this.#stampChecked(choice, choice.querySelector(CHOICE_INPUT))
-      })
-      item.querySelectorAll(TEXT_INPUT).forEach((input) => this.#stampFilled(input))
+      this.#stampAnswers(item)
       this.#setStatus(item)
     })
     this.#syncProgress()
