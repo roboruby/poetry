@@ -25,7 +25,7 @@ module Poetry
                        "data-[status=pending]:*:data-[slot=trace-icon]:opacity-60 " \
                        "data-[status=running]:*:data-[slot=trace-title]:shimmer"
         element :icon, "cn-trace-icon flex shrink-0 items-center justify-center [&_svg]:pointer-events-none"
-        element :title, "min-w-0 truncate motion-reduce:shimmer-none"
+        element :title, "min-w-0 truncate motion-off:shimmer-none"
         element :description, "shrink-0 text-muted-foreground tabular-nums"
         element :collapsible, "flex w-full min-w-0 flex-col"
         element :collapsible_trigger, "cn-trace-collapsible-trigger group/trace-collapsible-trigger flex w-fit " \

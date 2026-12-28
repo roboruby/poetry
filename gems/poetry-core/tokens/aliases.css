@@ -217,3 +217,53 @@
     @slot;
   }
 }
+
+/* The shimmer on text that is loading follows data-motion on <html> too.
+   The vendored utility stops itself under the system's preference alone.
+   A second definition is written after the first, wherever the utility is
+   used and behind any variant, and before shimmer-once and
+   shimmer-reverse, which still have their say.
+
+   Under data-motion="full" it gives back what the stop took, in the
+   utility's own words, which test/poetry/core/shimmer_test.rb holds it
+   to. Under data-motion="reduce" it is the utility's own stop. */
+@utility shimmer {
+  @media (prefers-reduced-motion: reduce) {
+    :where(:root[data-motion="full"], :root[data-motion="full"] *)& {
+      background-image: var(
+        --shimmer-image,
+        linear-gradient(
+          calc(90deg + var(--shimmer-angle)),
+          var(--_base) calc(50% - var(--_spread)),
+          color-mix(in oklch, var(--_highlight), var(--_base) 50%)
+            calc(50% - var(--_spread) * 0.5),
+          var(--_highlight) 50%,
+          color-mix(in oklch, var(--_highlight), var(--_base) 50%)
+            calc(50% + var(--_spread) * 0.5),
+          var(--_base) calc(50% + var(--_spread))
+        )
+      );
+      -webkit-text-fill-color: var(--shimmer-text-fill, transparent);
+      animation: tw-shimmer var(--shimmer-duration, 2s) linear infinite;
+
+      &:where([dir="rtl"], [dir="rtl"] *) {
+        animation-direction: reverse;
+      }
+    }
+  }
+  :where(:root[data-motion="reduce"], :root[data-motion="reduce"] *)& {
+    animation: none;
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+/* The vendored file stops a plain .shimmer once more, outside every layer.
+   Under data-motion="full" that gives way to the utility above. */
+@media (prefers-reduced-motion: reduce) {
+  :where(:root[data-motion="full"]) .shimmer {
+    animation: revert-layer;
+    background-image: revert-layer;
+    -webkit-text-fill-color: revert-layer;
+  }
+}

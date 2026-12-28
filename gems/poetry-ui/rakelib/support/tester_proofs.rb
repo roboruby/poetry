@@ -234,6 +234,10 @@ class PoetryTesterProofs
     motion_variants_follow_the_page: "motion variants follow the page: an app's own element wearing motion-off: " \
                                      "is stilled where motion is reduced and nowhere else, by the system or by " \
                                      "data-motion on <html>",
+    motion_loading_text_shimmers_as_the_page_says: "motion of loading text: a trace step's title, an " \
+                                                   "attachment's and an app's own words shimmer where motion is " \
+                                                   "allowed and are plain text where it is reduced, by the " \
+                                                   "system or by data-motion on <html>",
     sheets_enter_from_their_starting_style: "sheet styled through the starting-style hook comes in from where " \
                                             "that style puts it, and never steps away from rest on the way",
     sidebars_enter_from_their_starting_style: "sidebar's dialog for a narrow window, styled through the " \
@@ -1880,6 +1884,24 @@ class PoetryTesterProofs
     end
   end
 
+  # Loading text shimmers by a gradient that travels behind letters that
+  # are not filled. Stilled, it has to be plain text again, whole: letters
+  # with no fill over no gradient would not be seen, and a gradient that
+  # stands still is not the text's colour everywhere. The app's own words
+  # have no part name, so Poetry's rule never reaches them.
+  def motion_loading_text_shimmers_as_the_page_says
+    { "trace/default" => '[data-slot="trace-line"][data-status="running"] > [data-slot="trace-title"]',
+      "attachment/uploading" => '[data-slot="attachment-title"]' }.each do |page, title|
+      in_each_motion_state("/previews/poetry/ui/#{page}") do |facts|
+        @session.execute_script(<<~JS)
+          document.body.insertAdjacentHTML("beforeend", `<div class="group/attachment" data-upload-state="uploading">
+            <span id="own-words" class="group-data-[upload-state=uploading]/attachment:shimmer">Loading</span></div>`)
+        JS
+        [title, "#own-words"].each { |words| shimmers!(facts, words) }
+      end
+    end
+  end
+
   # A message scroller's own button asks for a smooth scroll where motion
   # is allowed and for one at once where it is reduced; it asked for one at
   # once whatever was set. The reader wheels away from the end first, as a
@@ -3471,6 +3493,19 @@ class PoetryTesterProofs
     end
   ensure
     prefer("reduce")
+  end
+
+  # Holds loading words to the state the page is in.
+  def shimmers!(facts, words)
+    drawn = @session.evaluate_script(<<~JS, words)
+      (() => {
+        const style = getComputedStyle(document.querySelector(arguments[0]))
+        return [style.animationName, style.backgroundImage.includes("gradient") ? "gradient" : style.backgroundImage,
+                style.webkitTextFillColor === style.color ? "filled" : style.webkitTextFillColor]
+      })()
+    JS
+    wanted = facts[:still] ? %w[none none filled] : ["tw-shimmer", "gradient", "rgba(0, 0, 0, 0)"]
+    raise "#{facts[:label]}, #{words} is drawn #{drawn.inspect}, not #{wanted.inspect}" unless drawn == wanted
   end
 
   # Tells the browser what the person prefers; it holds across visits.

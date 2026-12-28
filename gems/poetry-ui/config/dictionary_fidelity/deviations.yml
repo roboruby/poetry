@@ -1822,3 +1822,10 @@ trace:
       - data-[status=pending]:opacity-60
       added:
       - data-[status=pending]:*:data-[slot=trace-icon]:opacity-60
+    trace-title:
+      reason: Under reduced motion the running step's words are plain text. The source asks
+        the system alone; motion-off reads data-motion on the page's html element first.
+      dropped:
+      - motion-reduce:shimmer-none
+      added:
+      - motion-off:shimmer-none

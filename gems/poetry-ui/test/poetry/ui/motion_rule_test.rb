@@ -70,6 +70,36 @@ module Poetry
         assert_empty Rule.variants_missing(merged.join("\n"))
       end
 
+      # The shimmer's three rules, one to a line, as a compile writes them.
+      def shimmer
+        query = "@media (prefers-reduced-motion: reduce)"
+        page = ->(word) { ":where(:root[data-motion=\"#{word}\"], :root[data-motion=\"#{word}\"] *).shimmer" }
+        ["@layer utilities { #{query} { #{page.call("full")} { animation: tw-shimmer 2s; } } }",
+         "@layer utilities { #{page.call("reduce")} { animation: none; } }",
+         "#{query} { :where(:root[data-motion=\"full\"]) .shimmer { animation: revert-layer; } }"]
+      end
+
+      def test_the_shimmer_follows_the_page_when_its_three_rules_are_there
+        assert_empty Rule.shimmer_missing(shimmer.join("\n"))
+        assert_equal Rule::SHIMMER.keys, Rule.shimmer_missing(".shimmer { animation: tw-shimmer 2s }")
+      end
+
+      def test_a_shimmer_rule_gone_or_saying_something_else_is_missed_by_name
+        shimmer.each_index do |at|
+          rest = shimmer.reject.with_index { |_, index| index == at }
+          changed = shimmer.tap { |all| all[at] = all[at].sub("animation:", "color:") }
+
+          assert_equal [Rule::SHIMMER.keys[at]], Rule.shimmer_missing(rest.join("\n"))
+          assert_equal [Rule::SHIMMER.keys[at]], Rule.shimmer_missing(changed.join("\n"))
+        end
+      end
+
+      def test_a_shimmer_rule_for_the_page_inside_a_media_query_is_missed
+        inside = shimmer.tap { |all| all[1] = "@media print { #{all[1]} }" }
+
+        assert_equal [Rule::SHIMMER.keys[1]], Rule.shimmer_missing(inside.join("\n"))
+      end
+
       def test_a_stylesheet_without_the_rule_lacks_all_of_it
         assert_equal ["transitions under the system's preference", "animations under the system's preference",
                       'transitions under data-motion="reduce"', 'animations under data-motion="reduce"'],

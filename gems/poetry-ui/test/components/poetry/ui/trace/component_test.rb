@@ -34,6 +34,7 @@ module Poetry
           assert_equal(%w[running error], fragment.css('[data-slot="trace-line"]').map { |line| line["data-status"] })
           assert_includes fragment.at_css('[data-slot="trace-line"]')["class"],
                           "data-[status=running]:*:data-[slot=trace-title]:shimmer"
+          assert_includes fragment.at_css('[data-slot="trace-title"]')["class"].split, "motion-off:shimmer-none"
         end
 
         def test_an_unknown_status_raises

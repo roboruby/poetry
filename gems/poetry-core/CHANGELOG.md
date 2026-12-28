@@ -41,6 +41,7 @@
 
 ### Fixed
 
+- The `shimmer` class follows `data-motion` on `<html>` before the system's preference, on any element. It read the system alone: under `data-motion="full"` it stood still where the system asks for less, and on an element of an app's own it went on under `data-motion="reduce"`. `tokens/aliases.css` defines the utility a second time beside the vendored one; an app gets it with its next `poetry:install`.
 - A form posts what its controls show after a Turbo morph. A morph changes an attribute before it compares the live value, and the guard judged the control only then, when one no one had touched already differed from its new default: a control a script had written, or a person had changed and changed back, kept its old value. A Checkbox or a Switch the server turned off was drawn off and posted on. The guard now decides as the morph reaches the control, for native checkboxes, radio buttons, selects and text fields alike. A value a person changed still stays; one changed back, or one the server has come to agree with, follows the server again.
 - Radio buttons of one name, and a select that takes one, keep a person's choice through a morph that names a third. The control they had chosen was kept and the server's was chosen after it, so theirs was let go.
 - A form reset after a morph gives what the server rendered last. A control a person had changed kept its old default with its value, so a reset went back to an earlier render. Only the value is the person's now.

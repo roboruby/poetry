@@ -39,6 +39,21 @@ module PoetryMotion
     # switches the variant on by itself.
     VARIANTS = { "motion-off" => %w[reduce full reduce], "motion-on" => %w[no-preference reduce full] }.freeze
 
+    # What has to be said of the shimmer beside the vendored utility, which
+    # stops itself under the system's preference alone: the at-rules around
+    # each rule, its selector, and what it says of the animation.
+    SHIMMER = {
+      "running under data-motion=\"full\"" => [["@media(prefers-reduced-motion:reduce)"],
+                                               ":where(:root[data-motion=full],:root[data-motion=full]*).shimmer",
+                                               "animation:tw-shimmer"],
+      "stopped under data-motion=\"reduce\"" => [[],
+                                                 ":where(:root[data-motion=reduce],:root[data-motion=reduce]*).shimmer",
+                                                 "animation:none"],
+      "running under data-motion=\"full\" past the vendored stop outside every layer" => [
+        ["@media(prefers-reduced-motion:reduce)"], ":where(:root[data-motion=full]).shimmer", "animation:revert-layer"
+      ]
+    }.freeze
+
     module_function
 
     # What is missing of the rule in a stylesheet: empty when it is whole,
@@ -77,6 +92,17 @@ module PoetryMotion
           "the page's" => [[], ":root[data-motion=#{page}]"] }.filter_map do |form, (media, scope)|
           "#{name}: in #{form} form" unless found.include?([media, ":where(#{scope},#{scope}*).#{name}\\:hidden"])
         end
+      end
+    end
+
+    # What is missing of the shimmer's own two answers to data-motion, in a
+    # compiled build that holds the plain class: empty when all are there.
+    def shimmer_missing(css)
+      found = rules(css).map do |around, selector, body|
+        [around.map { |rule| squeeze(rule) }.grep(/\A@media/), selectors(squeeze(selector)), squeeze(body)]
+      end
+      SHIMMER.filter_map do |what, (media, selector, said)|
+        what unless found.any? { |at, list, body| at == media && list.include?(selector) && body.include?(said) }
       end
     end
 

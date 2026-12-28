@@ -437,6 +437,13 @@ namespace :css do
               "(#{unheard.join("; ")}) - tokens/aliases.css defines motion-off: and motion-on:, each in two forms"
       end
 
+      shimmer = PoetryMotion::Rule.shimmer_missing(css)
+      unless shimmer.empty?
+        abort "reduced-motion probe FAILED: in #{build} the shimmer does not follow data-motion on <html> " \
+              "(not #{shimmer.join("; not ")}) - tokens/aliases.css defines the utility a second time, after the " \
+              "vendored one"
+      end
+
       missing = PoetryMotion::Rule.missing(css)
       next if missing.empty?
 
@@ -455,6 +462,6 @@ namespace :css do
 
     puts "reduced-motion contract verified in the compiled artifact (shimmer kill present, variants included; " \
          "the rule that stills named parts whole in both forms, plain and minified, outside every layer; " \
-         "motion-off: and motion-on: follow data-motion)"
+         "motion-off:, motion-on: and the shimmer follow data-motion)"
   end
 end

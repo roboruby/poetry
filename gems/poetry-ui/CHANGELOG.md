@@ -53,6 +53,7 @@
 
 ### Fixed
 
+- The words of a running Trace step and the title of an Attachment that uploads shimmer where the app says `data-motion="full"` on `<html>`, though the system asks for less. They stood still. Under `data-motion="reduce"` they are plain text, as under the system's preference. In the page the trace title's `motion-reduce:shimmer-none` class is now `motion-off:shimmer-none`.
 - An indeterminate Progress travels where the app says `data-motion="full"`, though the system asks for less, where it went on pulsing in place.
 - A Checkbox, a Switch and a Tag Group that posts its selection send what they show after a live update. When the server changed one no one had touched, the page drew the new state and the form posted the old. What a person changed still stays, and a form reset gives what the server rendered last, a mixed Checkbox included.
 - A Number Field no one has touched shows the server's new number after a live update. It showed the old one and posted the new.
