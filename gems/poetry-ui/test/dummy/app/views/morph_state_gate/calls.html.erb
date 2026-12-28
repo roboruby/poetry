@@ -1,0 +1,15 @@
+<%# An agent's calls to a tool of this page, by the calls cookie. The data
+    on the page and in the frame says which render they came with. %>
+<div id="gate-calls" data-render="<%= SecureRandom.hex(4) %>" class="mx-auto flex max-w-xl flex-col gap-6 p-8">
+  <%# What webmcp: "sections" writes where the app holds the agent gem,
+      which this host does not. %>
+  <% tools = Poetry::Ui::Tabs::Component.tool_definitions %>
+  <%= poetry_tabs(id: "gate-sections", label: "Plans",
+                  data: { controller: "poetry--agent--webmcp", "poetry--agent--webmcp-name-value": "sections",
+                          "poetry--agent--webmcp-tools-value": tools.to_json }) do |tabs| %>
+    <% %w[overview pricing faq].each { |value| tabs.with_tab(value.capitalize, value: value) { "The #{value}" } } %>
+  <% end %>
+  <%= render "morph_state_gate/call", id: "gate-ask", tab: @tab, ask: true %>
+  <%= render "morph_state_gate/call", id: "gate-act", tab: @tab, ask: false %>
+  <turbo-frame id="gate-calls-frame" src="/mgate/calls/framed" refresh="morph"></turbo-frame>
+</div>

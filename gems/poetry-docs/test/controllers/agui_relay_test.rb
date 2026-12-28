@@ -58,6 +58,16 @@ class AguiRelayTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "app not shown"
   end
 
+  test "each run of the stream makes the tab call anew, so a replay asks again" do
+    ids = Array.new(2) do
+      get "/demos/agui-relay/stream?s=1"
+      response.body[/id="agui-client-tool-([^"]+)"/, 1]
+    end
+
+    assert_match(/\Ac-tab-\h{8}\z/, ids.first)
+    assert_equal 2, ids.uniq.size
+  end
+
   test "continue resolves the client tool and points at the next run" do
     post "/demos/agui-relay/continue?s=1", params: { toolCallId: "c-tab", name: "poetry.sections.set_value",
                                                      content: '{"value":"pricing","changed":true}' }.to_json,

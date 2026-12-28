@@ -14,7 +14,8 @@
 # (a, b or c) is what the server has chosen in a form of boxes, tags and
 # native controls. The fields cookie says what the server renders of the
 # date and time fields, on a page of their own. The order cookie names
-# the fields given no id, in their order, on another.
+# the fields given no id, in their order, on another. The calls cookie
+# is the argument of the tool calls the server asks the page to run.
 class MorphStateGateController < ApplicationController
   layout "stable_id_gate"
 
@@ -61,6 +62,26 @@ class MorphStateGateController < ApplicationController
   # Fields given no id, in the order the order cookie names.
   def orders
     @order = cookies[:order].to_s.split(",")
+  end
+
+  # An agent's calls to a tool of the page, by the calls cookie: one that
+  # asks the person and one that does not, on the page and in a frame. The
+  # server goes on rendering them whatever the page answered.
+  def calls
+    @tab = cookies[:calls].presence || "pricing"
+  end
+
+  def framed_calls
+    @tab = cookies[:calls].presence || "pricing"
+    render layout: false
+  end
+
+  # What the page posts once a call is answered.
+  def answer_call = head(:no_content)
+
+  # A page without calls, to go to and come back from.
+  def away
+    render html: "Away", layout: true
   end
 
   def save

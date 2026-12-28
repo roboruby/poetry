@@ -1,0 +1,13 @@
+<%# An agent's call to the page's tabs, as the relay renders one: with
+    ask, inside a prompt that waits for the person, else run as it lands. %>
+<% bridge = "poetry--agent--agui-client-tool" %>
+<% call = { toolCallId: id, name: "poetry.sections.set_value", args: { value: tab } } %>
+<%= content_tag :div, id: id, hidden: !ask,
+                data: { controller: bridge, "#{bridge}-call-value": call.to_json, "#{bridge}-url-value": "/mgate/calls",
+                        "#{bridge}-confirm-value": (true if ask) } do %>
+  <% if ask %>
+    <p>Switch to <%= tab %>?</p>
+    <%= poetry_button(size: :sm, variant: :outline, data: { action: "#{bridge}#deny" }) { "Deny" } %>
+    <%= poetry_button(size: :sm, data: { action: "#{bridge}#approve" }) { "Approve" } %>
+  <% end %>
+<% end %>

@@ -21,6 +21,11 @@
       registerPoetryControllers(application)
       await application.start()
       await import("/vendor/turbo.es2017-esm.js")
+      // The agent runtime, on the one page that holds an agent's calls.
+      if (document.getElementById("gate-calls")) {
+        const { registerPoetryAgent } = await import("@poetry/agent")
+        registerPoetryAgent(application)
+      }
       document.documentElement.dataset.poetryReady = "true"
     </script>
     <%= poetry_id_integrity_script(force: true) %>

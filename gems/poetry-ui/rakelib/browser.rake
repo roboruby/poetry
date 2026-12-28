@@ -231,16 +231,27 @@ namespace :browser do
     abort "missing #{stimulus} - run npm install in poetry-core" unless stimulus.exist?
     FileUtils.cp(stimulus, dir.join("stimulus.js"))
 
+    # The agent runtime from the gem next door, for the morph state gate's
+    # page of an agent's calls.
+    agent_src = File.expand_path("../../poetry-agent/app/javascript/poetry/agent", __dir__)
+    agent_dest = dir.join("poetry/agent")
+    FileUtils.rm_rf(agent_dest)
+    FileUtils.cp_r(agent_src, agent_dest)
+
     # (c) The importmap resolving the bare specifiers to the copied files -
     # the same shape poetry-core's config/importmap.rb pins in a real host.
     imports = {
       "@hotwired/stimulus" => "/assets/stimulus.js",
-      "@poetry/controllers" => "/assets/poetry/controllers/index.js"
+      "@poetry/controllers" => "/assets/poetry/controllers/index.js",
+      "@poetry/agent" => "/assets/poetry/agent/index.js"
     }
     Dir.glob("**/*.js", base: js_dest).sort.each do |rel|
       next if rel == "index.js"
 
       imports["@poetry/controllers/#{rel.delete_suffix(".js")}"] = "/assets/poetry/controllers/#{rel}"
+    end
+    Dir.glob("**/*.js", base: agent_dest).sort.each do |rel|
+      imports["@poetry/agent/#{rel.delete_suffix(".js")}"] = "/assets/poetry/agent/#{rel}" unless rel == "index.js"
     end
     File.write(dir.join("importmap.json"), JSON.pretty_generate({ "imports" => imports }))
 

@@ -5,7 +5,9 @@
 # the browser executing the agent's frontend tool call through the
 # registrar and POSTing its result back (continue), and an interrupt
 # answered as a URL decision. The whole state is the URL (?s=run&d=decision),
-# so every point is shareable and every stream replays byte-identical.
+# so every point is shareable and every stream replays the same, but for
+# the id of the tab tool's call: each run of it is a new call, and the
+# browser runs a call once.
 module Poetry
   module Docs
     class AguiRelayController < ApplicationController
@@ -35,7 +37,8 @@ module Poetry
         relay.mark_seen(transcript.messages.map(&:id))
 
         write_stream(Poetry::Agent::AGUI::TurboStream.remove(NEXT_ID))
-        AguiReplay.events(index, decision: decision, email: email).each do |event|
+        AguiReplay.events(index, decision: decision, email: email,
+                                 tab_call: "c-tab-#{SecureRandom.hex(4)}").each do |event|
           pause(event["_sleep"])
           relay.apply(event.except("_sleep")).each { |html| write_stream(html) }
         end

@@ -48,6 +48,7 @@
 
 - The Stable IDs guide says what a live update does with text typed in a field with no `id:`, and which fields need one (`#typed-text`): those that share a name or are named by their place in a list. The guide on where state lives says the same in short.
 
+- The AG-UI relay demo asks again when it is replayed: each run of its stream gives the tab tool's call an id of its own, since the browser now answers a call once (see poetry-agent). The AG-UI guide says what makes a call the same one.
 - The chevron in three of the Collapsible's examples (With icon, Settings panel and File tree) turns as its section opens. It never moved: the class on the trigger asked for an icon that is the button's own child (`[&[aria-expanded=true]>svg]:rotate-180`), and a Button holds its words and icons in a label of their own. The examples now say `[&[aria-expanded=true]_svg]:rotate-180`; one you copied from here needs the same change.
 - The Chart.js adapter's guide says that such a chart follows the motion setting, and what an adapter of your own is given to do the same: `prefersReducedMotion()` among its helpers and an optional `motionChanged`.
 - The Accessibility guide says that the arrow that opens a tree's row goes to the first row inside one already open.

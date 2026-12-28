@@ -42,10 +42,11 @@ module Poetry
         # @param index [Integer] 1 to 4
         # @param decision [Boolean, nil] the approval answer (run 3)
         # @param email [String, nil] the reminder email the trial surface posted (run 4)
+        # @param tab_call [String] the id of the tab tool's call (run 1)
         # @return [Array<Hash>] AG-UI events; `_sleep` is docs pacing, not protocol
-        def events(index, decision: nil, email: nil)
+        def events(index, decision: nil, email: nil, tab_call: "c-tab")
           case index
-          when 1 then run_one
+          when 1 then run_one(tab_call)
           when 2 then run_two
           when 3 then run_three(decision)
           else run_four(email)
@@ -159,7 +160,7 @@ module Poetry
 
         private
 
-        def run_one
+        def run_one(tab_call)
           [
             run_started("r1"),
             *reasoning("m1-thinking", "The team size points at the Team plan; the plans tool has the current numbers."),
@@ -181,9 +182,9 @@ module Poetry
             { "type" => "STATE_SNAPSHOT", "snapshot" => { "recommended" => "Team", "seats" => 10 } },
             { "type" => "STATE_DELTA", "delta" => [ { "op" => "add", "path" => "/monthly", "value" => 120 } ] },
             *text("m1", "Team is $12 a seat, so $120 a month for ten. I'll switch you to the pricing tab."),
-            tool_start("c-tab", CLIENT_TOOL, "m1"),
-            { "type" => "TOOL_CALL_ARGS", "toolCallId" => "c-tab", "delta" => '{"value":"pricing"}', "_sleep" => 200 },
-            { "type" => "TOOL_CALL_END", "toolCallId" => "c-tab" },
+            tool_start(tab_call, CLIENT_TOOL, "m1"),
+            { "type" => "TOOL_CALL_ARGS", "toolCallId" => tab_call, "delta" => '{"value":"pricing"}', "_sleep" => 200 },
+            { "type" => "TOOL_CALL_END", "toolCallId" => tab_call },
             run_finished("r1")
           ]
         end

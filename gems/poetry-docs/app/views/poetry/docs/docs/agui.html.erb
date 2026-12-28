@@ -518,6 +518,14 @@
         back as JSON. Your continue endpoint resolves the call and starts the next
         run from the transcript.
       </p>
+      <p>
+        A call runs once. The browser remembers the calls it has answered by their
+        id, tool and arguments, so a live update that renders an answered call
+        again, or a page left and come back to, leaves it answered. A call whose
+        arguments you change is another call: it asks again where it asks. Give
+        every call an id of its own, as the protocol does. A scripted agent that
+        uses one id again finds its call already answered.
+      </p>
     <% end %>
     <%= poetry_code_block(code: continue_source, language: "ruby", label: "The continue endpoint") %>
     <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
@@ -641,7 +649,8 @@
       <h2 id="development">Deterministic development</h2>
       <p>
         Script the agent while you build. The demo's replay is a plain Ruby module
-        returning event arrays per run, so every stream replays byte-identical and
+        returning event arrays per run, so every stream replays the same (but for a new id
+        on each run of a frontend tool's call) and
         the integration tests assert on real Turbo Streams with no model and no key.
         A recorded run is also the fastest way to shape the row partial before an
         agent exists: push it through a <code>Pipeline</code> and hand what comes

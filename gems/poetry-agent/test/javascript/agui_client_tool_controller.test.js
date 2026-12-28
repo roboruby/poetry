@@ -15,6 +15,9 @@ const TOOLS = [
     annotations: { readOnlyHint: false, untrustedContentHint: false }, executes: "poetry--core--fake-tabs#setValue" }
 ]
 
+const CALL = "data-poetry--agent--agui-client-tool-call-value"
+const DONE = "data-poetry--agent--agui-client-tool-done-value"
+
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 const mountPage = () => {
@@ -142,6 +145,156 @@ describe("poetry--agent--agui-client-tool", () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ toolCallId: "c4", name: "poetry.sections.set_value", declined: true })
     expect(declined).toHaveBeenCalledWith(expect.objectContaining({ toolCallId: "c4", declined: true }))
     expect(document.getElementById("tabs").getAttribute("data-poetry--core--fake-tabs-value-value")).toBeNull()
+  })
+
+  // A live update writes the server's attributes over the element: the
+  // call it says, and no mark.
+  const update = async (element, call) => {
+    element.removeAttribute(DONE)
+    element.setAttribute(CALL, JSON.stringify(call))
+    await flush()
+    await flush()
+  }
+  const asking = (call, answers = "approve") => {
+    const element = bridge(call)
+    element.setAttribute("data-poetry--agent--agui-client-tool-confirm-value", "true")
+    element.innerHTML = `<button data-action="poetry--agent--agui-client-tool#${answers}">Answer</button>`
+    return element
+  }
+  const answers = () => {
+    const posted = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("", { status: 200 }))
+    return () => posted.mock.calls.map(([, init]) => { const body = JSON.parse(init.body); return body.declined ? "no" : body.content })
+  }
+  const press = async (element) => { element.querySelector("button").click(); await flush(); await flush() }
+  const ran = (value) => `{"value":"${value}","changed":true}`
+  const calls = (id, value) => ({ toolCallId: id, name: "poetry.sections.set_value", args: { value } })
+
+  it("keeps an answered call answered through a live update that repeats it", async () => {
+    const posted = answers()
+    const element = asking(calls("again-1", "pricing"))
+    await flush()
+    await press(element)
+
+    await update(element, { args: { value: "pricing" }, name: "poetry.sections.set_value", toolCallId: "again-1" })
+    expect(element.getAttribute(DONE)).toBe("true")
+    expect(element.hidden).toBe(true)
+    await press(element)
+    element.remove()
+    await flush()
+    document.getElementById("chat").append(element)
+    await flush()
+    expect(posted()).toEqual([ran("pricing")])
+  })
+
+  it("does not run an answered call for a press in the same task as the update", async () => {
+    const posted = answers()
+    const element = asking(calls("again-2", "pricing"), "deny")
+    await flush()
+    await press(element)
+    element.removeAttribute(DONE)
+    await press(element)
+    expect(posted()).toEqual(["no"])
+  })
+
+  it("does not run an answered call another element holds", async () => {
+    const posted = answers()
+    bridge(calls("again-3", "pricing")).id = "first"
+    await flush()
+    await flush()
+    const second = bridge(calls("again-3", "pricing"))
+    await flush()
+    expect(second.getAttribute(DONE)).toBe("true")
+    expect(second.hidden).toBe(true)
+    expect(posted()).toEqual([ran("pricing")])
+  })
+
+  it("asks again for a call the server changed after the answer, and once", async () => {
+    const posted = answers()
+    const element = asking(calls("new-1", "pricing"))
+    await flush()
+    await press(element)
+
+    await update(element, calls("new-1", "overview"))
+    expect(element.hidden).toBe(false)
+    expect(element.hasAttribute(DONE)).toBe(false)
+    expect(posted()).toEqual([ran("pricing")])
+    await press(element)
+    expect(posted()).toEqual([ran("pricing"), ran("overview")])
+
+    await update(element, calls("new-1", "pricing"))
+    await press(element)
+    expect(element.hidden).toBe(true)
+    expect(posted()).toEqual([ran("pricing"), ran("overview")])
+  })
+
+  it("does not give an answer to a call that changed under the press", async () => {
+    const posted = answers()
+    for (const say of ["approve", "deny"]) {
+      const element = asking(calls(`under-${say}`, "pricing"), say)
+      await flush()
+      element.setAttribute(CALL, JSON.stringify(calls(`under-${say}`, "overview")))
+      await press(element)
+      expect(element.hidden).toBe(false)
+    }
+    expect(posted()).toEqual([])
+  })
+
+  it("asks for a call that changed while its element was off the page", async () => {
+    answers()
+    const element = asking(calls("new-2", "pricing"))
+    await flush()
+    await press(element)
+    element.remove()
+    await flush()
+    await update(element, calls("new-2", "overview"))
+    document.getElementById("chat").append(element)
+    await flush()
+    expect(element.hidden).toBe(false)
+  })
+
+  it("runs a changed call that asks nothing, once", async () => {
+    const posted = answers()
+    const element = bridge(calls("new-3", "pricing"))
+    await flush()
+    await flush()
+    await update(element, calls("new-3", "overview"))
+    await update(element, calls("new-3", "overview"))
+    expect(element.getAttribute(DONE)).toBe("true")
+    expect(posted()).toEqual([ran("pricing"), ran("overview")])
+  })
+
+  it("leaves a prompt nobody answered as the server renders it", async () => {
+    const posted = answers()
+    const element = asking(calls("new-4", "pricing"))
+    element.hidden = true
+    await flush()
+    await update(element, calls("new-4", "overview"))
+    expect(element.hidden).toBe(true)
+    expect(posted()).toEqual([])
+  })
+
+  it("takes the server's word that a call is done", async () => {
+    const posted = answers()
+    const element = bridge(calls("done-1", "pricing"))
+    element.setAttribute(DONE, "true")
+    await flush()
+    element.setAttribute(CALL, JSON.stringify(calls("done-1", "overview")))
+    await flush()
+    element.removeAttribute(DONE)
+    await flush()
+    expect(element.getAttribute(DONE)).toBe("true")
+    expect(posted()).toEqual([])
+  })
+
+  it("posts an answer where its call said, whatever an update says by then", async () => {
+    const posted = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("", { status: 200 }))
+    const element = bridge(calls("url-1", "pricing"), "/first")
+    document.addEventListener("poetry:agui:client-tool-executed", () => {
+      element.setAttribute("data-poetry--agent--agui-client-tool-url-value", "/second")
+    }, { once: true })
+    await flush()
+    await flush()
+    expect(posted.mock.calls.map(([url]) => url)).toEqual(["/first"])
   })
 
   it("installs the versioned replace stream action once when Turbo is present", () => {

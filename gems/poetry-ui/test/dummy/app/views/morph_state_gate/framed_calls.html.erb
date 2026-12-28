@@ -1,0 +1,6 @@
+<turbo-frame id="gate-calls-frame">
+  <div id="gate-framed-calls" data-render="<%= SecureRandom.hex(4) %>">
+    <%= render "morph_state_gate/call", id: "gate-framed-ask", tab: @tab, ask: true %>
+    <%= render "morph_state_gate/call", id: "gate-framed-act", tab: @tab, ask: false %>
+  </div>
+</turbo-frame>
