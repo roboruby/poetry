@@ -236,9 +236,13 @@ function hasExitAnimation(element) {
   return animated || transitioned
 }
 
-// Whether the element runs an animation or a transition that will end by
-// itself. One that repeats for ever or follows a scroll is no exit, and
-// where getAnimations is missing nothing is known to run.
+/**
+ * Whether the element runs an animation or a transition that will end by
+ * itself. One that repeats for ever or follows a scroll is no exit, and
+ * where getAnimations is missing nothing is known to run.
+ * @param {Element} element the part that is closing
+ * @returns {boolean} true while an exit runs
+ */
 function stillRunning(element) {
   if (typeof element.getAnimations !== "function") return false
 

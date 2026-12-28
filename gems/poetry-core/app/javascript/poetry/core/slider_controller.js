@@ -193,8 +193,10 @@ export default class SliderController extends Controller {
     return given.length > 0 ? given.map(Number) : this.#readThumbs([...thumbs])
   }
 
-  // The words on the thumbs are the server's again once a morph has
-  // passed. A person's value is held to the bounds it may have moved.
+  /**
+   * The words on the thumbs are the server's again once a morph has
+   * passed. A person's value is held to the bounds it may have moved.
+   */
   #settle() {
     this.#serverTexts = this.#writtenTexts()
     if (this.hasServedValue) {
@@ -609,6 +611,11 @@ export default class SliderController extends Controller {
     return this.#readThumbs(this.thumbTargets)
   }
 
+  /**
+   * The values these thumbs say, or one thumb at the lowest when none says any.
+   * @param {Element[]} thumbs the thumbs, in order
+   * @returns {number[]} their values
+   */
   #readThumbs(thumbs) {
     const values = thumbs
       .map((thumb) => Number(thumb.getAttribute("aria-valuenow")))

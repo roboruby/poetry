@@ -2780,6 +2780,18 @@ class PoetryTesterProofs
       e.message.include?("no sortable column")
     end
     raise "a column with no sort link was sorted" unless unknown
+
+    # A filter the page does not answer is said, not taken as done.
+    @session.execute_script("addEventListener('submit', (event) => { event.preventDefault(); " \
+                            "event.stopImmediatePropagation() }, true)")
+    unanswered = begin
+      Capybara.using_wait_time(0.5) { table.filter("nobody") }
+      "nothing"
+    rescue Capybara::ExpectationNotMet => e
+      e.message
+    end
+    raise "a filter with no answer said #{unanswered}" unless
+      unanswered == 'the address never carried q="nobody" after filtering'
   end
 
   # The widths a resizable table's handles say, while the window changes
