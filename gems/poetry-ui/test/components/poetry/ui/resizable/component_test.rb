@@ -29,8 +29,8 @@ module Poetry
         def test_a_handle_reports_the_panel_before_it_within_that_panels_bounds
           html = render_group do |group|
             group.with_panel(default_size: 25, min_size: 15, max_size: 40) { "sidebar" }
-            group.with_panel { "content" }
-            group.with_panel { "inspector" }
+            group.with_panel(default_size: 33) { "content" }
+            group.with_panel(default_size: 42) { "inspector" }
           end
           first, second = html.css('[data-slot="resizable-handle"]')
           panels = html.css('[data-slot="resizable-panel"]').map { |panel| panel["id"] }
@@ -39,6 +39,22 @@ module Poetry
                        first.to_h.values_at("aria-valuenow", "aria-valuemin", "aria-valuemax", "aria-controls")
           assert_equal ["33", "10", "90", panels[1]],
                        second.to_h.values_at("aria-valuenow", "aria-valuemin", "aria-valuemax", "aria-controls")
+        end
+
+        def test_a_handle_says_the_share_its_panel_is_drawn_at
+          said = lambda do |*sizes|
+            html = render_group { |group| sizes.each { |size| group.with_panel(default_size: size) { "panel" } } }
+            html.css('[data-slot="resizable-handle"]').map { |handle| handle["aria-valuenow"] }
+          end
+
+          assert_equal ["33"], said.call(25, nil)
+          assert_equal ["50"], said.call(100, 100)
+          assert_equal %w[17 33], said.call(10, 20, 30)
+          assert_equal %w[33 33], said.call(nil, nil, nil)
+          assert_equal ["40"], said.call(40, 60)
+          assert_equal ["0"], said.call(0, 0)
+          assert_equal ["49"], said.call(49.46875, 50.40625), "percentages a hair off 100 are said as they are"
+          assert_equal ["50"], said.call(49.4, 50), "and no more than a hair"
         end
 
         def test_a_handle_crosses_the_groups_axis_and_shows_its_grip_when_asked

@@ -232,9 +232,10 @@ class PoetryTesterProofs
     text_sides_questionnaire_keys_go_to_their_side: "questionnaire's arrow key does what the button on its side " \
                                                     "does, left to right and right to left",
     text_sides_resizable_goes_to_the_side_sent: "resizable's handle goes to the side of the arrow key pressed and " \
-                                                "with the pointer that drags it, and says the size its first " \
-                                                "panel is drawn at, Home and End too, left to right and right " \
-                                                "to left; a vertical one goes up and down",
+                                                "with the pointer that drags it, as far as it goes, and says " \
+                                                "the size its first panel is drawn at, Home and End too, " \
+                                                "left to right and right to left; a vertical one goes up " \
+                                                "and down",
     text_sides_combobox_chips_keys_go_to_their_side: "combobox's arrow key goes to the chip on its side, from " \
                                                      "the input and from chip to chip, and the other one moves " \
                                                      "the caret in what is typed, left to right and right to left",
@@ -3230,7 +3231,8 @@ class PoetryTesterProofs
 
   # Right to left a group's first panel is on the right, and the handle went
   # the other way: an arrow key moved it from the side pressed, and a drag
-  # from the pointer.
+  # from the pointer. The preview's sizes, 25 and an even share, add up to
+  # 75: a drag of 80px moved the handle 106.
   def text_sides_resizable_goes_to_the_side_sent
     ARROWS.each do |direction, (onward, back)|
       visit("/previews/poetry/ui/resizable/default")
@@ -3239,9 +3241,12 @@ class PoetryTesterProofs
         resizable_moves("#{direction}, #{key}", side) { |handle| handle.send_keys(key) }
       end
       toward = back == :left ? -80 : 80
-      resizable_moves("#{direction}, a drag of #{toward}px", toward.positive? ? :> : :<) do |handle|
+      visit("/previews/poetry/ui/resizable/default")
+      write_direction(direction)
+      moved = resizable_moves("#{direction}, a drag of #{toward}px", toward.positive? ? :> : :<) do |handle|
         drag_across(handle, toward)
       end
+      raise "#{direction}: a drag of #{toward}px moved the handle #{moved}px" unless (moved - toward).abs <= 1
     end
     resizable_stays_vertical
   end
@@ -3763,18 +3768,19 @@ class PoetryTesterProofs
     to, said, share = resizable_drawn
     raise "#{what}: the handle went from #{from}px to #{to}px" unless to.public_send(side, from)
     raise "#{what}: it says #{said} and its first panel is drawn at #{share}" unless (said - share).abs <= 1
+
+    to - from
   end
 
-  # Where the handle stands, what it says, and the share of the two panels'
-  # sizes, out of their sum, that the first is drawn at.
+  # Where the handle stands, what it says, and the percentage of the two
+  # panels that the first is drawn at.
   def resizable_drawn
     @session.evaluate_script(<<~JS)
       (() => {
         const handle = document.querySelector("[data-slot=resizable-handle]")
         const [first, second] = [...document.querySelectorAll("[data-slot=resizable-panel]")]
         const [one, two] = [first, second].map((panel) => panel.getBoundingClientRect().width)
-        const sum = parseFloat(first.style.flexGrow) + parseFloat(second.style.flexGrow)
-        return [handle.getBoundingClientRect().x, Number(handle.getAttribute("aria-valuenow")), one / (one + two) * sum]
+        return [handle.getBoundingClientRect().x, Number(handle.getAttribute("aria-valuenow")), one / (one + two) * 100]
       })()
     JS
   end

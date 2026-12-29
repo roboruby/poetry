@@ -115,6 +115,17 @@ module Poetry
           panel.default_size || (100.0 / panel_defs.size).round(2)
         end
 
+        # The percentage of the group a panel is drawn at, rounded: its size,
+        # but where the sizes given do not add up to 100 the browser shares
+        # the room by what they do add up to.
+        # @api private
+        def share_of(panel)
+          total = panel_defs.sum { |each_panel| size_of(each_panel) }
+          return size_of(panel).round if total.zero? || (total - 100).abs <= 0.125
+
+          (size_of(panel) * 100.0 / total).round
+        end
+
         # The root's attributes: this component's markup over the core default.
         def root_attributes
           super(
@@ -149,7 +160,7 @@ module Poetry
             "aria-controls" => panel_id(index),
             # Server-rendered initial value (the controller reconciles on
             # connect) - the splitter announces even before JS.
-            "aria-valuenow" => size_of(before).round,
+            "aria-valuenow" => share_of(before),
             # The announced bounds fall back to 10/90 percent when the
             # panel declares no min_size:/max_size: clamp.
             "aria-valuemin" => before.min_size || 10,
@@ -175,7 +186,7 @@ module Poetry
           @instance_id ||= poetry_instance_id("poetry-resizable")
         end
 
-        private :panel_defs, :size_of, :panel_attributes, :handle_attributes, :panel_id
+        private :panel_defs, :size_of, :share_of, :panel_attributes, :handle_attributes, :panel_id
       end
     end
   end

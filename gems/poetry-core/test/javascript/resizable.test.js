@@ -102,6 +102,66 @@ describe("poetry--core--resizable", () => {
     expect(detail).toEqual({ sizes: [45, 55] })
   })
 
+  describe("with sizes that do not add up to 100", () => {
+    const press = (key) => el("handle").dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
+    const start = async (a, b) => {
+      el("group").removeAttribute("data-controller")
+      await nextFrame()
+      el("a").style.flexGrow = a
+      el("b").style.flexGrow = b
+      el("group").setAttribute("data-controller", "poetry--core--resizable")
+      await nextFrame()
+    }
+
+    it("the handle says the share its panel is drawn at, and nothing is written until a resize", async () => {
+      await start(25, 50)
+
+      expect(el("handle").getAttribute("aria-valuenow")).toBe("33")
+      expect(sizes()).toEqual([25, 50])
+      pointer("pointerdown", el("handle"), { x: 200 })
+      expect(sizes()).toEqual([25, 50])
+    })
+
+    it("a drag goes as far as the pointer, and the sizes are percentages from then on", async () => {
+      await start(25, 50)
+      let detail = null
+      el("group").addEventListener("poetry:resizable:resize", (event) => { detail = event.detail })
+
+      pointer("pointerdown", el("handle"), { x: 200 })
+      pointer("pointermove", el("handle"), { x: 240 }) // +10% of the group
+
+      expect(sizes()).toEqual([43.33, 56.67])
+      expect(detail).toEqual({ sizes: [43.33, 56.67] })
+      expect(el("handle").getAttribute("aria-valuenow")).toBe("43")
+    })
+
+    it("the keys step and jump by percentages, within the bounds the handle says", async () => {
+      await start(100, 100)
+
+      press("ArrowRight")
+      expect(sizes()).toEqual([55, 45])
+      press("Home")
+      expect(sizes()).toEqual([20, 80])
+      press("End")
+      expect(sizes()).toEqual([80, 20])
+    })
+
+    it("a third panel keeps the share it is drawn at", async () => {
+      await start(10, 20)
+      el("b").insertAdjacentHTML("afterend", '<div id="c" data-slot="resizable-panel" style="flex: 30 1 0px"></div>')
+
+      press("ArrowRight")
+      expect([...sizes(), parseFloat(el("c").style.flexGrow)]).toEqual([21.67, 28.33, 50])
+    })
+
+    it("shares rounded to a hair off 100 are percentages as they are", async () => {
+      await start(33.33, 66.66)
+
+      press("ArrowRight")
+      expect(sizes()).toEqual([38.33, 61.66])
+    })
+  })
+
   describe("under dir=\"rtl\", where the preceding panel is on the right", () => {
     const press = (key) => el("handle").dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
 

@@ -9,13 +9,19 @@ const HANDLE_SELECTOR = '[data-slot="resizable-handle"]'
 const KEY_STEP = 5 // percent per arrow press (the APG "larger than one pixel" step)
 const DEFAULT_MIN = 10
 const DEFAULT_MAX = 90
+// How far from 100 even shares may add up once each is rounded (three
+// panels of 33.33): percentages all the same.
+const ROUNDING = 0.125
 
 // The component-facing event namespace (the poetry:<component> rule).
 const EVENT_PREFIX = "poetry:resizable"
 
 /**
  * The Resizable engine, decided NATIVE: no panel library -
- * panels are flex children whose flex-grow IS the percentage, and this
+ * panels are flex children whose flex-grow IS the percentage (where the
+ * sizes given add up to 100; the browser shares the room by what they add
+ * up to, so sizes that do not are read as the shares they are drawn at,
+ * and the first resize writes them so), and this
  * controller implements the APG window-splitter on the handles: pointer
  * drag redistributes the two adjacent panels (clamped to each panel's
  * min/max), arrows step, Home/End jump the range, and every move writes
@@ -89,7 +95,7 @@ export default class ResizableController extends Controller {
     this.#drag = {
       pointerId: event.pointerId, handle, before, after,
       start: this.#along(event), sign: this.#towardEnd(),
-      beforeSize: this.#sizeOf(before), afterSize: this.#sizeOf(after)
+      beforeSize: this.#shareOf(before), afterSize: this.#shareOf(after)
     }
     handle.setPointerCapture(event.pointerId)
   }
@@ -139,11 +145,11 @@ export default class ResizableController extends Controller {
     const [decrease, increase] = this.orientationValue === "vertical"
       ? ["ArrowUp", "ArrowDown"]
       : directionOf(this.element) === "rtl" ? ["ArrowRight", "ArrowLeft"] : ["ArrowLeft", "ArrowRight"]
-    const pool = this.#sizeOf(before) + this.#sizeOf(after)
+    const pool = this.#shareOf(before) + this.#shareOf(after)
     let target
 
-    if (event.key === decrease) target = this.#sizeOf(before) - KEY_STEP
-    else if (event.key === increase) target = this.#sizeOf(before) + KEY_STEP
+    if (event.key === decrease) target = this.#shareOf(before) - KEY_STEP
+    else if (event.key === increase) target = this.#shareOf(before) + KEY_STEP
     else if (event.key === "Home") target = this.#minOf(before)
     else if (event.key === "End") target = pool - this.#minOf(after)
     else return
@@ -161,6 +167,7 @@ export default class ResizableController extends Controller {
       this.#maxOf(before), pool - this.#minOf(after)
     )
 
+    this.#writeShares()
     this.#write(before, beforeSize)
     this.#write(after, pool - beforeSize)
     this.dispatch("resize", { prefix: EVENT_PREFIX, detail: { sizes: this.#panels().map((panel) => this.#sizeOf(panel)) } })
@@ -172,12 +179,22 @@ export default class ResizableController extends Controller {
     panel.style.flexBasis = "0px"
   }
 
+  /** Makes every panel's size the percentage it is drawn at. */
+  #writeShares() {
+    const panels = this.#panels()
+    const shares = panels.map((panel) => this.#shareOf(panel))
+
+    panels.forEach((panel, index) => {
+      if (shares[index] !== this.#sizeOf(panel)) this.#write(panel, shares[index])
+    })
+  }
+
   // aria-valuenow = the PRECEDING panel's size.
   #reflect(handle) {
     const [before] = this.#panelsAround(handle)
     if (!before) return
 
-    handle.setAttribute("aria-valuenow", String(Math.round(this.#sizeOf(before))))
+    handle.setAttribute("aria-valuenow", String(Math.round(this.#shareOf(before))))
     handle.setAttribute("aria-valuemin", String(Math.round(this.#minOf(before))))
     handle.setAttribute("aria-valuemax", String(Math.round(this.#maxOf(before))))
   }
@@ -205,6 +222,19 @@ export default class ResizableController extends Controller {
 
   #sizeOf(panel) {
     return parseFloat(panel.style.flexGrow || "1") || 1
+  }
+
+  /**
+   * The percentage of the group a panel is drawn at: its size, where the
+   * sizes add up to 100.
+   *
+   * @param {HTMLElement} panel
+   * @returns {number}
+   */
+  #shareOf(panel) {
+    const total = this.#sizesIn(this.element).reduce((sum, size) => sum + size, 0)
+
+    return Math.abs(total - 100) <= ROUNDING ? this.#sizeOf(panel) : (this.#sizeOf(panel) / total) * 100
   }
 
   #minOf(panel) {
