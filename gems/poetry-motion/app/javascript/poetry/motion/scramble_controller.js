@@ -3,6 +3,7 @@ import { teardown, scopeOf } from "@poetry/controllers/helpers/scope"
 import { useInterval, useTimeout } from "@poetry/controllers/behaviors/interval"
 import { useInView } from "@poetry/controllers/behaviors/in_view"
 import { useBeforeCache } from "@poetry/controllers/behaviors/before_cache"
+import { useServedText } from "@poetry/motion/behaviors/served_text"
 import { prefersReducedMotion, entranceAllowed } from "@poetry/motion/policy"
 
 const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*+=?"
@@ -12,8 +13,10 @@ const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*+=?"
  * right, when it comes into view. The server renders the text, a screen
  * reader reads it once, and the aria-hidden display scrambles; the text
  * comes back when it lands, at teardown and before Turbo caches the page.
- * Spaces stay spaces, so the line keeps its shape. Reduced motion, a cache
- * preview and a restore visit show the text at once.
+ * Spaces stay spaces, so the line keeps its shape. A text the server
+ * changes later, by a Turbo morph, decodes in its place, and one it only
+ * repeats leaves the scramble where it is. Reduced motion, a cache preview
+ * and a restore visit show the text at once.
  */
 export default class ScrambleController extends Controller {
   static targets = ["display"]
@@ -38,22 +41,38 @@ export default class ScrambleController extends Controller {
     if (!this.animateValue || prefersReducedMotion() || !entranceAllowed() || !this.hasDisplayTarget) return
 
     const display = this.displayTarget
-    const text = display.textContent
-    const restore = () => { display.textContent = text }
+    let started = 0
+    let begun = false
+    // Ends the scramble under way; null when none is.
+    let stop = null
+    // A morph writes the whole text, over the part decoded so far.
+    const line = useServedText(this, display, (changed) => {
+      if (!changed && stop) return step()
+
+      if (stop) restore()
+      if (changed && begun && !prefersReducedMotion()) run()
+    })
+    const restore = () => {
+      stop?.()
+      stop = null
+      display.textContent = line.text
+    }
     scopeOf(this).defer(restore)
     useBeforeCache(this, restore)
 
     const glyph = () => GLYPHS[Math.floor(Math.random() * GLYPHS.length)]
+    const step = () => {
+      const { text } = line
+      const landed = Math.floor(((performance.now() - started) / this.durationValue) * text.length)
+      if (landed >= text.length) return restore()
+
+      display.textContent = [...text].map((char, index) => (index < landed || char === " " ? char : glyph())).join("")
+    }
     const run = () => {
-      const started = performance.now()
-      const stop = useInterval(this, () => {
-        const landed = Math.floor(((performance.now() - started) / this.durationValue) * text.length)
-        display.textContent = [...text].map((char, index) => (index < landed || char === " " ? char : glyph())).join("")
-        if (landed >= text.length) {
-          stop()
-          restore()
-        }
-      }, 30)
+      begun = true
+      started = performance.now()
+      stop = useInterval(this, step, 30)
+      step()
     }
     const start = () => (this.delayValue > 0 ? useTimeout(this, run, this.delayValue) : run())
     if (this.triggerValue === "load") start()

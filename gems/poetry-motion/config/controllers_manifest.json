@@ -356,7 +356,7 @@
     }
   },
   "poetry--motion--scramble": {
-    "doc": "Scramble: the text decodes from random glyphs into itself, left to right, when it comes into view. The server renders the text, a screen reader reads it once, and the aria-hidden display scrambles; the text comes back when it lands, at teardown and before Turbo caches the page. Spaces stay spaces, so the line keeps its shape. Reduced motion, a cache preview and a restore visit show the text at once.",
+    "doc": "Scramble: the text decodes from random glyphs into itself, left to right, when it comes into view. The server renders the text, a screen reader reads it once, and the aria-hidden display scrambles; the text comes back when it lands, at teardown and before Turbo caches the page. Spaces stay spaces, so the line keeps its shape. A text the server changes later, by a Turbo morph, decodes in its place, and one it only repeats leaves the scramble where it is. Reduced motion, a cache preview and a restore visit show the text at once.",
     "targets": [
       "display"
     ],
@@ -509,7 +509,7 @@
     }
   },
   "poetry--motion--typewriter": {
-    "doc": "Typewriter: the server renders the whole line, and a screen reader reads it once; the aria-hidden display types it out a character at a time when it comes into view. The full line comes back when it is done, at teardown and before Turbo caches the page. No engine loads. Reduced motion, a cache preview and a restore visit show the line at once.",
+    "doc": "Typewriter: the server renders the whole line, and a screen reader reads it once; the aria-hidden display types it out a character at a time when it comes into view. The full line comes back when it is done, at teardown and before Turbo caches the page. A line the server changes later, by a Turbo morph, is typed in its place, and one it only repeats leaves the typing where it is. No engine loads. Reduced motion, a cache preview and a restore visit show the line at once.",
     "targets": [
       "display"
     ],

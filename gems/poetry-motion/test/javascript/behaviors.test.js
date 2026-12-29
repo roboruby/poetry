@@ -24,7 +24,7 @@ const BEHAVIORS = path.join(ROOT, "app/javascript/poetry/motion/behaviors")
 
 let reduce = false
 let coarse = false
-const controller = () => ({})
+const controller = () => ({ element: document.body })
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const box = () => {
   const element = document.createElement("div")
@@ -71,9 +71,9 @@ afterEach(() => {
 describe("the teardown gate", () => {
   it("every behavior registers its undo in the controller's scope", () => {
     const files = fs.readdirSync(BEHAVIORS).filter((file) => file.endsWith(".js"))
-    expect(files).toHaveLength(10)
+    expect(files).toHaveLength(11)
     for (const file of files) {
-      expect(fs.readFileSync(path.join(BEHAVIORS, file), "utf8"), file).toMatch(/scopeOf\(controller\)/)
+      expect(fs.readFileSync(path.join(BEHAVIORS, file), "utf8"), file).toMatch(/(scopeOf|useListen)\(controller\b/)
     }
   })
 
