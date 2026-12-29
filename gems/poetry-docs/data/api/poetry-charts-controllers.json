@@ -1353,7 +1353,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/window_controller.js",
-          "line": 62
+          "line": 67
         },
         {
           "name": "startBrush",
@@ -1373,7 +1373,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/window_controller.js",
-          "line": 77
+          "line": 85
         },
         {
           "name": "brushKey",
@@ -1393,7 +1393,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/window_controller.js",
-          "line": 97
+          "line": 105
         },
         {
           "name": "startZoom",
@@ -1413,7 +1413,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/window_controller.js",
-          "line": 115
+          "line": 123
         },
         {
           "name": "zoom",
@@ -1433,7 +1433,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/window_controller.js",
-          "line": 132
+          "line": 140
         },
         {
           "name": "zoomKey",
@@ -1453,7 +1453,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/window_controller.js",
-          "line": 155
+          "line": 163
         },
         {
           "name": "reset",
@@ -1465,7 +1465,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/charts/window_controller.js",
-          "line": 162
+          "line": 170
         }
       ],
       "constants": []

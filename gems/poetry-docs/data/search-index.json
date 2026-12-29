@@ -1290,6 +1290,12 @@
     "path": "/stable-ids#typed-text"
   },
   {
+    "title": "Ticks, picks and sliders",
+    "page": "Stable IDs",
+    "section": "docs",
+    "path": "/stable-ids#choices"
+  },
+  {
     "title": "The sequence mode (opt-in, experimental)",
     "page": "Stable IDs",
     "section": "docs",

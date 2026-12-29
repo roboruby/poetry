@@ -5567,6 +5567,7 @@ components:
       type: boolean
       default: false
       description: Adds the seconds segment; the wire format becomes YYYY-MM-DDTHH:MM:SS.
+        Without it, seconds in the value are not shown and stay as they were.
     - name: value
       type:
       description: Date, or an ISO yyyy-mm-dd string; nil renders empty.
@@ -13914,7 +13915,8 @@ components:
     - name: seconds
       type: boolean
       default: false
-      description: Adds the seconds segment; the wire format becomes HH:MM:SS.
+      description: Adds the seconds segment; the wire format becomes HH:MM:SS. Without
+        it, seconds in the value are not shown and stay as they were.
     - name: value
       type:
       description: Date, or an ISO yyyy-mm-dd string; nil renders empty.

@@ -1372,6 +1372,8 @@ components:
       values:
       - threshold
       actions:
+      - cardTargetConnected
+      - cardTargetDisconnected
       - swipeLeft
       - swipeRight
       events:
@@ -1742,7 +1744,9 @@ components:
       - animate
       - interval
       - rounds
-      actions: []
+      actions:
+      - wordTargetConnected
+      - wordTargetDisconnected
       events: []
     agent_rules:
     - 'The first word is the one that counts: it is what renders, what a screen reader

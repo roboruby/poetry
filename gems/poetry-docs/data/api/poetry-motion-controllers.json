@@ -1133,7 +1133,7 @@
       "path": "poetry--motion--confetti",
       "type": "controller",
       "superclass": null,
-      "docstring": "Confetti: a burst over the page from the server-rendered, full-viewport\ncanvas - on a click inside the effect (from where the click landed), or\nonce when it connects (trigger \"load\": a success message a Turbo Stream\nrendered). The canvas-confetti kernel loads on the first burst. Reduced\nmotion, a cache preview and a restore visit burst nothing; teardown and\nthe Turbo cache clear the canvas.\n\n**Targets**: `canvas`\n\n**Values**:\n- `trigger` (String, default: \"click\"): When it bursts: \"click\" or \"load\".\n- `count` (Number, default: 120): How many pieces per burst.\n- `spread` (Number, default: 70): The burst's spread, in degrees.\n- `angle` (Number, default: 90): The direction it bursts in, in degrees: 90 is up, 0 is right.\n- `scalar` (Number, default: 1): How large the pieces are, 1 the kernel's own size.\n- `colors` (Array): The pieces' colors, as hex; the kernel's own when empty.\n- `shapes` (Array): The pieces' shapes, \"square\", \"circle\" or \"star\"; the kernel's own when empty.\n- `origin` (String): Where it starts: \"center\" of what it wraps, or \"x y\" as fractions of the canvas; the click or the page when blank.\n- `zIndex` (Number): The canvas's z-index; the stylesheet's when 0.",
+      "docstring": "Confetti: a burst over the page from the server-rendered, full-viewport\ncanvas - on a click inside the effect (from where the click landed), or\nonce when it connects (trigger \"load\": a success message a Turbo Stream\nrendered; moved about the page, it does not burst again). The\ncanvas-confetti kernel loads on the first burst. Reduced motion, a cache\npreview and a restore visit burst nothing; teardown and the Turbo cache\nclear the canvas.\n\n**Targets**: `canvas`\n\n**Values**:\n- `trigger` (String, default: \"click\"): When it bursts: \"click\" or \"load\".\n- `count` (Number, default: 120): How many pieces per burst.\n- `spread` (Number, default: 70): The burst's spread, in degrees.\n- `angle` (Number, default: 90): The direction it bursts in, in degrees: 90 is up, 0 is right.\n- `scalar` (Number, default: 1): How large the pieces are, 1 the kernel's own size.\n- `colors` (Array): The pieces' colors, as hex; the kernel's own when empty.\n- `shapes` (Array): The pieces' shapes, \"square\", \"circle\" or \"star\"; the kernel's own when empty.\n- `origin` (String): Where it starts: \"center\" of what it wraps, or \"x y\" as fractions of the canvas; the click or the page when blank.\n- `zIndex` (Number): The canvas's z-index; the stylesheet's when 0.",
       "examples": [],
       "file": "app/javascript/poetry/motion/confetti_controller.js",
       "methods": [
@@ -1152,7 +1152,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/confetti_controller.js",
-          "line": 46
+          "line": 51
         },
         {
           "name": "disconnect",
@@ -1169,7 +1169,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/confetti_controller.js",
-          "line": 89
+          "line": 96
         }
       ],
       "constants": []
@@ -1490,7 +1490,7 @@
       "path": "poetry--motion--number-ticker",
       "type": "controller",
       "superclass": null,
-      "docstring": "Number ticker: counts up to a number the server already rendered. The\nvisible digits are aria-hidden; a screen reader reads the final number\nbeside them. The count springs from `from` to `value`, formatted with\nIntl.NumberFormat, and the server's own text comes back when it lands,\nat teardown and before Turbo caches the page. When the value changes\nlater, by a Turbo morph or by a script that sets it, the digits spring\nfrom the number they show to the new one, keeping their speed when they\nare still on the way. Reduced motion, a cache preview and a restore\nvisit show the final number at once.\n\n**Targets**: `display`, `reader`\n\n**Values**:\n- `value` (Number): The final number, already rendered by the server.\n- `from` (Number, default: 0): Where the count starts.\n- `locale` (String): The locale for Intl.NumberFormat; the page's when blank.\n- `format` (Object): Intl.NumberFormat options, as the server formatted the final number.\n- `spring` (String, default: \"gentle\"): The spring the count follows: a token, or \"stiffness damping mass\".\n- `trigger` (String, default: \"in_view\"): When the count starts: \"load\" or \"in_view\".\n- `delay` (Number, default: 0): Milliseconds to wait before counting.\n- `animate` (Boolean, default: true): false renders the final number with no count.",
+      "docstring": "Number ticker: counts up to a number the server already rendered. The\nvisible digits are aria-hidden; a screen reader reads the final number\nbeside them. The count springs from `from` to `value`, formatted with\nIntl.NumberFormat, and the server's own text comes back when it lands,\nat teardown and before Turbo caches the page. When the value changes\nlater, by a Turbo morph or by a script that sets it, the digits spring\nfrom the number they show to the new one, keeping their speed when they\nare still on the way. It counts up once: an element that is moved about\nthe page, by a morph or a script, goes on from the number it showed, and\ndoes not start again. Reduced motion, a cache preview and a restore visit\nshow the final number at once.\n\n**Targets**: `display`, `reader`\n\n**Values**:\n- `value` (Number): The final number, already rendered by the server.\n- `from` (Number, default: 0): Where the count starts.\n- `locale` (String): The locale for Intl.NumberFormat; the page's when blank.\n- `format` (Object): Intl.NumberFormat options, as the server formatted the final number.\n- `spring` (String, default: \"gentle\"): The spring the count follows: a token, or \"stiffness damping mass\".\n- `trigger` (String, default: \"in_view\"): When the count starts: \"load\" or \"in_view\".\n- `delay` (Number, default: 0): Milliseconds to wait before counting.\n- `animate` (Boolean, default: true): false renders the final number with no count.",
       "examples": [],
       "file": "app/javascript/poetry/motion/number_ticker_controller.js",
       "methods": [
@@ -1499,7 +1499,7 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Starts the effect for this connect.",
+          "docstring": "Starts the effect for this connect, or goes on with it.",
           "params": [],
           "return": {
             "types": [
@@ -1509,7 +1509,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/number_ticker_controller.js",
-          "line": 45
+          "line": 51
         },
         {
           "name": "disconnect",
@@ -1526,7 +1526,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/number_ticker_controller.js",
-          "line": 75
+          "line": 91
         },
         {
           "name": "valueValueChanged",
@@ -1543,7 +1543,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/number_ticker_controller.js",
-          "line": 86
+          "line": 102
         }
       ],
       "constants": []
@@ -1642,7 +1642,7 @@
       "path": "poetry--motion--scramble",
       "type": "controller",
       "superclass": null,
-      "docstring": "Scramble: the text decodes from random glyphs into itself, left to\nright, when it comes into view. The server renders the text, a screen\nreader reads it once, and the aria-hidden display scrambles; the text\ncomes back when it lands, at teardown and before Turbo caches the page.\nSpaces stay spaces, so the line keeps its shape. A text the server\nchanges later, by a Turbo morph, decodes in its place, and one it only\nrepeats leaves the scramble where it is. Reduced motion, a cache preview\nand a restore visit show the text at once.\n\n**Targets**: `display`\n\n**Values**:\n- `duration` (Number, default: 800): Milliseconds from the first scramble to the last letter landing.\n- `delay` (Number, default: 0): Milliseconds before it starts.\n- `trigger` (String, default: \"in_view\"): When it starts: \"load\" or \"in_view\".\n- `animate` (Boolean, default: true): false shows the text with no scramble.",
+      "docstring": "Scramble: the text decodes from random glyphs into itself, left to\nright, when it comes into view. The server renders the text, a screen\nreader reads it once, and the aria-hidden display scrambles; the text\ncomes back when it lands, at teardown and before Turbo caches the page.\nSpaces stay spaces, so the line keeps its shape. A text the server\nchanges later, by a Turbo morph, decodes in its place, and one it only\nrepeats leaves the scramble where it is. A text decodes once: an element\nthat is moved about the page, by a morph or a script, goes on decoding,\nand does not start again. Reduced motion, a cache preview and a restore\nvisit show the text at once.\n\n**Targets**: `display`\n\n**Values**:\n- `duration` (Number, default: 800): Milliseconds from the first scramble to the last letter landing.\n- `delay` (Number, default: 0): Milliseconds before it starts.\n- `trigger` (String, default: \"in_view\"): When it starts: \"load\" or \"in_view\".\n- `animate` (Boolean, default: true): false shows the text with no scramble.",
       "examples": [],
       "file": "app/javascript/poetry/motion/scramble_controller.js",
       "methods": [
@@ -1651,7 +1651,7 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Scrambles the text when the trigger fires.",
+          "docstring": "Scrambles the text when the trigger fires, or goes on decoding it.",
           "params": [],
           "return": {
             "types": [
@@ -1661,7 +1661,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/scramble_controller.js",
-          "line": 40
+          "line": 49
         },
         {
           "name": "disconnect",
@@ -1678,7 +1678,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/scramble_controller.js",
-          "line": 87
+          "line": 112
         }
       ],
       "constants": []
@@ -1777,7 +1777,7 @@
       "path": "poetry--motion--swipe-cards",
       "type": "controller",
       "superclass": null,
-      "docstring": "Swipe cards: a stack whose top card drags sideways. Past the threshold\nit flies off that way, is hidden, and the stack dispatches\npoetry--motion--swipe-cards:swipe with { direction, card, index } so the\nhost can record the choice; short of it, the card springs back. The\narrow keys on the focused stack and the swipeLeft and swipeRight actions\ndo the same without a pointer. When the last card goes, the stack is\nmarked data-empty and dispatches :empty. Reduced motion still drags and\ndismisses, without the flight. Under a Turbo morph a card swiped away\nstays away for as long as the server renders that card.\n\n**Targets**: `card`\n\n**Values**:\n- `threshold` (Number, default: 100): Pixels of drag that commit a swipe.\n\n**Events**: `poetry--motion--swipe-cards:empty`, `poetry--motion--swipe-cards:swipe`",
+      "docstring": "Swipe cards: a stack whose top card drags sideways. Past the threshold\nit flies off that way, is hidden, and the stack dispatches\npoetry--motion--swipe-cards:swipe with { direction, card, index } so the\nhost can record the choice; short of it, the card springs back. The\narrow keys on the focused stack and the swipeLeft and swipeRight actions\ndo the same without a pointer. When the last card goes, the stack is\nmarked data-empty and dispatches :empty. Reduced motion still drags and\ndismisses, without the flight. A card the server adds later, by a\nstream or a Turbo morph, swipes as the others do, and the card on top\nstays on top, wherever in the stack the new one stands. Under a morph a\ncard swiped away stays away for as long as the server renders that card.\n\n**Targets**: `card`\n\n**Values**:\n- `threshold` (Number, default: 100): Pixels of drag that commit a swipe.\n\n**Events**: `poetry--motion--swipe-cards:empty`, `poetry--motion--swipe-cards:swipe`",
       "examples": [],
       "file": "app/javascript/poetry/motion/swipe_cards_controller.js",
       "methods": [
@@ -1786,7 +1786,7 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Makes the top card swipeable and listens for the arrow keys.",
+          "docstring": "Marks the top card and listens for the arrow keys.",
           "params": [],
           "return": {
             "types": [
@@ -1796,7 +1796,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/swipe_cards_controller.js",
-          "line": 39
+          "line": 47
         },
         {
           "name": "disconnect",
@@ -1813,7 +1813,57 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/swipe_cards_controller.js",
-          "line": 71
+          "line": 64
+        },
+        {
+          "name": "cardTargetConnected",
+          "scope": "instance",
+          "group": null,
+          "signature": "cardTargetConnected(card)",
+          "docstring": "Makes a card swipeable: one of the page's own, or one that came later.",
+          "params": [
+            {
+              "name": "card",
+              "types": [
+                "HTMLElement"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "void"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/motion/swipe_cards_controller.js",
+          "line": 74
+        },
+        {
+          "name": "cardTargetDisconnected",
+          "scope": "instance",
+          "group": null,
+          "signature": "cardTargetDisconnected(card)",
+          "docstring": "Lets go of a card that left; the next one is on top if it was.",
+          "params": [
+            {
+              "name": "card",
+              "types": [
+                "HTMLElement"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "void"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/motion/swipe_cards_controller.js",
+          "line": 100
         },
         {
           "name": "swipeLeft",
@@ -1830,7 +1880,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/swipe_cards_controller.js",
-          "line": 80
+          "line": 114
         },
         {
           "name": "swipeRight",
@@ -1847,7 +1897,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/swipe_cards_controller.js",
-          "line": 90
+          "line": 124
         }
       ],
       "constants": []
@@ -1946,7 +1996,7 @@
       "path": "poetry--motion--typewriter",
       "type": "controller",
       "superclass": null,
-      "docstring": "Typewriter: the server renders the whole line, and a screen reader reads\nit once; the aria-hidden display types it out a character at a time\nwhen it comes into view. The full line comes back when it is done, at\nteardown and before Turbo caches the page. A line the server changes\nlater, by a Turbo morph, is typed in its place, and one it only repeats\nleaves the typing where it is. No engine loads. Reduced motion, a cache\npreview and a restore visit show the line at once.\n\n**Targets**: `display`\n\n**Values**:\n- `speed` (Number, default: 50): Milliseconds per character.\n- `delay` (Number, default: 0): Milliseconds before typing starts.\n- `trigger` (String, default: \"in_view\"): When typing starts: \"load\" or \"in_view\".\n- `animate` (Boolean, default: true): false shows the line with no typing.",
+      "docstring": "Typewriter: the server renders the whole line, and a screen reader reads\nit once; the aria-hidden display types it out a character at a time\nwhen it comes into view. The full line comes back when it is done, at\nteardown and before Turbo caches the page. A line the server changes\nlater, by a Turbo morph, is typed in its place, and one it only repeats\nleaves the typing where it is. A line is typed once: an element that is\nmoved about the page, by a morph or a script, goes on with the typing\nfrom where it was, and does not start it again. No engine loads.\nReduced motion, a cache preview and a restore visit show the line at once.\n\n**Targets**: `display`\n\n**Values**:\n- `speed` (Number, default: 50): Milliseconds per character.\n- `delay` (Number, default: 0): Milliseconds before typing starts.\n- `trigger` (String, default: \"in_view\"): When typing starts: \"load\" or \"in_view\".\n- `animate` (Boolean, default: true): false shows the line with no typing.",
       "examples": [],
       "file": "app/javascript/poetry/motion/typewriter_controller.js",
       "methods": [
@@ -1955,7 +2005,7 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Types the line when the trigger fires.",
+          "docstring": "Types the line when the trigger fires, or goes on typing it.",
           "params": [],
           "return": {
             "types": [
@@ -1965,7 +2015,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/typewriter_controller.js",
-          "line": 37
+          "line": 44
         },
         {
           "name": "disconnect",
@@ -1982,7 +2032,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/typewriter_controller.js",
-          "line": 85
+          "line": 104
         }
       ],
       "constants": []
@@ -1991,7 +2041,7 @@
       "path": "poetry--motion--word-rotate",
       "type": "controller",
       "superclass": null,
-      "docstring": "Word rotate: the words sit stacked in one cell, the first one showing,\nand the controller moves data-active from word to word; the motion\nstylesheet slides them. Hover and focus pause it. It stops after its\nrounds, back on the first word, which is also what a screen reader\nhears and what teardown, the Turbo cache and reduced motion show.\n\nThe word leaving carries data-ending-style, Poetry's exit state, from\nits turn until its longest transition has run (the declared time read\nonce the state is on, so a stylesheet that slows the exit is waited\nout), and a stylesheet can send it on its own path.\n\n**Targets**: `word`\n\n**Values**:\n- `interval` (Number, default: 2500): Milliseconds each word shows.\n- `rounds` (Number, default: 1): How many times it goes through the words; 0 keeps going.\n- `animate` (Boolean, default: true): false leaves the first word showing.",
+      "docstring": "Word rotate: the words sit stacked in one cell, the first one showing,\nand the controller moves data-active from word to word; the motion\nstylesheet slides them. Hover and focus pause it. It stops after its\nrounds, back on the first word, which is also what a screen reader\nhears and what teardown, the Turbo cache and reduced motion show.\n\nThe word leaving carries data-ending-style, Poetry's exit state, from\nits turn until its longest transition has run (the declared time read\nonce the state is on, so a stylesheet that slows the exit is waited\nout), and a stylesheet can send it on its own path.\n\nThe words are read at each turn: one the server adds later, by a\nstream or a Turbo morph, has its turn where it stands, and when the one\nshowing goes the next takes its place. A morph leaves the word showing\nas it is, wherever it stands then. Moved about the page, the rotation\ngoes on from its word, and one that has done its rounds stays done.\n\n**Targets**: `word`\n\n**Values**:\n- `interval` (Number, default: 2500): Milliseconds each word shows.\n- `rounds` (Number, default: 1): How many times it goes through the words; 0 keeps going.\n- `animate` (Boolean, default: true): false leaves the first word showing.",
       "examples": [],
       "file": "app/javascript/poetry/motion/word_rotate_controller.js",
       "methods": [
@@ -2000,7 +2050,7 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Starts rotating.",
+          "docstring": "Starts rotating, or goes on from where it was.",
           "params": [],
           "return": {
             "types": [
@@ -2010,7 +2060,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/word_rotate_controller.js",
-          "line": 38
+          "line": 63
         },
         {
           "name": "disconnect",
@@ -2027,7 +2077,41 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/word_rotate_controller.js",
-          "line": 90
+          "line": 89
+        },
+        {
+          "name": "wordTargetConnected",
+          "scope": "instance",
+          "group": null,
+          "signature": "wordTargetConnected()",
+          "docstring": "Counts a word the server added among the ones that turn.",
+          "params": [],
+          "return": {
+            "types": [
+              "void"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/motion/word_rotate_controller.js",
+          "line": 98
+        },
+        {
+          "name": "wordTargetDisconnected",
+          "scope": "instance",
+          "group": null,
+          "signature": "wordTargetDisconnected()",
+          "docstring": "Goes on without a word the server took away.",
+          "params": [],
+          "return": {
+            "types": [
+              "void"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/motion/word_rotate_controller.js",
+          "line": 107
         }
       ],
       "constants": []

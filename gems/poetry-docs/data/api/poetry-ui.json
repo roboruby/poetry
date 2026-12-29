@@ -13162,14 +13162,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_time_field/component.rb",
-          "line": 50
+          "line": 51
         },
         {
           "name": "seconds",
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "Adds the seconds segment; the wire format becomes YYYY-MM-DDTHH:MM:SS.\n\nConstructor option `seconds:`.",
+          "docstring": "Adds the seconds segment; the wire format becomes YYYY-MM-DDTHH:MM:SS. Without it, seconds in the value are not shown and stay as they were.\n\nConstructor option `seconds:`.",
           "params": [],
           "return": {
             "types": [
@@ -22550,7 +22550,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/resizable/component.rb",
-          "line": 119
+          "line": 130
         },
         {
           "name": "with_panel",
@@ -29540,14 +29540,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/time_field/component.rb",
-          "line": 47
+          "line": 49
         },
         {
           "name": "seconds",
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "Adds the seconds segment; the wire format becomes HH:MM:SS.\n\nConstructor option `seconds:`.",
+          "docstring": "Adds the seconds segment; the wire format becomes HH:MM:SS. Without it, seconds in the value are not shown and stay as they were.\n\nConstructor option `seconds:`.",
           "params": [],
           "return": {
             "types": [

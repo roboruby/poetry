@@ -21,7 +21,7 @@ Class: Poetry::Ui::TimeField::Component - BEM block `poetry-ui-time_field`.
 - `placeholder_value:` (any) - What the first arrow press on an empty segment lands on; defaults to today.
 - `readonly:` (boolean) - default false - The value shows but cannot be edited.
 - `required:` (boolean) - default false - Marks the native input required.
-- `seconds:` (boolean) - default false - Adds the seconds segment; the wire format becomes HH:MM:SS.
+- `seconds:` (boolean) - default false - Adds the seconds segment; the wire format becomes HH:MM:SS. Without it, seconds in the value are not shown and stay as they were.
 - `value:` (any) - Date, or an ISO yyyy-mm-dd string; nil renders empty.
 - PART `time-field` - Root - the controller and the enhanced/disabled surface ride here (segments inside share the date-field-* vocabulary) | states: data-enhanced (the controller connected and built segments (no JS = the native input, visible and styled)); data-disabled (disabled: is set); data-invalid (invalid: is set (the group wears the destructive ring))
 - PART `time-field-group` - The bordered segment row - hidden until enhancement, then the editing surface (cn-input chrome, focus-within ring); a role=group named by the field's label | states: data-disabled (disabled: is set (chrome dims, pointer events off)); data-invalid (invalid: is set (destructive border + ring))
