@@ -167,6 +167,7 @@
 - Components keep what they show through a live update (a Turbo morph of the page, a frame or a stream) that changes nothing. An open Accordion item lost the mark its chevron and styles read, a Carousel at its first slide had its Previous button come alive, a Message Scroller forgot whether it was following, and Tabs, a Radio Group, a Menubar and a Tag Group lost the direction their styles read.
 - What a person did stays through a live update until the server renders that very thing another way: the sizes given to a Resizable's panels, a collapsed Sidebar, a Command's highlighted item, a Search Field's clear button beside typed text, and a Sensitive Input that was revealed, while its value is the same. A value the server changes arrives masked, though the one before it was shown. An Accordion of one open item shows one after the update, not two.
 - A File Input that uploads at once, and the Composer's attachments, no longer post a file twice after a live update: the update gave the input back the name the upload had taken off it.
+- A Combobox that takes several values still takes a choice after a live update that brings its closed list back under new ids: a press on an option did nothing. A Carousel's Next button comes alive when a slide is added after the last, and the handles of a resizable table whose header is replaced say their columns' widths.
 
 ## [0.2.0] - 2026-12-15
 

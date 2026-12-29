@@ -52,6 +52,36 @@ describe("poetry--core--scroll-spy", () => {
     expect(seen).toEqual(["theming"])
   })
 
+  const link = (id) => `<a id="l-${id}" href="#${id}" data-poetry--core--scroll-spy-target="link">${id}</a>`
+  const marked = () => [...document.querySelectorAll("[data-active]")].map((each) => each.id)
+
+  it("counts a link and a section a stream adds", async () => {
+    document.body.insertAdjacentHTML("beforeend", '<section id="more"></section>')
+    placeSection("more", 50)
+    document.getElementById("toc").insertAdjacentHTML("beforeend", link("more"))
+    await nextFrame()
+    expect(marked()).toEqual(["l-more"])
+
+    // The link first, its section later.
+    document.getElementById("toc").insertAdjacentHTML("beforeend", link("last"))
+    document.body.insertAdjacentHTML("beforeend", '<section id="last"></section>')
+    placeSection("last", 60)
+    window.dispatchEvent(new Event("scroll"))
+    await nextFrame()
+    expect(marked()).toEqual(["l-last"])
+
+    document.getElementById("last").remove()
+    window.dispatchEvent(new Event("scroll"))
+    await nextFrame()
+    expect(marked()).toEqual(["l-more"])
+  })
+
+  it("marks the active section's link when a stream replaces it", async () => {
+    document.getElementById("l-usage").outerHTML = link("usage")
+    await nextFrame()
+    expect(marked()).toEqual(["l-usage"])
+  })
+
   it("clears the marker when scrolled above every section", async () => {
     placeSection("usage", 300)
     placeSection("theming", 700)

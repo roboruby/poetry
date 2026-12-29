@@ -1,5 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
+import { useListen, usePartListeners } from "@poetry/controllers/behaviors/listen"
 import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
+import { useMutation } from "@poetry/controllers/behaviors/mutation"
 import { collectionItems } from "@poetry/controllers/helpers/collection"
 import { normalize, scoreItem } from "@poetry/controllers/helpers/filter_rank"
 import { teardown } from "@poetry/controllers/helpers/scope"
@@ -92,8 +94,7 @@ export default class CommandController extends Controller {
 
   #passTimer = null
   #statusTimer = null
-  #delegatedList = null
-  #listObserver = null
+  #wireList = null
 
   /**
    * Reconciles (a non-empty input re-derives visibility + highlight
@@ -113,21 +114,18 @@ export default class CommandController extends Controller {
     // out of it (Combobox multiple mounts this engine on the ROOT while
     // the listbox moves to body). The listeners ride the LIST node - they
     // travel with the portal; in-scope items remain the actions' job
-    // (#delegatedItem guards the double-fire).
-    const list = this.#list()
-
-    if (list) {
-      list.addEventListener("click", this.#onListClick)
-      list.addEventListener("pointermove", this.#onListPointermove)
-      this.#delegatedList = list
-
-      // Results that land after the keystroke (a Turbo frame or stream
-      // answering a server-side search) get the highlight and the count a
-      // keystroke would give them (Base UI #5818).
-      this.#listObserver = new MutationObserver(this.#onListMutated)
-      this.#listObserver.observe(list, { childList: true, subtree: true })
-    }
-
+    // (#delegatedItem guards the double-fire). A morph may put another
+    // list in the place of a closed popup's, which is then listened to.
+    //
+    // Results that land after the keystroke (a Turbo frame or stream
+    // answering a server-side search) get the highlight and the count a
+    // keystroke would give them (Base UI #5818).
+    this.#wireList = usePartListeners(this, (list) => [
+      useListen(this, list, "click", this.#onListClick),
+      useListen(this, list, "pointermove", this.#onListPointermove),
+      useMutation(this, list, this.#onListMutated)
+    ])
+    if (this.#list()) this.#wireList(this.#list())
   }
 
   /** Clears the timers and unwires the list delegation. */
@@ -138,14 +136,6 @@ export default class CommandController extends Controller {
     this.#passTimer = null
     this.#statusTimer = null
 
-    if (this.#delegatedList) {
-      this.#delegatedList.removeEventListener("click", this.#onListClick)
-      this.#delegatedList.removeEventListener("pointermove", this.#onListPointermove)
-      this.#delegatedList = null
-    }
-
-    this.#listObserver?.disconnect()
-    this.#listObserver = null
     teardown(this)
   }
 
@@ -169,6 +159,7 @@ export default class CommandController extends Controller {
    * @param {Element|null} item - the option highlighted before the morph
    */
   #settle(item) {
+    if (this.#list()) this.#wireList(this.#list())
     this.#reconcile()
     if (!item || !this.#navigableItems().includes(item)) return
 

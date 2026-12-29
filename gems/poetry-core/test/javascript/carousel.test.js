@@ -84,6 +84,22 @@ describe("poetry--core--carousel", () => {
     expect(el("next").disabled).toBe(false)
   })
 
+  it("opens the way to a slide a stream appends to the last one, and closes it when it goes", async () => {
+    layout(2)
+    el("viewport").dispatchEvent(new Event("scroll"))
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    expect(el("next").disabled).toBe(true)
+
+    el("viewport").insertAdjacentHTML("beforeend", '<div id="slide-3" data-slot="carousel-item"></div>')
+    el("slide-3").getBoundingClientRect = () => ({ left: 300, top: 0, width: 300, height: 100 })
+    await nextFrame()
+    expect(el("next").disabled).toBe(false)
+
+    el("slide-3").remove()
+    await nextFrame()
+    expect(el("next").disabled).toBe(true)
+  })
+
   it("next pages the viewport by the target slide's start-aligned delta", () => {
     el("next").click()
 

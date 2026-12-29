@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { useMeasure } from "@poetry/controllers/behaviors/measure"
+import { useMutation } from "@poetry/controllers/behaviors/mutation"
 import { directionOf } from "@poetry/controllers/helpers/direction"
 import { teardown } from "@poetry/controllers/helpers/scope"
 
@@ -74,13 +75,20 @@ export default class TableResizeController extends Controller {
   #drag = null
   #refreshing = false
   #watching = []
+  // The handles those watches are of.
+  #watched = []
 
   /**
    * Has each handle say its column's width as the page draws it: now,
-   * and each time the page draws the column at another width.
+   * and each time the page draws the column at another width. One a
+   * stream brings later says it too.
    */
   connect() {
     this.#watch()
+    useMutation(this, this.element, () => {
+      const handles = this.#handles()
+      if (handles.length !== this.#watched.length || handles.some((handle, index) => handle !== this.#watched[index])) this.#watch()
+    })
   }
 
   /** Stops watching the columns. */
@@ -398,7 +406,8 @@ export default class TableResizeController extends Controller {
   #watch() {
     for (const stop of this.#watching) stop()
 
-    this.#watching = this.#handles().map((handle) => {
+    this.#watched = this.#handles()
+    this.#watching = this.#watched.map((handle) => {
       const cell = this.#cellOf(handle)
 
       return useMeasure(this, cell, () => this.#say(handle, cell.getBoundingClientRect().width))

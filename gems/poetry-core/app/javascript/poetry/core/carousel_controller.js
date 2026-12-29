@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
+import { useMutation } from "@poetry/controllers/behaviors/mutation"
 import { directionOf } from "@poetry/controllers/helpers/direction"
 import { prefersReducedMotion } from "@poetry/controllers/helpers/motion"
 import { teardown } from "@poetry/controllers/helpers/scope"
@@ -40,11 +41,17 @@ export default class CarouselController extends Controller {
   }
 
   #raf = null
+  // How many slides the buttons were last set for.
+  #counted = 0
 
-  /** Syncs button state to the scroll position, now and after a Turbo morph. */
+  /**
+   * Syncs button state to the scroll position, now, after a Turbo morph,
+   * and when a stream adds a slide or takes one away.
+   */
   connect() {
     this.#sync()
     useMorphSettle(this, () => this.#reflect())
+    useMutation(this, this.element, () => { if (this.#slides().length !== this.#counted) this.#reflect() })
   }
 
   /** Cancels any pending sync frame and unwires the morph listener. */
@@ -206,7 +213,8 @@ export default class CarouselController extends Controller {
    * @param {number} [index] - the slide shown
    */
   #reflect(index = this.#index()) {
-    const last = this.#slides().length - 1
+    this.#counted = this.#slides().length
+    const last = this.#counted - 1
 
     if (this.hasPreviousTarget) this.previousTarget.disabled = index <= 0
     if (this.hasNextTarget) this.nextTarget.disabled = index >= last || this.#atEnd()

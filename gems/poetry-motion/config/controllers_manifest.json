@@ -438,7 +438,7 @@
     }
   },
   "poetry--motion--swipe-cards": {
-    "doc": "Swipe cards: a stack whose top card drags sideways. Past the threshold it flies off that way, is hidden, and the stack dispatches poetry--motion--swipe-cards:swipe with { direction, card, index } so the host can record the choice; short of it, the card springs back. The arrow keys on the focused stack and the swipeLeft and swipeRight actions do the same without a pointer. When the last card goes, the stack is marked data-empty and dispatches :empty. Reduced motion still drags and dismisses, without the flight. Under a Turbo morph a card swiped away stays away for as long as the server renders that card.",
+    "doc": "Swipe cards: a stack whose top card drags sideways. Past the threshold it flies off that way, is hidden, and the stack dispatches poetry--motion--swipe-cards:swipe with { direction, card, index } so the host can record the choice; short of it, the card springs back. The arrow keys on the focused stack and the swipeLeft and swipeRight actions do the same without a pointer. When the last card goes, the stack is marked data-empty and dispatches :empty. Reduced motion still drags and dismisses, without the flight. A card the server adds later, by a stream or a Turbo morph, swipes as the others do, and the card on top stays on top, wherever in the stack the new one stands. Under a morph a card swiped away stays away for as long as the server renders that card.",
     "targets": [
       "card"
     ],
@@ -450,6 +450,8 @@
       }
     },
     "methods": [
+      "cardTargetConnected",
+      "cardTargetDisconnected",
       "connect",
       "disconnect",
       "swipeLeft",
@@ -460,7 +462,9 @@
       "poetry--motion--swipe-cards:swipe"
     ],
     "method_docs": {
-      "connect": "Makes the top card swipeable and listens for the arrow keys.",
+      "cardTargetConnected": "Makes a card swipeable: one of the page's own, or one that came later.",
+      "cardTargetDisconnected": "Lets go of a card that left; the next one is on top if it was.",
+      "connect": "Marks the top card and listens for the arrow keys.",
       "disconnect": "Stops listening; the cards keep what was swiped.",
       "swipeLeft": "Swipes the top card to the left.",
       "swipeRight": "Swipes the top card to the right."
@@ -550,7 +554,7 @@
     }
   },
   "poetry--motion--word-rotate": {
-    "doc": "Word rotate: the words sit stacked in one cell, the first one showing, and the controller moves data-active from word to word; the motion stylesheet slides them. Hover and focus pause it. It stops after its rounds, back on the first word, which is also what a screen reader hears and what teardown, the Turbo cache and reduced motion show.\n\nThe word leaving carries data-ending-style, Poetry's exit state, from its turn until its longest transition has run (the declared time read once the state is on, so a stylesheet that slows the exit is waited out), and a stylesheet can send it on its own path.",
+    "doc": "Word rotate: the words sit stacked in one cell, the first one showing, and the controller moves data-active from word to word; the motion stylesheet slides them. Hover and focus pause it. It stops after its rounds, back on the first word, which is also what a screen reader hears and what teardown, the Turbo cache and reduced motion show.\n\nThe word leaving carries data-ending-style, Poetry's exit state, from its turn until its longest transition has run (the declared time read once the state is on, so a stylesheet that slows the exit is waited out), and a stylesheet can send it on its own path.\n\nThe words are read at each turn: one the server adds later, by a stream or a Turbo morph, has its turn where it stands, and when the one showing goes the next takes its place. A morph leaves the word showing as it is, wherever it stands then. Moved about the page, the rotation goes on from its word, and one that has done its rounds stays done.",
     "targets": [
       "word"
     ],
@@ -573,12 +577,16 @@
     },
     "methods": [
       "connect",
-      "disconnect"
+      "disconnect",
+      "wordTargetConnected",
+      "wordTargetDisconnected"
     ],
     "events": [],
     "method_docs": {
-      "connect": "Starts rotating.",
-      "disconnect": "Stops rotating and shows the first word."
+      "connect": "Starts rotating, or goes on from where it was.",
+      "disconnect": "Stops rotating and shows the first word.",
+      "wordTargetConnected": "Counts a word the server added among the ones that turn.",
+      "wordTargetDisconnected": "Goes on without a word the server took away."
     }
   }
 }

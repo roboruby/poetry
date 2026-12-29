@@ -14,7 +14,9 @@ import { teardown } from "@poetry/controllers/helpers/scope"
  * The active section is the LAST one whose top sits above the offset line
  * (a closest-heading reduce); its link gains data-active and a
  * poetry--core--scroll-spy:changed event carries the id. rAF-coalesced
- * passive scroll + resize listeners; call refresh() after content changes.
+ * passive scroll + resize listeners. The links and their sections are
+ * looked up at each turn, so one a stream adds later counts from the next
+ * scroll on; call refresh() to have it at once.
  */
 export default class extends Controller {
   static targets = ["link"]
@@ -27,13 +29,9 @@ export default class extends Controller {
 
   #onScroll = null
   #frame = null
-  #sections = []
   #activeId = null
 
-  /**
-   * Resolves the sections and wires the rAF-coalesced passive
-   * scroll/resize listeners.
-   */
+  /** Marks the active link and wires the rAF-coalesced passive scroll/resize listeners. */
   connect() {
     this.refresh()
     this.#onScroll = () => {
@@ -57,35 +55,52 @@ export default class extends Controller {
     teardown(this)
     window.removeEventListener("scroll", this.#onScroll)
     window.removeEventListener("resize", this.#onScroll)
+    this.#onScroll = null
     if (this.#frame !== null) cancelAnimationFrame(this.#frame)
     this.#frame = null
   }
 
+  /** Counts a link the server added, and marks it if its section is the active one. */
+  linkTargetConnected() {
+    if (this.#onScroll === null) return
+
+    this.refresh()
+    this.#mark()
+  }
+
   /**
-   * Re-resolves sections from the links' hashes (content changed, Turbo
-   * morph, tab switch) and recomputes immediately.
+   * Finds the active section again, at once (content changed, Turbo
+   * morph, tab switch).
    */
   refresh() {
-    this.#sections = this.linkTargets
+    this.#update()
+  }
+
+  /**
+   * The links whose hash names a section on the page, each with it.
+   *
+   * @returns {Array<{link: Element, section: Element}>}
+   */
+  #sections() {
+    return this.linkTargets
       .map((link) => {
         const hash = link.getAttribute("href") || ""
         const id = hash.startsWith("#") ? hash.slice(1) : null
         return id ? { link, section: document.getElementById(id) } : null
       })
       .filter((entry) => entry && entry.section)
-    this.#update()
   }
 
   /** Marks the active section's link, and no other. */
   #mark() {
-    const active = this.#sections.filter((entry) => entry.section.id === this.#activeId).at(-1)
+    const active = this.#sections().filter((entry) => entry.section.id === this.#activeId).at(-1)
 
     this.linkTargets.forEach((link) => link.toggleAttribute("data-active", link === active?.link))
   }
 
   #update() {
     let active = null
-    for (const entry of this.#sections) {
+    for (const entry of this.#sections()) {
       if (entry.section.getBoundingClientRect().top <= this.offsetValue) active = entry
     }
 

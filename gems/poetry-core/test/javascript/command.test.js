@@ -367,6 +367,35 @@ describe("poetry--core--command", () => {
     })
   })
 
+  describe("a list a morph puts in the place of the old one", () => {
+    it("is the one that is listened to", async () => {
+      const chosen = heard("poetry:command:select")
+      const old = el("list")
+      const next = old.cloneNode(true)
+      old.replaceWith(next)
+      el("root").dispatchEvent(new CustomEvent("turbo:before-morph-element", { bubbles: true, detail: {} }))
+      await nextFrame()
+
+      click(el("item-profile"))
+      expect(chosen).toEqual(["profile"])
+
+      // Results a stream answers with: seated and counted as a key press has them.
+      el("input").focus()
+      type("cal")
+      next.innerHTML = ["calm", "call", "calf"].map((value) => itemHtml([value, value, {}], { disabledValues: [], hover: false })).join("")
+      await wait(150)
+      expect([highlightedId(), el("status").textContent]).toEqual(["item-calm", "3 results"])
+
+      // No action on the option itself: the list hears the press, once.
+      el("item-call").removeAttribute("data-action")
+      click(el("item-call"))
+      const calf = el("item-calf")
+      old.append(calf)
+      click(calf)
+      expect(chosen).toEqual(["profile", "call"])
+    })
+  })
+
   describe("the activedescendant keyboard map", () => {
     it("ArrowDown / ArrowUp move the highlight over visible enabled items; focus never leaves the input", () => {
       el("input").focus()

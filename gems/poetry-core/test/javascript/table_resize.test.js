@@ -196,6 +196,20 @@ describe("poetry--core--table-resize", () => {
       expect(raised).toEqual([])
     })
 
+    it("a handle a stream brings says its column's width, and the one it took the place of is let go", async () => {
+      await mount()
+      el("name").outerHTML = head("name", { min: 120, max: 300 })
+      layOut()
+      await nextFrame()
+      expect(says("name")).toEqual(["200", "200 pixels"])
+      expect(watched().sort()).toEqual(["kind", "name", "size"])
+
+      NATURAL.name = 240
+      draw()
+      expect(says("name")).toEqual(["240", "240 pixels"])
+      expect(raised).toEqual([])
+    })
+
     it("says the width in the words it is given", async () => {
       await mount(COLUMNS, { text: "%{width} px wide" })
 

@@ -286,7 +286,7 @@
       "poetry:carousel:select"
     ],
     "method_docs": {
-      "connect": "Syncs button state to the scroll position, now and after a Turbo morph.",
+      "connect": "Syncs button state to the scroll position, now, after a Turbo morph, and when a stream adds a slide or takes one away.",
       "disconnect": "Cancels any pending sync frame and unwires the morph listener.",
       "keydown": "The region root's keydown action: arrows page the carousel, orientation- and direction-aware: a key goes to the slide that lies on its side.",
       "next": "The next button's click action: pages one slide forward.",
@@ -2385,7 +2385,7 @@
       "poetry:table:resize"
     ],
     "method_docs": {
-      "connect": "Has each handle say its column's width as the page draws it: now, and each time the page draws the column at another width.",
+      "connect": "Has each handle say its column's width as the page draws it: now, and each time the page draws the column at another width. One a stream brings later says it too.",
       "disconnect": "Stops watching the columns.",
       "dragEnd": "The pointerup and pointercancel action: ends the drag and lets the handle go.",
       "dragMove": "The captured pointermove action: the column is as much wider or narrower than it was when the drag began as the pointer has moved toward the column's end or its start, within the column's bounds.",
