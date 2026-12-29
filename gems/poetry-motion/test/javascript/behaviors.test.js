@@ -71,9 +71,9 @@ afterEach(() => {
 describe("the teardown gate", () => {
   it("every behavior registers its undo in the controller's scope", () => {
     const files = fs.readdirSync(BEHAVIORS).filter((file) => file.endsWith(".js"))
-    expect(files).toHaveLength(11)
+    expect(files).toHaveLength(10)
     for (const file of files) {
-      expect(fs.readFileSync(path.join(BEHAVIORS, file), "utf8"), file).toMatch(/(scopeOf|useListen)\(controller\b/)
+      expect(fs.readFileSync(path.join(BEHAVIORS, file), "utf8"), file).toMatch(/scopeOf\(controller\)/)
     }
   })
 

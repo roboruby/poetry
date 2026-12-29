@@ -17,6 +17,7 @@ motion = Poetry::Core.javascript_path(File.expand_path("..", __dir__)).join("poe
 pin "@poetry/motion", to: "poetry/motion/index.js"
 pin "@poetry/motion/policy", to: "poetry/motion/policy.js"
 pin "@poetry/motion/load_engine", to: "poetry/motion/load_engine.js"
+pin "@poetry/motion/served_text", to: "poetry/motion/served_text.js"
 Dir.glob("*_controller.js", base: motion).each do |file|
   pin "@poetry/motion/#{file.delete_suffix(".js")}", to: "poetry/motion/#{file}"
 end

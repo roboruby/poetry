@@ -3,7 +3,7 @@ import { teardown, scopeOf } from "@poetry/controllers/helpers/scope"
 import { useInterval, useTimeout } from "@poetry/controllers/behaviors/interval"
 import { useInView } from "@poetry/controllers/behaviors/in_view"
 import { useBeforeCache } from "@poetry/controllers/behaviors/before_cache"
-import { useServedText } from "@poetry/motion/behaviors/served_text"
+import { useServedText } from "@poetry/motion/served_text"
 import { prefersReducedMotion, entranceAllowed } from "@poetry/motion/policy"
 
 const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*+=?"
