@@ -142,6 +142,7 @@
 - The `sidebar` controller sends its `toggle` event when a person or a script opens or closes the column, and no longer when a live update brings another state.
 - The `carousel`, `table-resize`, `command` and `scroll-spy` controllers take what the server adds after the page has loaded. A slide a stream appended while a person stood on the last one left Next disabled; a resizable table's header brought anew had handles that said 48 pixels whatever the column's width; a Command or Combobox list that a live update replaced heard no press; and a link or section a stream added was never the active one.
 - The `command` controller keeps its result count through a live update (a Turbo morph), where the update emptied it. The count is said again only when it is another.
+- The `hover-card` controller takes the links and buttons a server adds to an open card out of the tab order, as it does those there when it opens, and gives every one its own place back when the card closes. The added ones stayed in it, and the others were left with `tabindex="-1"`.
 
 ## [0.2.0] - 2026-12-15
 

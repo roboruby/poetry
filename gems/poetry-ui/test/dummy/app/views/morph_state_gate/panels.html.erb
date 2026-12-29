@@ -68,6 +68,8 @@
     <%= poetry_hover_card(open_delay: 0, **named["card"]) do |card| %>
       <% card.with_trigger(href: "#card") { "Card" } %>
       Card round <%= @round %>
+      <a href="#one">One</a>
+      <% if @round.even? %><a href="#two">Two</a><% end %>
     <% end %>
     <%= poetry_tooltip(**named["tooltip"]) do |tooltip| %>
       <% tooltip.with_trigger { "Tooltip" } %>

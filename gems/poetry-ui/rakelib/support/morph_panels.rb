@@ -138,6 +138,7 @@ class PoetryMorphPanels
 
       heard { serve(kind) }.then { |told| @failures << "panels path: #{step}: sent #{told.inspect}" if told.any? }
       expect("#{step}: through the morph", opened, read)
+      card_links("#{step}: open", nil) if name == "card"
       rounds = @session.evaluate_script(ROUNDS)
       @failures << "panels path: #{step}: says #{rounds.inspect}, not round #{@round}" if rounds.any? do |round|
         round != "round #{@round}"
@@ -148,7 +149,19 @@ class PoetryMorphPanels
       keyboard.type(:escape) if name == "submenu" && read["open"].any?
       settle
       expect("#{step}: closed after it", rest.except("focus"), read.except("focus"))
+      card_links("#{step}: closed", "One") if name == "card"
     end
+  end
+
+  # The links Tab stops at in the hover card: none while it is open, those
+  # the morph brought among them, and all of them once it has closed.
+  def card_links(step, first)
+    found = @session.evaluate_script(<<~JS)
+      [...document.querySelectorAll("[data-slot=hover-card-content] a")]
+        .filter((link) => link.tabIndex >= 0).map((link) => link.textContent)
+    JS
+    wanted = first ? [first, *("Two" if @round.even?)] : []
+    @failures << "panels path: #{step}: Tab stops at #{found.inspect}, not #{wanted.inspect}" if found != wanted
   end
 
   # Two of a kind no one can tell apart: the one that is open is closed,

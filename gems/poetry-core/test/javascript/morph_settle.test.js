@@ -529,7 +529,6 @@ describe("every controller that writes on its elements", () => {
     dismissable: POPUP,
     drawer: POPUP,
     focus_scope: POPUP,
-    hover_card: POPUP,
     menu: POPUP,
     menubar: POPUP,
     navigation_menu: POPUP,

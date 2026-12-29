@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
+import { morphChildren } from "./support/morph.js"
 
 // poetry--core--hover-card JS-unit: the trio's thinnest machine -
 // pointerenter arms open_delay / opens; touch pointerType no-ops and the
@@ -370,6 +371,77 @@ describe("poetry--core--hover-card", () => {
       await nextFrame()
 
       expect(el("streamed").getAttribute("tabindex")).toBe("-1")
+    })
+
+    const place = (id) => el(id).getAttribute("tabindex")
+    const show = async () => { el("hc-trigger").focus(); await nextFrame() }
+    const close = async () => { el("hc-trigger").blur(); await nextFrame(); await nextFrame() }
+
+    it("takes out what a stream adds to an open card, and gives everything its place back on close", async () => {
+      await mount({ closeDelay: 0 })
+      el("inside-button").setAttribute("tabindex", "0")
+      await show()
+      el("hc-content").insertAdjacentHTML("beforeend", '<p><a id="late" href="/late">late</a></p><button id="off" type="button" disabled>off</button>')
+      await nextFrame()
+      expect(["inside-link", "inside-button", "late", "off"].map(place)).toEqual(["-1", "-1", "-1", null])
+
+      // One that could not be reached, and now could.
+      el("off").disabled = false
+      await nextFrame()
+      expect(place("off")).toBe("-1")
+
+      await close()
+      expect(el("hc-content").hidden).toBe(true)
+      expect(["inside-link", "inside-button", "late", "off"].map(place)).toEqual([null, "0", null, null])
+
+      // Closed, it is watched no longer; open, it is again.
+      el("late").setAttribute("tabindex", "0")
+      await nextFrame()
+      expect(place("late")).toBe("0")
+      await show()
+      expect(place("late")).toBe("-1")
+      await close()
+      expect(place("late")).toBe("0")
+    })
+
+    it("takes every radio of a group out, not the one that is its stop alone", async () => {
+      await mount({ closeDelay: 0 })
+      el("hc-content").insertAdjacentHTML("beforeend", '<input type="radio" name="r" id="r1"><input type="radio" name="r" id="r2">')
+      await show()
+      expect(["r1", "r2"].map(place)).toEqual(["-1", "-1"])
+      await close()
+      expect(["r1", "r2"].map(place)).toEqual([null, null])
+    })
+
+    it("holds through a morph, and gives back the server's last word", async () => {
+      await mount({ closeDelay: 0 })
+      await show()
+      const inside = (attributes, more = "") => `<div><a id="inside-link" href="/users/nextjs" ${attributes}>full profile</a>
+        <button id="inside-button" type="button">follow</button>${more}</div>`
+      const reach = (html) => morphChildren({ children: [el("hc-content")] }, el("hc-content").cloneNode(false).outerHTML.replace("></div>", `>${html}</div>`))
+      el("hc-content").innerHTML = inside("")
+      await nextFrame()
+
+      await reach(inside("", '<a id="new" href="/new">new</a>'))
+      expect(["inside-link", "inside-button", "new"].map(place)).toEqual(["-1", "-1", "-1"])
+      await reach(inside('tabindex="0"'))
+      expect(place("inside-link")).toBe("-1")
+
+      await close()
+      expect(["inside-link", "inside-button"].map(place)).toEqual(["0", null])
+
+      // Closed, the attribute is the server's to change.
+      await reach(inside('tabindex="3"'))
+      expect(place("inside-link")).toBe("3")
+    })
+
+    it("gives everything its place back when the card leaves the page open", async () => {
+      await mount({ open: true })
+      const link = el("inside-link")
+      expect(link.getAttribute("tabindex")).toBe("-1")
+      el("root").removeAttribute("data-controller")
+      await nextFrame()
+      expect(link.hasAttribute("tabindex")).toBe(false)
     })
   })
 

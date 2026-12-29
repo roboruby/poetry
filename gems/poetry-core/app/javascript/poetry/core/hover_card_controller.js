@@ -1,8 +1,10 @@
 import { Controller } from "@hotwired/stimulus"
 import { useLayers } from "@poetry/controllers/behaviors/layers"
 import { useListen, usePartListeners } from "@poetry/controllers/behaviors/listen"
+import { useMutation } from "@poetry/controllers/behaviors/mutation"
 import { usePortal } from "@poetry/controllers/behaviors/portal"
 import { usePresence } from "@poetry/controllers/behaviors/presence"
+import { releaseAttributes } from "@poetry/controllers/helpers/morph_guard"
 import { resolvePortalContainer } from "@poetry/controllers/helpers/portal"
 import { teardown } from "@poetry/controllers/helpers/scope"
 import { setState, stateOf } from "@poetry/controllers/helpers/state"
@@ -31,8 +33,10 @@ const POPPER_STRATEGY = "data-poetry--core--popper-strategy-value"
  * link - cancelling touchstart would cancel that click with it), the focus
  * mirror (trigger focus opens immediately / blur closes - a keyboard user
  * SEES the card), the per-open TABINDEX STRIP (every tabbable inside is
- * forced tabindex=-1: keyboard and touch users never reach inside,
- * intentional and contractual - the reachable-elsewhere rule), and the
+ * forced tabindex=-1 while the card is open, one the server adds then
+ * too, and has its own back once it has closed: keyboard and touch users
+ * never reach inside, intentional and contractual - the
+ * reachable-elsewhere rule), and the
  * SELECTION HOLD (text selection started in the card keeps it open and
  * suppresses body user-select while dragging, so previews are copyable).
  *
@@ -65,6 +69,10 @@ export default class HoverCardController extends Controller {
   #layers = null
   #wireContent = null
   #unlatch = null
+  // What was taken out of the tab order -> its own tabindex, null for none.
+  #stripped = new Map()
+  // Ends the watch for what the server adds to an open card.
+  #unwatch = null
   #containSelection = false
   #hasSelection = false
   #previousBodyUserSelect = null
@@ -114,6 +122,7 @@ export default class HoverCardController extends Controller {
     this.#clearCloseTimer()
     this.#restoreBodyUserSelect() // never strand suppressed selection (teardown contract)
     this.#releaseLatch()
+    this.#restoreTabbables()
     teardown(this)
   }
 
@@ -260,6 +269,7 @@ export default class HoverCardController extends Controller {
     this.#presence.exit(content, {
       onRemove: () => {
         content.hidden = true
+        this.#restoreTabbables()
         // Home AFTER the exit finished and hidden landed.
         this.#portal.restore(content)
         this.element.setAttribute(POPPER_STRATEGY, "fixed")
@@ -292,12 +302,57 @@ export default class HoverCardController extends Controller {
     this.#layers.activate(content, [DISMISSABLE])
   }
 
-  // The tabindex strip (contractual; per-open so stream-appended content
-  // re-strips on the next open): the card is sighted-pointer-only BY
-  // DESIGN - Tab passes straight over its contents. The shared tabbable
-  // walk already skips disabled/hidden/-1 elements.
+  /**
+   * The tabindex strip (contractual): the card is sighted-pointer-only BY
+   * DESIGN - Tab passes straight over its contents, those a stream or a
+   * morph brings while it is open among them. The shared tabbable walk
+   * already skips disabled/hidden/-1 elements.
+   *
+   * @param {Element} content - the open card
+   */
   #stripTabbables(content) {
-    for (const element of tabbableWithin(content)) element.setAttribute("tabindex", "-1")
+    const strip = () => {
+      // A radio group is one stop, and the next radio is it once one is out.
+      for (let found = tabbableWithin(content); found.length > 0; found = tabbableWithin(content)) {
+        for (const element of found) {
+          this.#stripped.set(element, element.getAttribute("tabindex"))
+          element.setAttribute("tabindex", "-1")
+        }
+      }
+    }
+
+    strip()
+    this.#unwatch?.()
+    this.#unwatch = useMutation(this, content, strip, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ["tabindex", "href", "disabled", "hidden", "inert", "type"]
+    })
+  }
+
+  /** Gives what the strip took out of the tab order its own place back. */
+  #restoreTabbables() {
+    this.#unwatch?.()
+    this.#unwatch = null
+
+    const restored = [...this.#stripped]
+    this.#stripped.clear()
+    for (const [element, own] of restored) {
+      if (own === null) element.removeAttribute("tabindex")
+      else element.setAttribute("tabindex", own)
+    }
+    // It says what the server said again, so the next morph may change it:
+    // asked once the guard has been told of the write.
+    queueMicrotask(() => { for (const [element] of restored) releaseAttributes(element, ["tabindex"]) })
+  }
+
+  /**
+   * Lets a morph write the server's tabindex on what the strip took out,
+   * which the watch then takes out again: what it has back on close is
+   * the server's last.
+   *
+   * @param {CustomEvent} event - turbo:before-morph-element
+   */
+  #morphReaches(event) {
+    if (this.#stripped.has(event.target)) releaseAttributes(event.target, ["tabindex"])
   }
 
   // --- the close grace (the trigger+content pair) ---
@@ -353,6 +408,7 @@ export default class HoverCardController extends Controller {
         if (this.#isOpen()) this.#scheduleClose()
       }),
       useListen(this, content, "pointerdown", (event) => this.#handleContentPointerdown(event)),
+      useListen(this, content, "turbo:before-morph-element", (event) => this.#morphReaches(event)),
       useListen(this, content, `${DISMISSABLE}:dismiss`, this.#onDismiss)
     ]
   }
