@@ -54,7 +54,7 @@ const WORDS = [...OPEN_WORDS, ...SERVER_WORDS]
 
 const WORD_SELECTOR = WORDS.map((name) => `[${name}]`).join(", ")
 const LAYERS = ["poetry--core--focus-scope", "poetry--core--dismissable", "poetry--core--roving-focus"]
-const DISMISS_EVENT = "poetry--core--dismissable:dismiss"
+const DISMISSAL = "poetry--core--dismissable:dismiss"
 
 // What opening writes on the part that opens, on what opens it, and on
 // the root around both.
@@ -96,7 +96,7 @@ const TOKENS = new RegExp(TOKEN, "g")
 // root -> what the server said last on each word the client wrote since.
 const servedWords = new WeakMap()
 // root -> what its controller does with the server's root in a morph.
-const placements = new Map()
+const placers = new Map()
 // The server's popup, taken out of its home -> the mark left there.
 const takenOut = new Map()
 // During a morph: element -> whether an attribute of it is held, and the
@@ -159,8 +159,8 @@ export function isStaying(element) {
  * @returns {() => void} forgets the root
  */
 export function placeInMorphs(root, placement) {
-  placements.set(root, placement)
-  return () => placements.delete(root)
+  placers.set(root, placement)
+  return () => placers.delete(root)
 }
 
 /**
@@ -280,7 +280,7 @@ export class Arrangement {
       if (home && logicallyContains(this.#target, home)) this.#arrangePortaled(content, home, standing)
       else if (this.#target.contains(content)) this.#arrangeAlone(content, standing)
     }
-    for (const [root, placement] of placements) {
+    for (const [root, placement] of placers) {
       if (this.#target.contains(root) && placement.active() && !this.#passedOver(root)) this.#arrangePlaced(root, placement)
     }
     for (const part of this.#target.querySelectorAll(IN_PLACE)) this.#arrangeInPlace(part)
@@ -561,7 +561,7 @@ export class Arrangement {
     letGoOfTyped(content)
     content.dispatchEvent(content.localName === "dialog"
       ? new Event("cancel", { cancelable: true })
-      : new CustomEvent(DISMISS_EVENT, { bubbles: true, detail: { originalEvent: null } }))
+      : new CustomEvent(DISMISSAL, { bubbles: true, detail: { originalEvent: null } }))
     flushPendingExits()
     restoreContent(content)
     if (!focused) return
@@ -696,14 +696,14 @@ export class Arrangement {
    * What a root is told from others by: what it is called, and where.
    *
    * @param {Element} root
-   * @param {Node} boundary - see scopeOf
+   * @param {Node} boundary - see callerScopeOf
    * @param {string} [called] - see placeInMorphs
    * @returns {string | null}
    */
   #nameOf(root, boundary, called) {
     if (!this.#names.has(root)) {
       const name = called ?? calledBy(root)
-      this.#names.set(root, name && JSON.stringify([scopeOf(root, boundary), name]))
+      this.#names.set(root, name && JSON.stringify([callerScopeOf(root, boundary), name]))
     }
     return this.#names.get(root)
   }
@@ -1014,7 +1014,7 @@ function placeAmongLike(root) {
  * @param {Node} boundary
  * @returns {string}
  */
-function scopeOf(root, boundary) {
+function callerScopeOf(root, boundary) {
   let at = root
   while (at && at !== boundary) {
     if (at !== root && at.id && !TOKEN.test(at.id) && !staying.has(at) && !at.id.startsWith(LENT_ID_PREFIX)) return at.id

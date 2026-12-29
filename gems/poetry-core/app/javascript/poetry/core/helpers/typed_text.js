@@ -128,7 +128,7 @@ export function isOwnField(control, served) {
  * @returns {boolean}
  */
 function isSame(field, control, served) {
-  if (field.kind !== kindOf(served) || field.name !== served.name || field.action !== actionOf(served)) return false
+  if (field.kind !== typedKindOf(served) || field.name !== served.name || field.action !== actionOf(served)) return false
 
   const now = servedCount(served)
 
@@ -177,7 +177,7 @@ function topOf(node) {
  * @param {Element} control
  * @returns {string | null} null for one a person does not type in
  */
-function kindOf(control) {
+function typedKindOf(control) {
   if (control instanceof HTMLTextAreaElement) return "textarea"
   if (!(control instanceof HTMLInputElement)) return null
   if (LINES.has(control.type)) return "line"
@@ -225,7 +225,7 @@ function idAround(element, beyond) {
  *   null for one with no name, or with an id a morph pairs it by
  */
 function fieldOf(control, beyond = null) {
-  const kind = kindOf(control)
+  const kind = typedKindOf(control)
   const { name } = control
 
   if (!kind || !name || givenId(control)) return null
