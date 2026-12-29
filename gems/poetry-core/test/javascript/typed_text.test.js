@@ -183,6 +183,21 @@ describe("typed text through a morph", () => {
     })
   })
 
+  it("leaves no undo of it in a masked field that is another one now", async () => {
+    const masked = (name) => `<input name="${name}" data-controller="poetry--core--mask" data-poetry--core--mask-mask-value="99-99">`
+    const press = (key, props = {}) =>
+      document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...props }))
+
+    await start(masked("a") + masked("b"))
+    named("a").focus()
+    press("1")
+    await serve(masked("n") + masked("b"))
+    named("n").focus()
+    press("z", { metaKey: true })
+
+    expect(all().map((control) => control.dataset.raw)).toEqual(["", ""])
+  })
+
   it("is not kept in a field of another kind under the same name", async () => {
     await start('<input name="a" type="text">')
     type(named("a"), "12")

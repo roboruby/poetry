@@ -634,6 +634,48 @@ describe("poetry--core--mask", () => {
       expect(says()[1]).toBe("666")
     })
 
+    describe("undo", () => {
+      const undo = (props = {}) => {
+        field().dispatchEvent(new KeyboardEvent("keydown", { key: "z", metaKey: true, bubbles: true, cancelable: true, ...props }))
+        return field().getAttribute("data-raw")
+      }
+
+      it("never brings back what was there before the server said another value", async () => {
+        await start("111222")
+        enter("3")
+        expect(undo()).toBe("111222") // the server's again, with a redo waiting
+        await serve("444555")
+
+        expect(undo()).toBe("444555")
+        expect(undo({ shiftKey: true })).toBe("444555")
+        enter("67")
+        expect(undo()).toBe("6")
+        expect(undo()).toBe("444555")
+        expect(undo()).toBe("444555")
+      })
+
+      it("starts over under a text that stays the person's while the server says another", async () => {
+        await start("111222")
+        enter("34")
+        await serve("444555")
+        expect(says()[1]).toBe("34")
+        expect(undo()).toBe("34")
+
+        enter("5")
+        expect(undo()).toBe("34")
+      })
+
+      it("goes on through a render that says the same, raw or masked", async () => {
+        await start("111222")
+        enter("34")
+        await serve("(111) 222")
+
+        expect(undo()).toBe("3")
+        expect(undo()).toBe("111222")
+        expect(undo({ shiftKey: true })).toBe("3")
+      })
+    })
+
     it("a field emptied by a person stays empty", async () => {
       await start("111222")
       field().focus()

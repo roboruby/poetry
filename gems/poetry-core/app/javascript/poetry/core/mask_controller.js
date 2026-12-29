@@ -58,7 +58,8 @@ const MAX_UNDO_HISTORY = 100
  * otherwise: the text itself never says, since the server may render
  * "5551234567" and the field shows "(555) 123-4567". What the server
  * brings, there or by a form reset, is masked as a rendered value is on
- * connect, with no event.
+ * connect, with no event. Once the server has said another value, whoever
+ * holds the field, undo goes back no further than that render.
  */
 export default class MaskController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -112,21 +113,26 @@ export default class MaskController extends Controller {
     this.#adopt(this.element.value)
 
     let kept = false
+    let past = false
 
     useMorphChoice(this, {
       choose: (served) => {
         const raw = this.#held()
+        const said = this.#rawOf(served.getAttribute("value") ?? "")
+        const own = isOwnField(this.element, served)
 
-        kept = this.#isChanged() && isOwnField(this.element, served)
+        kept = this.#isChanged() && own
+        past = !own || said !== this.#rawOf(this.element.defaultValue)
 
         return {
           value: served.getAttribute("value"),
           pattern: served.getAttribute("pattern") ?? generatePattern(this.#slots, "full-inexact"),
-          "data-raw": kept ? raw : this.#rawOf(served.getAttribute("value") ?? "")
+          "data-raw": kept ? raw : said
         }
       },
       settle: () => {
         if (!kept) this.#adopt(typedInto(this.element) ? this.element.value : this.element.defaultValue)
+        if (past) this.#undoStack = this.#redoStack = []
       }
     })
     scopeOf(this).defer(describeField(this.element, { typed: () => this.#isChanged() || undefined }))
