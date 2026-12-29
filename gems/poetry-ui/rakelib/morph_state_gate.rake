@@ -590,7 +590,6 @@ namespace :test do
          "the server's last; so does each control Poetry draws over a hidden input; and a tick in a table " \
          "stays with its row whatever the render adds, takes away or moves; a code, a masked field and a " \
          "questionnaire draw what they post, a caret stays where it was, and the question a person went to stays " \
-         "questionnaire draw what they post, a caret stays where it was, and the question a person went to stays " \
          "open; text typed in a field with no id stays with that field, and with it the focus, wherever a render " \
          "puts it; an agent's call runs once for one answer, and one the server changed asks again; " \
          "everything that opens stays open through a morph of the page, a frame or a stream, with ids a caller " \

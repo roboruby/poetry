@@ -16,12 +16,19 @@
 // let go otherwise: never in a field it may not have been typed in.
 //
 // A field with an id of its own is left to the morph, which pairs it by
-// that. An id Poetry made up for the render is none. Installed once per
-// document by registerPoetryControllers, before the morph guard, which
-// asks isOwnField.
+// that. An id Poetry made up for the render is none, nor is one lent for
+// the morph. Installed once per document by registerPoetryControllers;
+// the morph guard asks isOwnField, and helpers/morph_panels, which
+// arranges the page before a morph, has the fields read before it does.
 
 // What a component with no id: and no key: gives its parts.
 const MADE_UP = /-[0-9a-f]{16}(?:-|$)/
+/**
+ * How an id begins that an element with none is lent for one morph.
+ *
+ * @type {string}
+ */
+export const LENT_ID_PREFIX = "poetry-morph-"
 const COUNTED = /\[\d+\]/
 
 // The inputs a person types in. The ones of a line of text are one kind:
@@ -181,7 +188,8 @@ function kindOf(control) {
 const actionOf = (control) => control.form?.getAttribute("action") ?? null
 
 /**
- * The id a page gives an element, if it was not made up for the render.
+ * The id a page gives an element, if it was not made up for the render or
+ * lent for the morph.
  *
  * @param {Element} element
  * @returns {string | null}
@@ -189,6 +197,7 @@ const actionOf = (control) => control.form?.getAttribute("action") ?? null
 function givenId(element) {
   const id = element.getAttribute("id")
 
+  if (id?.startsWith(LENT_ID_PREFIX)) return null
   return id && !(element.hasAttribute("data-slot") && MADE_UP.test(id)) ? id : null
 }
 
@@ -263,11 +272,12 @@ function focusIn(control) {
 }
 
 /**
- * Reads the page as a morph sets out, before it writes anything.
+ * Reads the page as a morph sets out, before it writes anything. Read
+ * once for each morph, by whoever asks first.
  *
- * @param {Document} doc
+ * @param {Document} [doc=document]
  */
-function setOut(doc) {
+export function setOut(doc = document) {
   if (inPassage) return
 
   const fields = new Map()
@@ -286,6 +296,22 @@ function setOut(doc) {
   }
   inPassage = { fields, pages: new Map(), counts: new Map() }
   queueMicrotask(() => arrive(doc))
+}
+
+/**
+ * Lets go of what was typed in a part of the page that closes before the
+ * morph under way because the server's is another: the fields may say the
+ * same, and are of something else. The focus is the closing part's to
+ * give back.
+ *
+ * @param {Element} part
+ */
+export function letGoOfTyped(part) {
+  for (const control of controlsIn(part)) {
+    const field = inPassage?.fields.get(control)
+
+    if (field) Object.assign(field, { own: false, alone: false, focused: undefined })
+  }
 }
 
 /**

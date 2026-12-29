@@ -33,6 +33,7 @@
 import { flushPendingExits } from "@poetry/controllers/helpers/presence"
 import { logicallyContains, placeholderOf, portaledContents, rehome, restoreContent } from "@poetry/controllers/helpers/portal"
 import { FOCUS_GUARD_SELECTOR } from "@poetry/controllers/helpers/focus_guards"
+import { LENT_ID_PREFIX, letGoOfTyped, setOut } from "@poetry/controllers/helpers/typed_text"
 
 /**
  * The attributes on which a root says whether what it holds is open: the
@@ -50,12 +51,6 @@ export const OPEN_WORDS = Object.freeze([
 // a change of it, so all a morph owes it is the same root.
 const SERVER_WORDS = ["dialog", "sheet", "drawer"].map((name) => `data-poetry--core--${name}-server-open-value`)
 const WORDS = [...OPEN_WORDS, ...SERVER_WORDS]
-/**
- * How an id begins that an element with none is lent for one morph.
- *
- * @type {string}
- */
-export const LENT_ID_PREFIX = "poetry-morph-"
 
 const WORD_SELECTOR = WORDS.map((name) => `[${name}]`).join(", ")
 const LAYERS = ["poetry--core--focus-scope", "poetry--core--dismissable", "poetry--core--roving-focus"]
@@ -182,6 +177,8 @@ export function placeInMorphs(root, placement) {
 export function prepareMorph(target, served, { replaces = false } = {}) {
   const morph = new Arrangement(target, served, replaces)
 
+  // The fields are read as they stand, before the page is made ready.
+  setOut(target.ownerDocument)
   morph.arrange()
   return () => morph.settle()
 }
@@ -561,6 +558,7 @@ class Arrangement {
     const place = focused && root ? placeAmongLike(root) : null
     const deeds = deedsIn([content])
 
+    letGoOfTyped(content)
     content.dispatchEvent(content.localName === "dialog"
       ? new Event("cancel", { cancelable: true })
       : new CustomEvent(DISMISS_EVENT, { bubbles: true, detail: { originalEvent: null } }))
