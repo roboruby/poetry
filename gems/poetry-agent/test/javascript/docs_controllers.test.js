@@ -57,6 +57,20 @@ describe("the docs' controllers", () => {
     vi.unstubAllGlobals()
   })
 
+  it("the search puts its Reference group back when a live update takes it out", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, text: async () => '<div data-slot="command-group">Headings</div>' })))
+    vi.stubGlobal("requestIdleCallback", (callback) => setTimeout(callback, 0))
+    await mount("docs-search", `<div data-controller="docs-search" data-docs-search-reference-url-value="/reference">
+      <div data-slot="command-list"><div data-slot="command-group">Pages</div><hr data-slot="command-separator"></div></div>`)
+    const groups = () => texts("[data-slot=command-group]")
+    await vi.waitFor(() => expect(groups()).toEqual(["Pages", "Headings"]))
+
+    await morph()
+    await vi.waitFor(() => expect(groups()).toEqual(["Pages", "Headings"]))
+    expect(document.querySelectorAll("hr")).toHaveLength(2)
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
   it("the gallery's filter counts the cards it shows after a live update", async () => {
     const card = (words) => `<li data-gallery-filter-target="card" data-words="${words}"></li>`
     await mount("gallery-filter", `<div data-controller="gallery-filter" data-gallery-filter-noun-value="charts">

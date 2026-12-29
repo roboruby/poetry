@@ -1,5 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { Turbo } from "@hotwired/turbo-rails"
+import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 // The Reference group's markup, fetched once and kept for the pages later
 // visits render (a page is a new element, so it lives beside the
@@ -30,10 +32,13 @@ const fetchReference = (url) => {
 // the page: it loads once the page has loaded and the browser is idle, or
 // as soon as the palette is reached (hovered, focused, opened), and moves
 // into the palette's list, where the palette's Command drives its items.
+// The server renders the list without it, so a live update that reaches the
+// palette takes it out, and it is put back.
 export default class extends Controller {
   static values = { referenceUrl: String }
 
   connect() {
+    useMorphSettle(this, (had) => { if (had) this.load() }, { note: () => this.placed })
     if (!this.referenceUrlValue) return
 
     const idle = () => {
@@ -43,6 +48,10 @@ export default class extends Controller {
     }
     if (document.readyState === "complete") idle()
     else window.addEventListener("load", idle, { once: true })
+  }
+
+  disconnect() {
+    teardown(this)
   }
 
   go(event) {
