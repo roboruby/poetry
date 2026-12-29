@@ -3,8 +3,10 @@ import { useListen } from "@poetry/controllers/behaviors/listen"
 import { ownsAttribute } from "@poetry/controllers/helpers/morph_guard"
 import { teardown } from "@poetry/controllers/helpers/scope"
 import { stateOf } from "@poetry/controllers/helpers/state"
+import { typedInto } from "@poetry/controllers/helpers/typed_text"
 
 const EVENT_PREFIX = "poetry:checkbox-group"
+const INPUT_ID = "data-poetry--core--checked-input-id-value"
 
 /**
  * The select-all recipe (a parent checkbox running the APG
@@ -43,6 +45,7 @@ export default class CheckboxGroupController extends Controller {
 
   /** Hears a morph reach anything in the group. */
   connect() {
+    if (this.#isBrought()) this.#reflectOnceConnected()
     useListen(this, this.element, "turbo:before-morph-element", () => {
       if (this.#morphing) return
 
@@ -50,7 +53,8 @@ export default class CheckboxGroupController extends Controller {
       // A morph is synchronous: a microtask runs once it has passed.
       queueMicrotask(() => {
         this.#morphing = false
-        if (this.hasAllTarget && [this.allTarget, ...this.itemTargets].some((box) => ownsAttribute(box, "aria-checked"))) {
+        if (this.#isBrought()) this.#reflectOnceConnected()
+        else if (this.hasAllTarget && this.#boxes().some((box) => ownsAttribute(box, "aria-checked"))) {
           this.#reflectParent({ silent: true })
         }
       })
@@ -90,6 +94,37 @@ export default class CheckboxGroupController extends Controller {
       prefix: EVENT_PREFIX,
       detail: { count: this.#checked(enabled).length, total: enabled.length }
     })
+  }
+
+  /**
+   * The parent and its rows.
+   *
+   * @returns {Element[]}
+   */
+  #boxes() {
+    return this.hasAllTarget ? [this.allTarget, ...this.itemTargets] : this.itemTargets
+  }
+
+  /**
+   * Whether a morph brought a person's tick to a box from another element.
+   *
+   * @returns {boolean}
+   */
+  #isBrought() {
+    return this.#boxes().some((box) => {
+      const input = document.getElementById(box.getAttribute(INPUT_ID))
+
+      return input !== null && typedInto(input) !== undefined
+    })
+  }
+
+  /**
+   * Derives the parent again once the boxes a morph put in have their
+   * controllers, which Stimulus gives them in a microtask queued before
+   * this one.
+   */
+  #reflectOnceConnected() {
+    queueMicrotask(() => this.#reflectParent({ silent: true }))
   }
 
   #fanOut(checked) {

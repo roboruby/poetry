@@ -1,8 +1,9 @@
 import { Controller } from "@hotwired/stimulus"
 import { useFormReset } from "@poetry/controllers/behaviors/form_reset"
 import { claimAttributes, releaseAttributes } from "@poetry/controllers/helpers/morph_guard"
-import { teardown } from "@poetry/controllers/helpers/scope"
+import { scopeOf, teardown } from "@poetry/controllers/helpers/scope"
 import { setState, stateOf } from "@poetry/controllers/helpers/state"
+import { describeField, typedInto } from "@poetry/controllers/helpers/typed_text"
 
 const EVENT_PREFIXES = ["poetry:checkbox", "poetry:switch", "poetry:checked"]
 // What says the state, on the control and on its parts.
@@ -77,7 +78,12 @@ export default class CheckedController extends Controller {
       // A page restored from the cache may hold a person's state: the
       // input's default is still the server's.
       this.#served ??= state === "indeterminate" ? state : (input.defaultChecked ? "checked" : "unchecked")
-      this.#fill(input, state)
+      // A control given no id is built anew by a morph, which brings the
+      // person's state to its input.
+      this.#show(typedInto(input) ?? state)
+      scopeOf(this).defer(describeField(input, {
+        typed: () => (this.#state() === this.#served ? undefined : this.#state())
+      }))
 
       // Native form reset restores the server-rendered checked attribute -
       // initial-state restore for free.

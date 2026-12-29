@@ -22,7 +22,8 @@
 # browser builds, on another (support/morph_dates.rb), and the fields that
 # draw what is typed into them, with a questionnaire, on a third
 # (support/morph_fields.rb), and fields given no id, which a render puts
-# in another order, on a fourth (support/morph_orders.rb). An agent's
+# in another order, on a fourth (support/morph_orders.rb), where a choice
+# made in one with no id goes with it too (support/morph_moves.rb). An agent's
 # calls to a tool of the page run once for one answer, on a fifth
 # (support/morph_calls.rb). What is open - a popup out in its container, a
 # dialog, a shared viewport's panel, a sidebar's mobile sheet - stays open
@@ -36,6 +37,7 @@ require_relative "support/morph_calls"
 require_relative "support/morph_choices"
 require_relative "support/morph_dates"
 require_relative "support/morph_fields"
+require_relative "support/morph_moves"
 require_relative "support/morph_orders"
 require_relative "support/morph_panels"
 require_relative "support/morph_marks"
@@ -565,6 +567,7 @@ namespace :test do
     failures.concat(PoetryMorphDates.new(session).failures)
     failures.concat(PoetryMorphFields.new(session).failures)
     failures.concat(PoetryMorphOrders.new(session).failures)
+    failures.concat(PoetryMorphMoves.new(session).failures)
     failures.concat(PoetryMorphCalls.new(session).failures)
     failures.concat(PoetryMorphPanels.new(session).failures)
     failures.concat(PoetryMorphMarks.new(session).failures)
@@ -591,7 +594,9 @@ namespace :test do
          "stays with its row whatever the render adds, takes away or moves; a code, a masked field and a " \
          "questionnaire draw what they post, a caret stays where it was, and the question a person went to stays " \
          "open; text typed in a field with no id stays with that field, and with it the focus, wherever a render " \
-         "puts it; an agent's call runs once for one answer, and one the server changed asks again; " \
+         "puts it; a tick, a pick, a list, a slider, a tag and a day chosen in a field with no id stay with that " \
+         "field or are let go, never in another; " \
+         "an agent's call runs once for one answer, and one the server changed asks again; " \
          "everything that opens stays open through a morph of the page, a frame or a stream, with ids a caller " \
          "gave or ids made anew, with its focus, its layers and the server's new content; and what controllers " \
          "mark on their own elements says the same after a render that changes nothing"

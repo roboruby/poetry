@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "morph_order_page"
+
 # The morph state gate's fields with no id (rake test:morph_state), on a
 # page of their own (/mgate/orders): two or three of each kind a person
 # types in, in the order the order cookie names. A morph has nothing to
@@ -29,17 +31,6 @@ class PoetryMorphOrders
     })()
   JS
 
-  WATCH = <<~JS
-    window.__mgateMorphs = 0; window.__mgateHeard = []
-    document.addEventListener("turbo:morph", () => { window.__mgateMorphs += 1 })
-    document.addEventListener("turbo:frame-render", () => { window.__mgateMorphs += 1 })
-    for (const type of ["input", "change", "poetry:date-field:change", "poetry:otp:change", "poetry:mask:change",
-                        "poetry:number-field:change", "poetry:number-field:commit"]) {
-      // A browser sends the change of a control a morph takes away.
-      document.addEventListener(type, (event) => { if (type !== "change" || !event.isTrusted) window.__mgateHeard.push(type) })
-    }
-  JS
-
   # What a person types, what it looks like, what one more digit makes of
   # it, and what is in a field no one has typed in.
   KINDS = {
@@ -57,6 +48,7 @@ class PoetryMorphOrders
 
   def initialize(session)
     @session = session
+    @page = PoetryMorphOrderPage.new(session)
     @failures = []
   end
 
@@ -71,7 +63,7 @@ class PoetryMorphOrders
     end
     @failures
   ensure
-    @session.execute_script("document.cookie = 'order=; path=/'")
+    @page.leave
   end
 
   private
@@ -110,29 +102,10 @@ class PoetryMorphOrders
     expect("#{kind}, both left", mine.merge("#{kind}0" => empty))
   end
 
-  def start(names)
-    order(names)
-    @session.visit("/mgate/orders")
-    raise "orders path: the page never booted" unless @session.has_css?("html[data-poetry-ready]", wait: 10)
-
-    @session.execute_script(WATCH)
-    return if @part == "page"
-
-    # A frame is morphed once it has loaded what it is asked to load again.
-    render("const frame = document.querySelector('turbo-frame'); frame.setAttribute('refresh', 'morph'); " \
-           "frame.src = location.href")
-  end
-
-  def render(script)
-    @session.execute_script("window.__mgateHeard = []; window.__mgateMorphs = 0; #{script}")
-    Timeout.timeout(10) { sleep 0.02 until @session.evaluate_script("window.__mgateMorphs") == 1 }
-    settle
-  end
+  def start(names) = @page.start(names, @part)
 
   def serve(step, names)
-    order(names)
-    render(@part == "page" ? "Turbo.session.refresh(location.href)" : "document.querySelector('turbo-frame').reload()")
-    told = @session.evaluate_script("window.__mgateHeard")
+    told = @page.serve(names)
     @failures << "orders path: the #{@part}, #{step}: the render sent #{told.inspect}" if told.any?
   end
 
@@ -145,14 +118,6 @@ class PoetryMorphOrders
   end
 
   def keyboard = @session.driver.browser.keyboard
-
-  def order(names)
-    @session.execute_script("document.cookie = 'order=#{names.join(",")}; path=/'")
-  end
-
-  def settle
-    @session.evaluate_async_script("requestAnimationFrame(() => requestAnimationFrame(() => arguments[0]()))")
-  end
 
   def expect(step, wanted)
     found = @session.evaluate_script(READ)

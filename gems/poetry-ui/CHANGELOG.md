@@ -53,6 +53,7 @@
 
 ### Fixed
 
+- A choice made in a field with no `id:` stays with its own field when a live update moves it, and never ends up in another: the Checkbox, Switch, Radio Group, Select, Combobox, Slider, Tag Group, Calendar and Date Picker, and the browser's own ticks, radio buttons, selects and ranges. A tick in a list of rows goes with the words of its row. Fields that nothing tells apart need an `id:`, or a row with one, for a choice to survive a row added or taken away.
 - `poetry_time_field` and `poetry_date_time_field` without `seconds:` keep the seconds of a value that has them when a person changes the hour or the minute. They were dropped, where the browser's own time input keeps them.
 - Undo in a masked `poetry_input` no longer brings back a value the server has replaced in a live update.
 - `poetry_questionnaire` stays on its question, and an indeterminate `poetry_checkbox` keeps a person's tick, when the app prevents the form's `reset`.

@@ -3,6 +3,7 @@ import { useFormReset } from "@poetry/controllers/behaviors/form_reset"
 import { morphUnderway, useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
 import { teardown } from "@poetry/controllers/helpers/scope"
 import { setState } from "@poetry/controllers/helpers/state"
+import { typedInto } from "@poetry/controllers/helpers/typed_text"
 
 const ITEM_SELECTOR = '[data-slot="radio-group-item"]'
 const INDICATOR_SELECTOR = '[data-slot="radio-group-indicator"]'
@@ -62,6 +63,12 @@ export default class RadioGroupController extends Controller {
     } else {
       this.#write(this.valueValue)
     }
+
+    // A group given no id is built anew by a morph, which brings the
+    // person's choice to its inputs.
+    const brought = typedInto(this.inputTargets[0])
+
+    if (brought !== undefined) this.#write(this.valueValue = brought ?? "")
 
     this.#connected = true
     useMorphChoice(this, {

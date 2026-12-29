@@ -2,7 +2,9 @@ import { Controller } from "@hotwired/stimulus"
 import { useFormReset } from "@poetry/controllers/behaviors/form_reset"
 import { morphUnderway, useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
 import { directionOf } from "@poetry/controllers/helpers/direction"
+import { isChoiceMoving } from "@poetry/controllers/helpers/moved_choice"
 import { teardown } from "@poetry/controllers/helpers/scope"
+import { typedInto } from "@poetry/controllers/helpers/typed_text"
 
 const LARGE_STEP_MULTIPLIER = 10
 
@@ -104,6 +106,7 @@ export default class SliderController extends Controller {
       ? this.valueValue.map(Number)
       : this.#serverValues()
     this.#serverTexts ??= this.#writtenTexts()
+    if (this.#takeBrought()) this.#values = this.valueValue.map(Number)
 
     this.#project()
     this.#syncInputs({ dispatch: false })
@@ -172,12 +175,31 @@ export default class SliderController extends Controller {
   #chosenAfter(served) {
     const said = this.#saidBy(served)
     const last = this.hasServedValue ? this.servedValue : this.valueValue
-    const kept = !this.#same(last) && said.length === this.#values.length
+    // What a person set is brought to the slider that is theirs.
+    const kept = !isChoiceMoving(this.element) && !this.#same(last) && said.length === this.#values.length
 
     return {
       [this.#attribute("value")]: JSON.stringify(kept ? this.#values : said),
       [this.#attribute("served")]: kept ? JSON.stringify(said) : null
     }
+  }
+
+  /**
+   * Takes the thumbs a morph has brought from the element that was this
+   * slider before, beside the server's.
+   *
+   * @returns {boolean} false when nothing was brought, or as many thumbs
+   *   are no longer there
+   */
+  #takeBrought() {
+    const brought = typedInto(this.element)
+    const said = this.valueValue.length > 0 ? this.valueValue : this.#serverValues()
+
+    if (brought?.length !== said.length) return false
+
+    this.servedValue = said
+    this.valueValue = brought.map((value) => Math.min(Math.max(value, this.minValue), this.maxValue))
+    return true
   }
 
   /**
@@ -199,7 +221,7 @@ export default class SliderController extends Controller {
    */
   #settle() {
     this.#serverTexts = this.#writtenTexts()
-    if (this.hasServedValue) {
+    if (!this.#takeBrought() && this.hasServedValue) {
       this.valueValue = this.valueValue.map((value) => Math.min(Math.max(value, this.minValue), this.maxValue))
     }
     this.#restore()

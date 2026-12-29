@@ -9,9 +9,11 @@ import { morphUnderway, useMorphChoice } from "@poetry/controllers/behaviors/mor
 import { useOverlay } from "@poetry/controllers/behaviors/overlay"
 import { isPortaled } from "@poetry/controllers/helpers/portal"
 import { teardown } from "@poetry/controllers/helpers/scope"
-import { carryPicked, servedValues, valueAfterMorph, valuesAfterMorph } from "@poetry/controllers/helpers/served_options"
+import { isChoiceMoving } from "@poetry/controllers/helpers/moved_choice"
+import { carryPicked, servedValues, valueAfterMorph, valuesAfterMorph, valuesInOrder } from "@poetry/controllers/helpers/served_options"
 import { setState } from "@poetry/controllers/helpers/state"
 import { tabbableWithin } from "@poetry/controllers/helpers/tabbable"
+import { describeField, typedInto } from "@poetry/controllers/helpers/typed_text"
 
 const TRIGGER_SELECTOR = '[data-slot="combobox-trigger"]'
 const NATIVE_SELECTOR = '[data-slot="combobox-native"]'
@@ -119,6 +121,7 @@ export default class ComboboxController extends Controller {
   // The list the server rendered last, in its order, which the native
   // select's defaults do not keep: what a form reset goes back to.
   #served = []
+  #forget = null // stops describing the native select
   #placeholder = ""
   #dismissedEvent = null
 
@@ -171,11 +174,23 @@ export default class ComboboxController extends Controller {
       ? this.#reconciledValues()
       : (this.valueValue !== "" ? this.valueValue : (this.#native()?.value ?? ""))
 
+    // Read before the server's value is written over it.
+    const brought = this.#brought(serverValue)
+
     this.#applied = serverValue
     this.#apply(serverValue, { silent: true, force: true })
 
     this.#served = this.multipleValue ? this.#applied : []
-    useMorphChoice(this, { choose: (served) => this.#chosenAfter(served), settle: () => this.#restore(this.valueValue) })
+    if (brought !== undefined) this.#restore(brought)
+
+    useMorphChoice(this, {
+      choose: (served) => this.#chosenAfter(served),
+      settle: () => {
+        this.#restore(this.#brought(this.#served) ?? this.valueValue)
+        this.#describe()
+      }
+    })
+    this.#describe()
     useFormReset(this, this.#native()?.form, () => {
       const values = this.#nativeValues()
 
@@ -192,6 +207,7 @@ export default class ComboboxController extends Controller {
    */
   disconnect() {
     this.#overlay?.disconnect()
+    this.#forget?.()
     teardown(this)
   }
 
@@ -1051,14 +1067,57 @@ export default class ComboboxController extends Controller {
     const raw = served.getAttribute(name) ?? ""
     const native = served.querySelector(NATIVE_SELECTOR)
 
-    if (this.#loadsItems()) carryPicked(this.#native(), native)
+    // What a person chose is brought to the select that is theirs.
+    const moving = isChoiceMoving(this.#native())
+
+    if (!moving && this.#loadsItems()) carryPicked(this.#native(), native)
+
     if (!this.multipleValue) {
+      if (moving) return { [name]: raw || (servedValues(native).at(-1) ?? "") }
       return { [name]: valueAfterMorph(this.#native(), native, raw || (servedValues(native).at(-1) ?? "")) }
     }
 
     this.#served = raw ? this.#listValues(raw) : servedValues(native)
 
+    if (moving) return { [name]: JSON.stringify(this.#served) }
     return { [name]: JSON.stringify(valuesAfterMorph(this.#native(), native, this.#applied, this.#served)) }
+  }
+
+  /**
+   * What a morph has brought to the native select from the element that
+   * was this field before.
+   *
+   * @param {string | string[]} said - what the server renders now, whose
+   *   order a list follows after the person's
+   * @returns {string | string[] | undefined} undefined when nothing was
+   */
+  #brought(said) {
+    const brought = typedInto(this.#native())
+
+    if (!brought) return undefined
+    return this.multipleValue
+      ? valuesInOrder(this.#nativeValues(), brought.order ?? [], said)
+      : this.#native().value
+  }
+
+  /** Says of the native select what its options alone do not. */
+  #describe() {
+    const native = this.#native()
+
+    this.#forget?.()
+    this.#forget = native && describeField(native, {
+      typed: () => (this.multipleValue ? this.#applied : undefined),
+      loaded: () => (this.#loadsItems() ? this.#pickedOptions() : [])
+    })
+  }
+
+  /**
+   * The options a person picked since the server's last render.
+   *
+   * @returns {HTMLOptionElement[]}
+   */
+  #pickedOptions() {
+    return this.#nativeOptions().filter((option) => option.selected && !option.defaultSelected)
   }
 
   /**

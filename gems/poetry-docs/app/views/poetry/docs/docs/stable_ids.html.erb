@@ -207,8 +207,8 @@
         <li>
           <strong>State on a replaced node.</strong> The guard works on the
           nodes a morph keeps; an unkeyed component's random-id subtree is
-          replaced. What a person typed is the one exception, below. A subtree a morph must not touch
-          at all is <code>data-turbo-permanent</code> territory.
+          replaced. What a person typed or chose in a field is the one
+          exception, below. A subtree a morph must not touch at all is <code>data-turbo-permanent</code> territory.
         </li>
       </ul>
       <h3 id="typed-text">Typed text, and the fields that need an id</h3>
@@ -229,6 +229,23 @@
         change places with the same value in them cannot be told apart at
         all. One id on the row, from <code>dom_id(record)</code>, is
         enough for every field in it.
+      </p>
+      <h3 id="choices">Ticks, picks and sliders</h3>
+      <p>
+        What a person chose in a field with no <code>id:</code> goes with the
+        field in the same way: a checkbox, a switch, a radio group, a select,
+        a combobox, a slider, a tag group, a calendar, and the browser's own.
+        A checkbox of a list (<code>ids[]</code>) is told by its
+        <code>value:</code> as well, and an option by the value it posts, not
+        by its place in the list.
+      </p>
+      <p>
+        Boxes that say the same in every row are told apart by the words of
+        their row, where its links go and what its hidden fields post, so a
+        tick stays with its record when rows are added, taken away or put in
+        another order. Rows with the same words are told apart by nothing: a
+        choice stays at its place while there are as many of them, and is
+        dropped otherwise. An id on the row settles it.
       </p>
     <% end %>
   </section>

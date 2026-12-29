@@ -6,6 +6,7 @@ import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
 import { claimAttributes, releaseAttributes } from "@poetry/controllers/helpers/morph_guard"
 import { teardown } from "@poetry/controllers/helpers/scope"
 import { setState } from "@poetry/controllers/helpers/state"
+import { typedInto } from "@poetry/controllers/helpers/typed_text"
 
 const EVENT_PREFIX = "poetry:tag-group"
 
@@ -112,7 +113,9 @@ export default class TagGroupController extends Controller {
     if (!this.#selects()) return
 
     this.#announce = useAnnounce(this)
+    useMorphSettle(this, () => this.#takeBrought())
     this.#reconcile()
+    this.#takeBrought()
     this.#followReset()
     useListen(this, this.element, "turbo:before-morph-element", this.#morphReaches)
   }
@@ -296,6 +299,20 @@ export default class TagGroupController extends Controller {
       this.#write(row, on)
       held ||= on
     }
+  }
+
+  /**
+   * Shows the selection a morph has brought to the checkboxes of tags it
+   * built anew. In single a tag the person selected is the only one.
+   */
+  #takeBrought() {
+    const rows = this.#postingRows()
+    const brought = rows.filter((row) => typedInto(row.querySelector(SELECTION_INPUT)) !== undefined)
+    const chosen = brought.filter((row) => typedInto(row.querySelector(SELECTION_INPUT)))
+
+    for (const row of brought) this.#write(row, chosen.includes(row))
+    if (this.selectionModeValue !== "single" || chosen.length === 0) return
+    for (const row of rows) if (!chosen.includes(row)) this.#write(row, false)
   }
 
   /**

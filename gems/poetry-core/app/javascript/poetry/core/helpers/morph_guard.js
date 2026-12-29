@@ -30,6 +30,7 @@
 // on what the morph keeps, and what is open is given its place in the
 // server's tree beforehand (helpers/morph_panels.js), so that it is kept.
 import { installMorphPanels, isHeld, isStaying, noteServedWord, OPEN_WORDS } from "@poetry/controllers/helpers/morph_panels"
+import { isChoiceMoving, servedOption } from "@poetry/controllers/helpers/moved_choice"
 import { VOCABULARY } from "@poetry/controllers/helpers/state"
 import { isOwnField } from "@poetry/controllers/helpers/typed_text"
 
@@ -177,9 +178,7 @@ function isChangedChoice(controls) {
   const select = controls[0] instanceof HTMLOptionElement ? controls[0].closest("select") : null
   if (!select || select.multiple) return controls.some((control) => isDirtyControl(control))
 
-  const served = controls.filter((option) => option.defaultSelected).at(-1) ??
-    (select.size > 1 ? undefined : controls.find((option) => !option.matches(":disabled")))
-  return select.options[select.selectedIndex] !== served
+  return select.options[select.selectedIndex] !== servedOption(select)
 }
 
 /**
@@ -218,6 +217,13 @@ function takeDefault(control, served) {
  *   none when the morph is about to remove it
  */
 function decideControl(element, served) {
+  if (isChoiceMoving(element)) {
+    // The server's lands, and the person's is written to its own field
+    // once the morph has passed (helpers/moved_choice).
+    if (element instanceof HTMLSelectElement) for (const option of element.options) morphWillKeep.set(option, false)
+    else morphKeeps.set(element, false)
+    return
+  }
   if (element instanceof HTMLSelectElement) {
     // Before its options are reached: one added to them can move the choice.
     if (element.multiple) return

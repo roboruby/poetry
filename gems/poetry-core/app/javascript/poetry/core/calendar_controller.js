@@ -2,7 +2,9 @@ import { Controller } from "@hotwired/stimulus"
 import { useFormReset } from "@poetry/controllers/behaviors/form_reset"
 import { morphUnderway, useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
 import { directionOf } from "@poetry/controllers/helpers/direction"
+import { isChoiceMoving } from "@poetry/controllers/helpers/moved_choice"
 import { teardown } from "@poetry/controllers/helpers/scope"
+import { typedInto } from "@poetry/controllers/helpers/typed_text"
 
 const DAY_SELECTOR = '[data-slot="calendar-day"]'
 const MS_PER_DAY = 86400000
@@ -159,9 +161,14 @@ export default class CalendarController extends Controller {
   connect() {
     // The server rendered the initial month correctly; just sync the
     // selected/today vocabulary in case selected was set programmatically.
-    this.#reflectSelection()
     this.#drawn = this.#pick()
+
+    const brought = this.#takeBrought()
+
+    if (brought) this.#render()
+    else this.#reflectSelection()
     this.#booted = true
+    if (brought) this.#restored({ kept: true })
 
     let before = null
 
@@ -171,6 +178,7 @@ export default class CalendarController extends Controller {
         return this.#chosenAfter(served)
       },
       settle: () => {
+        this.#takeBrought()
         // The morph wrote the days of the month the server renders.
         if (this.hasServedValue || before !== `${this.monthValue} ${this.#pick()}`) this.#render()
         else this.#reflectSelection()
@@ -571,7 +579,8 @@ export default class CalendarController extends Controller {
    * @returns {Record<string, string | null>}
    */
   #chosenAfter(served) {
-    const kept = this.hasServedValue && this.servedValue !== this.#pick()
+    // What a person picked is brought to the calendar that is theirs.
+    const kept = !isChoiceMoving(this.element) && this.hasServedValue && this.servedValue !== this.#pick()
 
     if (!kept) return { [this.#attribute("served")]: null }
 
@@ -583,6 +592,22 @@ export default class CalendarController extends Controller {
       [this.#attribute("served")]:
         this.modeValue === "range" ? `${said("range-start")}/${said("range-end")}` : said("selected")
     }
+  }
+
+  /**
+   * Takes the pick a morph has brought from the element that was this
+   * calendar before, with its month, beside the server's.
+   *
+   * @returns {boolean} false when nothing was brought
+   */
+  #takeBrought() {
+    const brought = typedInto(this.element)
+
+    if (!brought) return false
+
+    this.servedValue = this.#pick()
+    for (const [name, value] of Object.entries(brought)) if (value !== null) this.element.setAttribute(name, value)
+    return true
   }
 
   /** Goes back to the server's pick, and to its month, with no event for a pick. */

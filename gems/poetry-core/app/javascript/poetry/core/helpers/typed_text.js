@@ -17,18 +17,21 @@
 //
 // A field with an id of its own is left to the morph, which pairs it by
 // that. An id Poetry made up for the render is none, nor is one lent for
-// the morph. Installed once per document by registerPoetryControllers;
+// the morph. What is chosen and not typed (a tick, a radio button, a
+// select, a slider) is followed by helpers/moved_choice, which sets out
+// and arrives with the text. Installed once per document by registerPoetryControllers;
 // the morph guard asks isOwnField, and helpers/morph_panels, which
 // arranges the page before a morph, has the fields read before it does.
 
-// What a component with no id: and no key: gives its parts.
-const MADE_UP = /-[0-9a-f]{16}(?:-|$)/
+import { LENT_ID, actionOf, givenId, idAround } from "@poetry/controllers/helpers/field_identity"
+import { arriveChoices, broughtTo, letGoOfChoices, setOutChoices } from "@poetry/controllers/helpers/moved_choice"
+
 /**
  * How an id begins that an element with none is lent for one morph.
  *
  * @type {string}
  */
-export const LENT_ID_PREFIX = "poetry-morph-"
+export const LENT_ID_PREFIX = LENT_ID
 const COUNTED = /\[\d+\]/
 
 // The inputs a person types in. The ones of a line of text are one kind:
@@ -59,6 +62,8 @@ let movingFocus = false
  * @property {() => any} [focused] - where in the field the focus is,
  *   undefined when it is elsewhere
  * @property {(focused: any) => void} [resume] - puts the focus there
+ * @property {() => HTMLOptionElement[]} [loaded] - the options a person
+ *   picked that a render of the select never lists
  */
 
 /**
@@ -76,18 +81,18 @@ export function describeField(input, description) {
 }
 
 /**
- * What was typed in the field an input is now, when a morph has brought
- * it from another element: what its description said, or true. Known
- * while the controllers settle the morph, when the input's value already
- * holds the text.
+ * What was typed or chosen in the field an input is now, when a morph has
+ * brought it from another element: what its description said, true, or a
+ * choice as helpers/moved_choice reads one. Known while the controllers
+ * settle the morph or connect, when the input already holds it.
  *
- * @param {Element} input
+ * @param {Element} input - or the root of a slider or a calendar
  * @returns {any} undefined when nothing was brought
  */
 export function typedInto(input) {
   if (inPassage) arrive(document)
 
-  return arrived.get(input)
+  return arrived.get(input) ?? broughtTo(input)
 }
 
 /**
@@ -184,38 +189,6 @@ function typedKindOf(control) {
   return PARTS.has(control.type) ? control.type : null
 }
 
-// A form's own properties can be hidden by a field of that name.
-const actionOf = (control) => control.form?.getAttribute("action") ?? null
-
-/**
- * The id a page gives an element, if it was not made up for the render or
- * lent for the morph.
- *
- * @param {Element} element
- * @returns {string | null}
- */
-function givenId(element) {
-  const id = element.getAttribute("id")
-
-  if (id?.startsWith(LENT_ID_PREFIX)) return null
-  return id && !(element.hasAttribute("data-slot") && MADE_UP.test(id)) ? id : null
-}
-
-/**
- * The nearest id around a node.
- *
- * @param {Element | null} element - its parent
- * @param {string | null} beyond - the answer when there is none
- * @returns {string | null}
- */
-function idAround(element, beyond) {
-  for (let near = element?.closest("[id]"); near; near = near.parentElement?.closest("[id]")) {
-    const id = givenId(near)
-    if (id) return id
-  }
-  return beyond
-}
-
 /**
  * What the markup says of a field a person types in.
  *
@@ -295,11 +268,12 @@ export function setOut(doc = document) {
     }
   }
   inPassage = { fields, pages: new Map(), counts: new Map() }
+  setOutChoices(doc, (control) => described.get(control))
   queueMicrotask(() => arrive(doc))
 }
 
 /**
- * Lets go of what was typed in a part of the page that closes before the
+ * Lets go of what was typed or chosen in a part of the page that closes before the
  * morph under way because the server's is another: the fields may say the
  * same, and are of something else. The focus is the closing part's to
  * give back.
@@ -312,6 +286,7 @@ export function letGoOfTyped(part) {
 
     if (field) Object.assign(field, { own: false, alone: false, focused: undefined })
   }
+  letGoOfChoices(part)
 }
 
 /**
@@ -334,10 +309,13 @@ function arrive(doc) {
     (field.typed !== undefined || field.focused !== undefined) && (!stays(control, field) || emptied(field)))
 
   inPassage = null
-  if (moved.length === 0) return
 
-  const found = fieldsByKey(doc)
-  let focus = null
+  const { clear, focus: chosen } = arriveChoices(doc)
+
+  if (moved.length === 0 && !clear) return
+
+  const found = moved.length > 0 ? fieldsByKey(doc) : null
+  let focus = chosen
 
   for (const [control, field] of moved) {
     const same = field.alone && !field.counted ? found.get(field.key) ?? [] : []
@@ -358,6 +336,7 @@ function arrive(doc) {
   // queued while the morph ran.
   queueMicrotask(() => {
     arrived.clear()
+    clear?.()
     if (focus) moveFocus(doc, focus)
   })
 }
@@ -367,7 +346,8 @@ function arrive(doc) {
  * focus leaves the element, which is another field.
  *
  * @param {Document} doc
- * @param {{place: Element | null, focused: any, active: Element}} focus
+ * @param {{place: Element | null, focused: any, active: Element}} focus - as
+ *   arrive or arriveChoices found it
  */
 function moveFocus(doc, { place, focused, active }) {
   // Something else has taken it since.

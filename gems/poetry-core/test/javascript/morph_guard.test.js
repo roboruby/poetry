@@ -294,8 +294,11 @@ describe("the morph guard", () => {
 
   // The value of these is what a tick or a pick stands for.
   it("gives a checkbox, a radio button and an option the server's value though a person ticked them", async () => {
+    // Two are paired by an id. An option has none: one of another value is
+    // another choice (helpers/moved_choice).
     const page = (value) => `<form>
-      <input type="checkbox" value="${value}"><input type="radio" value="${value}"><select><option>-</option><option value="${value}">x</option></select></form>`
+      <input id="c" type="checkbox" value="${value}"><input id="r" type="radio" value="${value}">
+      <select multiple><option>-</option><option value="${value}">x</option></select></form>`
     document.body.innerHTML = page("1")
     const ticked = [...document.querySelectorAll("input, option:last-child")]
     ticked[0].checked = ticked[1].checked = ticked[2].selected = true
@@ -303,7 +306,7 @@ describe("the morph guard", () => {
     await morphChildren(document.body, page("2"))
 
     expect(ticked.map((control) => control.value)).toEqual(["2", "2", "2"])
-    expect([ticked[0].checked, ticked[1].checked, ticked[2].selected]).toEqual([true, true, true])
+    expect([ticked[0].checked, ticked[1].checked, ticked[2].selected]).toEqual([true, true, false])
   })
 
   it("leaves a control alone that another listener keeps the morph out of", async () => {

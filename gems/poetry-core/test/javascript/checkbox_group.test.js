@@ -162,6 +162,41 @@ describe("poetry--core--checkbox-group", () => {
     expect(states()).toEqual(["unchecked", "checked", "unchecked", "checked"])
   })
 
+  it("the parent follows ticks a morph brought to other boxes, a group put in anew included", async () => {
+    // Ids as a component makes them up, other ones in every render: a
+    // morph pairs none of them and puts new boxes in, as another tag does
+    // here.
+    let render = 0
+    const made = (name) => `poetry-${name}-${String(render).padStart(16, "0")}`
+    const field = (name, target) => box({ id: made(name), target })
+      .replace("data-action", `data-poetry--core--checked-input-id-value="${made(name)}-input" data-action`)
+    const item = (tag) => (name) =>
+      `<${tag}>${field(name, "item")}<input type="checkbox" id="${made(name)}-input" name="${name}" value="1"></${tag}>`
+    const group = (tag, names) => {
+      render += 1
+      return markup([]).replace(/<button[^]*<\/button>/, field("all", "all") + names.map(item(tag)).join(""))
+    }
+    const says = () => [checkedAttrs(el(made("all"))).join(), el(`${made("a")}-input`).checked]
+
+    document.body.innerHTML = group("p", ["a", "b"])
+    await nextFrame()
+    await press(made("a"))
+    expect(says()).toEqual(["data-indeterminate", true])
+
+    const heard = []
+    for (const type of ["change", "poetry:checkbox:change", "poetry:checkbox-group:change"]) {
+      document.body.addEventListener(type, () => heard.push(type))
+    }
+    await morphChildren(document.body, group("div", ["n", "a", "b"]))
+    await nextFrame()
+    expect(says()).toEqual(["data-indeterminate", true])
+
+    await morphChildren(document.body, `<section>${group("p", ["a"])}</section>`)
+    await nextFrame()
+    expect(says()).toEqual(["data-checked", true])
+    expect(heard).toEqual([])
+  })
+
   it("a group a person changed and changed back follows the server", async () => {
     document.body.innerHTML = served("unchecked", "unchecked", "unchecked", "unchecked")
     await nextFrame()

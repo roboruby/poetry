@@ -55,6 +55,20 @@ export function valuesAfterMorph(native, served, live, said) {
 }
 
 /**
+ * The list a select that takes several holds once a morph has brought a
+ * person's options to it: in the order they left them, then the new
+ * render's.
+ *
+ * @param {string[]} selected - the values its options now say
+ * @param {string[]} order - the person's list as it was
+ * @param {string[]} said - the list the new render says, in its order
+ * @returns {string[]}
+ */
+export function valuesInOrder(selected, order, said) {
+  return [...new Set([...order, ...said, ...selected])].filter((value) => selected.includes(value))
+}
+
+/**
  * Puts the options a person picked, and the new render does not list,
  * into that render, unselected: for a list loaded as one types, whose
  * page never lists what was loaded. Called before the morph has reached
