@@ -16,7 +16,7 @@ describe("helpers/incomplete_date", () => {
       const evening = at("h12", { year: 2026, month: 2, day: 31, hour: 9, minute: 5, second: 7, dayPeriod: 1 })
 
       expect({ ...evening.inHourCycle("h23") }).toEqual({
-        hourCycle: "h23", year: 2026, month: 2, day: 31, hour: 21, minute: 5, second: 7, dayPeriod: null
+        hourCycle: "h23", year: 2026, month: 2, day: 31, hour: 21, minute: 5, second: 7, dayPeriod: null, fraction: ""
       })
       expect({ ...evening.inHourCycle("h23").inHourCycle("h12") }).toEqual({ ...evening })
       expect(evening.hour).toBe(9)
@@ -175,12 +175,28 @@ describe("ISO datetime round-trips (datetime-local's wire format)", () => {
     expect(value.toISODateTime(true)).toBe(null) // seconds requested, none set
   })
 
-  it("drops the parts of a second, of a time alone too", () => {
-    const value = new IncompleteDate("h23")
+  it("keeps the parts of a second until the second is edited", () => {
+    const read = (iso) => {
+      const value = new IncompleteDate("h23")
+      expect(value.setFromISODateTime(`2026-07-13T${iso}`)).toBe(true)
+      return value
+    }
 
-    expect(value.setFromISOTime("13:05:09.250")).toBe(true)
-    expect(value.toISOTime(true)).toBe("13:05:09")
-    expect(value.setFromISOTime("13:05.250")).toBe(false)
+    expect(read("13:05:09.250").toISOTime(true)).toBe("13:05:09.250")
+    expect(read("13:05:09.250").toISODateTime(true)).toBe("2026-07-13T13:05:09.250")
+    expect(read("13:05:09.250").toISOTime()).toBe("13:05")
+    expect(read("13:05:09.250").inHourCycle("h12").toISOTime(true)).toBe("13:05:09.250")
+    expect(read("13:05:09.000").toISOTime(true)).toBe("13:05:09")
+    for (const [edit, said] of [
+      [(value) => value.set("minute", 6), "13:06:09.250"], [(value) => value.cycle("hour", 1, 0), "14:05:09.250"],
+      [(value) => value.set("second", 9), "13:05:09"], [(value) => value.cycle("second", 1, 0), "13:05:10"],
+      [(value) => { value.clear("second"); value.second = 9 }, "13:05:09"], [(value) => value.setFromISOTime("13:05:09"), "13:05:09"]
+    ]) {
+      const value = read("13:05:09.250")
+      edit(value)
+      expect(value.toISOTime(true)).toBe(said)
+    }
+    expect(new IncompleteDate("h23").setFromISOTime("13:05.250")).toBe(false)
   })
 
   it("refuses a string missing either half and leaves the value untouched", () => {

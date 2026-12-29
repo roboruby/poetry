@@ -183,6 +183,110 @@ describe("typed text through a morph", () => {
     })
   })
 
+  describe("in rows their words tell apart", () => {
+    const row = (words, value = "", more = "", name = "rows[][note]") =>
+      `<div><span>${words}</span><input name="${name}" value="${value}">${more}</div>`
+    const id = (value) => `<input type="hidden" name="rows[][id]" value="${value}">`
+    const text = () => [...document.querySelectorAll("main > div")].map((each) =>
+      `${each.querySelector("span").textContent}: ${each.querySelector("input:not([type=hidden])").value}`).join(", ")
+
+    it("goes with its row, and the focus too, wherever the row goes", async () => {
+      for (const [page, said] of [
+        [row("B") + row("A"), "B: , A: mine"],
+        [row("N") + row("A") + row("B"), "N: , A: mine, B: "],
+        [row("B") + row("N") + row("A", "2"), "B: , N: , A: mine"],
+        [row("A"), "A: mine"]
+      ]) {
+        await start(row("A") + row("B"))
+        type(all()[0], "mine")
+        await serve(page)
+
+        expect(text()).toBe(said)
+        expect(document.activeElement.value).toBe("mine")
+        expect(heard).toEqual([])
+      }
+    })
+
+    it("goes with every row at once", async () => {
+      await start(row("A") + row("B") + row("C"))
+      all().forEach((control, index) => type(control, String(index)))
+      await serve(row("C") + row("A") + row("B"))
+      expect(text()).toBe("C: 2, A: 0, B: 1")
+    })
+
+    it("goes with its row where the name counts places", async () => {
+      const counted = (...words) => words.map((word, index) => row(word, "", "", `rows[${index}][note]`)).join("")
+
+      await start(counted("A", "B"))
+      type(all()[1], "mine")
+      await serve(counted("N", "A", "B"))
+      expect(text()).toBe("N: , A: , B: mine")
+      expect(all()[2].name).toBe("rows[2][note]")
+    })
+
+    it("is gone with its row, and is in no other", async () => {
+      await start(row("A") + row("B"))
+      type(all()[0], "mine")
+      await serve(row("B"))
+      expect(text()).toBe("B: ")
+
+      await start(row("A") + row("B"))
+      type(all()[0], "mine")
+      await serve(row("B") + row("N"))
+      expect(text()).toBe("B: , N: ")
+    })
+
+    it("stays in a row whose words change, unless the row says it is another", async () => {
+      await start(row("A 1 minute ago", "", id(1)) + row("B", "", id(2)))
+      type(all()[0], "mine")
+      await serve(row("A 2 minutes ago", "", id(1)) + row("B", "", id(2)))
+      expect(text()).toBe("A 2 minutes ago: mine, B: ")
+
+      await serve(row("C", "", id(3)) + row("B", "", id(2)))
+      expect(text()).toBe("C: , B: ")
+    })
+
+    it("goes by its place among rows with the same words, and is let go when there are more", async () => {
+      await start(row("A") + row("B") + row("B"))
+      type(all()[2], "mine")
+      await serve(row("B") + row("B") + row("A"))
+      expect(text()).toBe("B: , B: mine, A: ")
+
+      await serve(row("B") + row("B") + row("B") + row("A"))
+      expect(text()).toBe("B: , B: , B: , A: ")
+    })
+
+    it("knows a row by its words, not by the token of a form in it", async () => {
+      const token = (value) => `<button></button><input type="hidden" name="authenticity_token" value="${value}">`
+
+      await start(row("A", "", token("1")) + row("B", "", token("2")))
+      type(all().filter((control) => control.type !== "hidden")[0], "mine")
+      await serve(row("B", "", token("3")) + row("A", "", token("4")))
+      expect(text()).toBe("B: , A: mine")
+    })
+
+    it("goes with its row in a time field and a masked one, which draw what is typed", async () => {
+      const time = (words) => row(words).replace(/<input[^>]*>/, `<div data-controller="poetry--core--date-field" data-poetry--core--date-field-locale-value="en-US">
+        <div data-poetry--core--date-field-target="group"></div><input type="time" name="rows[][at]" data-poetry--core--date-field-target="input"></div>`)
+      const mask = (words) => row(words).replace("<input", '<input data-controller="poetry--core--mask" data-poetry--core--mask-mask-value="99-99"')
+      const press = (key) => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
+      const enter = (data) => document.activeElement.dispatchEvent(new InputEvent("beforeinput", { inputType: "insertText", data, bubbles: true, cancelable: true }))
+      const shown = (index) => document.querySelectorAll("main > div")[index].querySelector("[data-type=hour]").textContent
+
+      await start(time("A") + time("B"))
+      document.querySelector("[data-type=hour]").focus()
+      enter("1")
+      await serve(time("B") + time("A"))
+      expect([shown(0), shown(1)]).toEqual(["––", "1"])
+
+      await start(mask("A") + mask("B"))
+      all()[0].focus()
+      press("1")
+      await serve(mask("B") + mask("A"))
+      expect(all().map((control) => control.dataset.raw)).toEqual(["", "1"])
+    })
+  })
+
   it("leaves no undo of it in a masked field that is another one now", async () => {
     const masked = (name) => `<input name="${name}" data-controller="poetry--core--mask" data-poetry--core--mask-mask-value="99-99">`
     const press = (key, props = {}) =>

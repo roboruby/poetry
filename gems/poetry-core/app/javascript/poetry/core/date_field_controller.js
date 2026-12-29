@@ -3,6 +3,7 @@ import { useFormReset } from "@poetry/controllers/behaviors/form_reset"
 import { useListen } from "@poetry/controllers/behaviors/listen"
 import { morphUnderway, useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
 import { teardown } from "@poetry/controllers/helpers/scope"
+import { PLACES } from "@poetry/controllers/helpers/field_rows"
 import { describeField, isFocusMoving, isOwnField, typedInto } from "@poetry/controllers/helpers/typed_text"
 import {
   IncompleteDate, PAGE_STEP, resolveHourCycle
@@ -221,7 +222,9 @@ export default class DateFieldController extends Controller {
   #isKept(served) {
     this.#adoptWritten()
 
-    return served.name === this.#input.name && served.type === this.#input.type &&
+    const pattern = ({ name }) => name.replace(PLACES, "[]")
+
+    return pattern(served) === pattern(this.#input) && served.type === this.#input.type &&
       isOwnField(this.#input, served) && this.#isChanged()
   }
 
@@ -984,7 +987,7 @@ export default class DateFieldController extends Controller {
     if (this.#kind === "date") return this.#value.toISODate()
 
     // Seconds the segments do not show stay, as a native input's do.
-    const seconds = this.secondsValue || this.#value.second > 0
+    const seconds = this.secondsValue || this.#value.second > 0 || this.#value.fraction !== ""
 
     return this.#kind === "time" ? this.#value.toISOTime(seconds) : this.#value.toISODateTime(seconds)
   }
@@ -1005,7 +1008,7 @@ export default class DateFieldController extends Controller {
 
   #syncInput() {
     // A field with nothing left in it has no seconds either.
-    if (this.#segments.every(({ type }) => this.#value[type] === null)) this.#value.second = null
+    if (this.#segments.every(({ type }) => this.#value[type] === null)) this.#value.clear("second")
 
     const next = this.#posted()
 

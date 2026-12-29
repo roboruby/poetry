@@ -9,11 +9,13 @@
 // field that is the only one of these on both pages is the same field
 // wherever it stands: its text, and the focus, go to it, with no event.
 //
-// Fields that say the same (rows[][note] in every row) cannot be told
-// apart, and a number in a name (rows[0][note]) counts places. The text
-// typed in one stays where it is while there are as many of them as
-// before and the server says of that place what it said of it, and is
-// let go otherwise: never in a field it may not have been typed in.
+// Fields that say the same (rows[][note] in every row, and rows[0][note],
+// whose number counts places) are told apart by the words of their rows
+// (helpers/field_rows): the text goes with its row. Where the words say
+// nothing, or have changed, the text typed in one stays where it is while
+// there are as many of them as before and the server says of that place
+// what it said of it, and is let go otherwise: never in a field it may
+// not have been typed in.
 //
 // A field with an id of its own is left to the morph, which pairs it by
 // that. An id Poetry made up for the render is none, nor is one lent for
@@ -24,6 +26,7 @@
 // arranges the page before a morph, has the fields read before it does.
 
 import { LENT_ID, actionOf, givenId, idAround } from "@poetry/controllers/helpers/field_identity"
+import { PLACES, alikeByKey, homeOf, wordsAround } from "@poetry/controllers/helpers/field_rows"
 import { arriveChoices, broughtTo, letGoOfChoices, setOutChoices } from "@poetry/controllers/helpers/moved_choice"
 
 /**
@@ -133,34 +136,32 @@ export function isOwnField(control, served) {
  * @returns {boolean}
  */
 function isSame(field, control, served) {
-  if (field.kind !== typedKindOf(served) || field.name !== served.name || field.action !== actionOf(served)) return false
+  if (field.kind !== typedKindOf(served) || field.pattern !== patternOf(served) || field.action !== actionOf(served)) return false
 
-  const now = servedCount(served)
+  const found = servedFields(served)
 
-  if (field.alone && now <= 1 && !field.counted) return true
-  return field.alike === now && control.defaultValue === served.defaultValue
+  return homeOf(field, found.length > 0 ? found : [{ name: served.name, control: served, served: served.defaultValue }])?.control === served
 }
 
 /**
- * How many fields of a render say the same as this one.
+ * The fields of a render that say the same as this one, and itself.
  *
  * @param {Element} served
- * @returns {number}
+ * @returns {Object[]} none for one a morph pairs by its id
  */
-function servedCount(served) {
+function servedFields(served) {
   const page = topOf(served)
   const around = inPassage.pages.get(page) ?? null
-  let counts = inPassage.counts.get(page)
+  const key = fieldOf(served, around)?.key
 
-  if (!counts) {
-    counts = new Map()
-    for (const control of controlsIn(page)) {
-      const key = fieldOf(control, around)?.key
-      if (key) counts.set(key, (counts.get(key) ?? 0) + 1)
-    }
-    inPassage.counts.set(page, counts)
+  if (!inPassage.found.has(page)) {
+    const found = fieldsByKey(page, around)
+
+    // Now, since a morph takes the new rows out of the render as it goes.
+    for (const told of inPassage.told) found.get(told)?.forEach(wordsAround)
+    inPassage.found.set(page, found)
   }
-  return counts.get(fieldOf(served, around)?.key) ?? 1
+  return inPassage.found.get(page).get(key) ?? []
 }
 
 /**
@@ -194,7 +195,7 @@ function typedKindOf(control) {
  *
  * @param {Element} control
  * @param {string | null} [beyond] - the nearest id around a part of a page
- * @returns {{key: string, kind: string, name: string, action: string | null, counted: boolean} | null}
+ * @returns {Object | null}
  *   null for one with no name, or with an id a morph pairs it by
  */
 function fieldOf(control, beyond = null) {
@@ -204,27 +205,34 @@ function fieldOf(control, beyond = null) {
   if (!kind || !name || givenId(control)) return null
 
   const action = actionOf(control)
-  const key = JSON.stringify([idAround(control.parentElement, beyond), action, kind, name])
+  const pattern = patternOf(control)
+  const key = JSON.stringify([idAround(control.parentElement, beyond), action, kind, pattern])
 
-  return { key, kind, name, action, counted: COUNTED.test(name) }
+  return {
+    key, kind, name, pattern, action, control, counted: COUNTED.test(name),
+    start: control.parentElement, served: control.defaultValue
+  }
+}
+
+/**
+ * A control's name, whatever place it counts.
+ *
+ * @param {Element} control
+ * @returns {string}
+ */
+function patternOf(control) {
+  return control.name.replace(PLACES, "[]")
 }
 
 /**
  * The fields of a page by what the markup says of them.
  *
- * @param {Document} doc
- * @returns {Map<string, Element[]>}
+ * @param {ParentNode} page
+ * @param {string | null} [beyond] - the nearest id around a part of a page
+ * @returns {Map<string, Object[]>}
  */
-function fieldsByKey(doc) {
-  const found = new Map()
-
-  for (const control of controlsIn(doc)) {
-    const field = fieldOf(control)
-    if (!field) continue
-    if (found.has(field.key)) found.get(field.key).push(control)
-    else found.set(field.key, [control])
-  }
-  return found
+function fieldsByKey(page, beyond = null) {
+  return alikeByKey([...controlsIn(page)].map((control) => fieldOf(control, beyond)).filter(Boolean))
 }
 
 /**
@@ -255,19 +263,27 @@ export function setOut(doc = document) {
 
   const fields = new Map()
 
-  for (const controls of fieldsByKey(doc).values()) {
-    for (const control of controls) {
-      const description = described.get(control)
-      const dirty = control.value !== control.defaultValue || undefined
+  for (const field of [...fieldsByKey(doc).values()].flat()) {
+    const { control } = field
+    const description = described.get(control)
+    const dirty = control.value !== control.defaultValue || undefined
 
-      fields.set(control, {
-        ...fieldOf(control), alone: controls.length === 1, alike: controls.length,
-        text: control.value, typed: description?.typed ? description.typed() : dirty,
-        focused: focusIn(control), active: doc.activeElement
-      })
-    }
+    Object.assign(field, {
+      text: control.value, typed: description?.typed ? description.typed() : dirty,
+      focused: focusIn(control), active: doc.activeElement
+    })
+    field.followed = field.typed !== undefined || field.focused !== undefined
+    fields.set(control, field)
   }
-  inPassage = { fields, pages: new Map(), counts: new Map() }
+  // The words are the page's before the morph, and are asked for in it.
+  const told = new Set()
+
+  for (const { followed, key, alike, name } of fields.values()) {
+    if (!followed || told.has(key) || (alike.length === 1 && name.search(PLACES) < 0)) continue
+    told.add(key)
+    alike.forEach(wordsAround)
+  }
+  inPassage = { fields, told, pages: new Map(), found: new Map() }
   setOutChoices(doc, (control) => described.get(control))
   queueMicrotask(() => arrive(doc))
 }
@@ -284,7 +300,7 @@ export function letGoOfTyped(part) {
   for (const control of controlsIn(part)) {
     const field = inPassage?.fields.get(control)
 
-    if (field) Object.assign(field, { own: false, alone: false, focused: undefined })
+    if (field) Object.assign(field, { own: false, gone: true, focused: undefined })
   }
   letGoOfChoices(part)
 }
@@ -318,9 +334,7 @@ function arrive(doc) {
   let focus = chosen
 
   for (const [control, field] of moved) {
-    const same = field.alone && !field.counted ? found.get(field.key) ?? [] : []
-    const other = same.length === 1 && same[0] !== control ? same[0] : null
-    const place = stays(control, field) ? control : other
+    const place = stays(control, field) ? control : homeOf(field, found.get(field.key) ?? [])?.control ?? null
 
     if (place && field.typed !== undefined) {
       if (place.value !== field.text) place.value = field.text
@@ -328,7 +342,7 @@ function arrive(doc) {
     }
     // One that is still its own field, told from the others by nothing,
     // loses its text and keeps the focus.
-    const letGo = field.own === false && control.isConnected && fieldOf(control)?.key === field.key
+    const letGo = !place && field.own === false && control.isConnected && fieldOf(control)?.key === field.key
     if (field.focused !== undefined && !letGo) focus = { place, ...field }
   }
 

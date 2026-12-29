@@ -70,6 +70,14 @@
           <% %w[a b c].each { |value| select.with_item(value: value) { value } } %>
         <% end %>
         <%= poetry_slider(name: "rows[][level]", value: 10, label: "Level", show_value: true) %>
+      <% when "note", "count" %>
+        <%# Rows a person types in, under one name or one that counts places; the token is new on each render. %>
+        <% rows = name.start_with?("note") ? "rows[]" : "rows[#{@order.index(name)}]" %>
+        <p><%= name %></p>
+        <input type="hidden" name="authenticity_token" value="<%= SecureRandom.hex %>">
+        <%= poetry_input(name: "#{rows}[note]", "aria-label": "Note") %>
+        <%= poetry_time_field(name: "#{rows}[at]", label: "At") %>
+        <input type="checkbox" name="<%= rows %>[done]" value="1" aria-label="Done">
       <% when "picker" %>
         <%= poetry_date_picker(name: name, month: "2026-06-01", label: name) %>
       <% else %>

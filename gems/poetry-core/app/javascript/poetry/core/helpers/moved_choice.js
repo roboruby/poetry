@@ -23,21 +23,14 @@
 // A control with an id of its own is paired by it, and the morph guard
 // answers for it; so does it for one the morph does not reach.
 import { actionOf, givenId, idAround } from "@poetry/controllers/helpers/field_identity"
+import { CALENDAR_ROOT, PLACES, SLIDER_ROOT, alikeByKey, sharedWords, wordsAround } from "@poetry/controllers/helpers/field_rows"
 
-// The parts of a name that count places, or say it is one of a list.
-const PLACES = /\[\d*\]/g
 // The kinds that post a list, or are told by a value, under one name[].
 const LISTS = new Set(["tick", "selects", "slider"])
-const SLIDER_ROOT = '[data-controller~="poetry--core--slider"]'
-const CALENDAR_ROOT = '[data-controller~="poetry--core--calendar"]'
 const PICKED = ["month", "selected", "range-start", "range-end", "served"]
   .map((name) => `data-poetry--core--calendar-${name}-value`)
 const MODE = "data-poetry--core--calendar-mode-value"
 const CHOICES = `select, input[type="checkbox"], input[type="radio"], input[type="range"], input[type="color"], ${SLIDER_ROOT}, ${CALENDAR_ROOT}`
-
-// What a page's script writes in the text of a row, or a person does.
-const DRAWN = 'option, textarea, output, script, style, template, [aria-live], [data-slot$="-value"], [data-slot="combobox-chips"], ' +
-  '[data-slot="calendar"], [data-slot="date-field-segment"], [data-poetry--core--date-picker-target="label"]'
 
 // The choices of the page as the morph under way found them, by control.
 let setOff = null
@@ -302,119 +295,6 @@ function aroundAll([first, ...rest]) {
 
   while (around && !rest.every((control) => around.contains(control))) around = around.parentElement
   return around
-}
-
-/**
- * The choices by their key.
- *
- * @param {Object[]} choices
- * @returns {Map<string, Object[]>}
- */
-function alikeByKey(choices) {
-  const byKey = new Map()
-
-  for (const choice of choices) {
-    choice.alike = byKey.get(choice.key) ?? []
-    choice.alike.push(choice)
-    byKey.set(choice.key, choice.alike)
-  }
-  return byKey
-}
-
-/**
- * How many of the choices that say the same each element around them
- * holds. Counted once for them all, since each is asked where its row
- * ends.
- *
- * @param {Object[]} alike
- * @returns {Map<Element, number>}
- */
-function holdersOf(alike) {
-  if (alike.holders) return alike.holders
-
-  const holders = new Map()
-
-  for (const { control } of alike) {
-    for (let around = control.parentElement; around; around = around.parentElement) {
-      holders.set(around, (holders.get(around) ?? 0) + 1)
-    }
-  }
-  return (alike.holders = holders)
-}
-
-/**
- * The words around a choice, from its parent up to its row: the largest
- * part of the page that holds no other field that says the same. A form,
- * and an element with an id, hold rows and are none.
- *
- * @param {Object} choice - one with no id
- * @returns {string[]} a text for each element on the way
- */
-function wordsAround(choice) {
-  if (choice.words) return choice.words
-
-  const holding = holdersOf(choice.alike)
-  const words = []
-
-  for (let around = choice.start; around; around = around.parentElement) {
-    if (around.matches("form, body, turbo-frame") || givenId(around)) break
-    if (holding.get(around) > 1) break
-    words.push(wordsIn(around, choice))
-  }
-  return (choice.words = words)
-}
-
-/**
- * What a part of the page says, but for what is drawn in it since.
- *
- * @param {Element} part
- * @param {Object} choice - whose own inputs say nothing
- * @returns {string}
- */
-function wordsIn(part, choice) {
-  const words = []
-  const read = (node) => {
-    if (node.nodeType === Node.TEXT_NODE) {
-      words.push(node.data)
-      return
-    }
-    if (node.nodeType !== Node.ELEMENT_NODE || node.matches(DRAWN)) return
-    if (node.matches("a[href]")) words.push(node.getAttribute("href"))
-    if (node.matches('input[type="hidden"]') && isRowsOwn(node, choice)) words.push(node.getAttribute("value") ?? "")
-    node.childNodes.forEach(read)
-  }
-
-  read(part)
-  return words.join(" ").replace(/\s+/g, " ").trim()
-}
-
-/**
- * Whether a hidden input is the row's, as a record's id is, and not what a
- * control in it posts.
- *
- * @param {HTMLInputElement} input
- * @param {Object} choice
- * @returns {boolean}
- */
-function isRowsOwn(input, choice) {
-  return input.name !== choice.name && !input.closest(`${SLIDER_ROOT}, ${CALENDAR_ROOT}`) &&
-    !input.parentElement.querySelector(`:scope > input[type="checkbox"][name="${CSS.escape(input.name)}"]`)
-}
-
-/**
- * Whether two choices have the same words around them, as far up as both
- * have a row.
- *
- * @param {Object} choice
- * @param {Object} other
- * @returns {string | false} the words, which may be none
- */
-function sharedWords(choice, other) {
-  const [mine, theirs] = [wordsAround(choice), wordsAround(other)]
-  const depth = Math.min(mine.length, theirs.length)
-
-  if (depth === 0) return mine.length === theirs.length && ""
-  return mine[depth - 1] === theirs[depth - 1] && mine[depth - 1]
 }
 
 /**

@@ -840,6 +840,24 @@ describe("poetry--core--date-field", () => {
       })
     })
 
+    it("keeps the parts of a second while another segment is edited, and drops them with the second", async () => {
+      const seconds = `data-${IDENTIFIER}-seconds-value="true"`
+
+      await start({ type: "time", value: "09:30:15.250" })
+      press(segment("hour"), "ArrowUp")
+      expect(says()).toBe("10:30 AM = 10:30:15.250")
+
+      await start({ type: "time", value: "09:30:00.500" })
+      press(segment("hour"), "ArrowUp")
+      expect(says()).toBe("10:30 AM = 10:30:00.500")
+
+      await start({ type: "datetime-local", value: "2026-03-09T09:30:15.125", extra: seconds })
+      press(segment("day"), "ArrowUp")
+      expect(says()).toBe("3/10/2026, 9:30:15 AM = 2026-03-10T09:30:15.125")
+      press(segment("second"), "ArrowUp")
+      expect(says()).toBe("3/10/2026, 9:30:16 AM = 2026-03-10T09:30:16")
+    })
+
     describe("with no id, among others", () => {
       const field = (name, options) => fieldMarkup(options)
         .replace('id="field"', "").replace('id="group"', "").replace('id="native"', "").replace('name="when"', `name="${name}"`)

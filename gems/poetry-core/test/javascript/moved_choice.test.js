@@ -90,6 +90,15 @@ describe("a choice through a morph", () => {
     })
   })
 
+  it("knows a row by its words, not by the token of a form in it", async () => {
+    const token = (value) => `<button></button><input type="hidden" name="authenticity_token" value="${value}">`
+
+    await start(row("A", token("1")) + row("B", token("2")))
+    all()[0].checked = true
+    await serve(row("B", token("3")) + row("A", token("4")))
+    expect(ticks()).toEqual([false, true])
+  })
+
   it("stays the person's while the server says another, and is the server's again once they agree", async () => {
     await start(list("x", ["a", "b", "c"], "a"))
     all()[0].value = "b"

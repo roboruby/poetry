@@ -47,6 +47,7 @@ export class IncompleteDate {
     this.hour = null // stored in the display cycle, NOT h23
     this.minute = null
     this.second = null
+    this.fraction = "" // the parts of a second as written (".250"), which no segment shows
     this.dayPeriod = null // 0 | 1 | null; only meaningful under h11/h12
   }
 
@@ -100,6 +101,8 @@ export class IncompleteDate {
     const { min, max } = this.limits(type)
     const current = this[type]
 
+    if (type === "second") this.fraction = ""
+
     if (current === null) {
       this[type] = clampToLimits(placeholderValue, min, max)
       return
@@ -138,6 +141,7 @@ export class IncompleteDate {
   set(type, value) {
     const { min, max } = this.limits(type)
 
+    if (type === "second") this.fraction = ""
     this[type] = value === null ? null : clampToLimits(value, min, max)
   }
 
@@ -146,6 +150,7 @@ export class IncompleteDate {
    * @param {string} type
    */
   clear(type) {
+    if (type === "second") this.fraction = ""
     this[type] = null
   }
 
@@ -241,7 +246,7 @@ export class IncompleteDate {
   inHourCycle(hourCycle) {
     const other = new IncompleteDate(hourCycle)
 
-    for (const type of ["year", "month", "day", "minute", "second"]) other[type] = this[type]
+    for (const type of ["year", "month", "day", "minute", "second", "fraction"]) other[type] = this[type]
     if (this.hour !== null) other.setFromH23(this.hourInH23())
     if (this.twelveHour && other.twelveHour) other.dayPeriod = this.dayPeriod
 
@@ -259,8 +264,9 @@ export class IncompleteDate {
 
   /**
    * @param {boolean} [withSeconds=false]
-   * @returns {string | null} "HH:MM" or "HH:MM:SS" (h23 on the wire), or
-   *   null while incomplete (a twelve-hour cycle needs dayPeriod too)
+   * @returns {string | null} "HH:MM" or "HH:MM:SS" (h23 on the wire), with
+   *   the parts of a second it was read with, or null while incomplete (a
+   *   twelve-hour cycle needs dayPeriod too)
    */
   toISOTime(withSeconds = false) {
     const types = withSeconds ? ["hour", "minute", "second"] : ["hour", "minute"]
@@ -271,7 +277,7 @@ export class IncompleteDate {
     const h23 = this.hourInH23()
     const base = `${pad(h23)}:${pad(this.minute)}`
 
-    return withSeconds ? `${base}:${pad(this.second)}` : base
+    return withSeconds ? `${base}:${pad(this.second)}${this.fraction}` : base
   }
 
   /**
@@ -292,20 +298,22 @@ export class IncompleteDate {
   }
 
   /**
-   * Fills hour/minute(/second) from "HH:MM(:SS)" (h23 on the wire). A
-   * tail of parts of a second is dropped: the field edits whole ones.
+   * Fills hour/minute(/second) from "HH:MM(:SS)" (h23 on the wire). The
+   * parts of a second stay with it until its second is edited: the field
+   * edits whole ones.
    *
    * @param {string | null} iso
    * @returns {boolean} false (nothing touched) on a non-matching string
    */
   setFromISOTime(iso) {
-    const match = /^(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?$/.exec(iso ?? "")
+    const match = /^(\d{2}):(\d{2})(?::(\d{2})(\.\d+)?)?$/.exec(iso ?? "")
 
     if (!match) return false
 
     this.setFromH23(Number(match[1]))
     this.minute = Number(match[2])
     this.second = match[3] === undefined ? null : Number(match[3])
+    this.fraction = /[1-9]/.test(match[4] ?? "") ? match[4] : ""
     return true
   }
 
@@ -317,9 +325,7 @@ export class IncompleteDate {
    * @returns {boolean} false (nothing touched) unless both halves parse
    */
   setFromISODateTime(iso) {
-    // A fractional-seconds tail is tolerated (some engines normalize the
-    // value with one) and dropped: the field edits whole seconds.
-    const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}(?::\d{2})?)(?:\.\d+)?$/.exec(iso ?? "")
+    const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)$/.exec(iso ?? "")
 
     if (!match) return false
 
