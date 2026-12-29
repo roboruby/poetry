@@ -102,10 +102,11 @@ class PoetryMorphPanels
     browser.resize(width: 1024, height: 2400)
     %w[stable changing].product(KINDS).each { |ids, kind| stays_open(ids, kind) }
     KINDS.each { |kind| twins(kind) }
+    KINDS.each { |kind| another_record(kind) }
     %w[popover menu select served].product(%w[stable changing]).each { |name, ids| the_servers_word(name, ids) }
     browser.resize(width: 500, height: 700)
     %w[stable changing].product(KINDS).each { |ids, kind| sheet(ids, kind) }
-    cookies(round: 1, ids: "stable", open: "", twins: "")
+    cookies(round: 1, ids: "stable", open: "", twins: "", record: "")
     @failures
   ensure
     browser.resize(width: 1024, height: 768)
@@ -147,6 +148,33 @@ class PoetryMorphPanels
       expect("#{name} twins, #{kind}: closed by the morph", rest.except("focus"), read.except("focus"))
       focus = read["focus"]
       @failures << "panels path: #{name} twins, #{kind}: focus is on #{focus}" unless focus.end_with?(name)
+    end
+  end
+
+  # One record's dialog and menu, and then another's in their place with a
+  # link in common: the open one closes, and no key deletes the other. With
+  # the same record again it stays.
+  def another_record(kind)
+    { "Delete" => "dialog", "Actions" => "menu" }.each do |name, what|
+      { "1" => true, "2" => false }.each do |record, stays|
+        step = "#{what} of a record, then of #{record}, #{kind}"
+        start("panels", kind, ids: "changing", record: "1")
+        rest = read
+        press(@session.evaluate_script("(() => { #{MIDDLE} return middle([...document.querySelectorAll('button')].find((button) => button.textContent.trim() === '#{name}')) })()"))
+        opened = read
+        @failures << "panels path: #{step}: never opened" if opened["open"].empty?
+        cookies(record: record)
+        serve(kind)
+        expect(step, (stays ? opened : rest).except("focus"), read.except("focus"))
+        next if stays
+
+        address = @session.evaluate_script("location.href")
+        2.times { keyboard.type(:enter) }
+        settle
+        now = @session.evaluate_script("location.href")
+        @failures << "panels path: #{step}: Enter went to #{now}" if now != address
+        @failures << "panels path: #{step}: Enter opened #{read["open"].inspect}" if read["open"].any?
+      end
     end
   end
 
@@ -232,9 +260,9 @@ class PoetryMorphPanels
 
   # Visits a page; a frame is loaded once, since only what it loads again
   # is morphed.
-  def start(page, kind, ids:, open: "", twins: "")
+  def start(page, kind, ids:, open: "", twins: "", record: "")
     @round = 1
-    cookies(round: @round, ids: ids, open: open, twins: twins)
+    cookies(round: @round, ids: ids, open: open, twins: twins, record: record)
     browser.mouse.move(x: 1, y: 1)
     @session.visit("/mgate/#{page}")
     raise "panels page never booted" unless @session.has_css?("html[data-poetry-ready]", wait: 10)

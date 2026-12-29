@@ -2,7 +2,8 @@
     The ids cookie says whether a caller gave each an id: with none, every
     render makes new ones. The open cookie names what the server renders
     open. The twins cookie adds two popovers and
-    two dialogs, neither to be told from the other. An even round has news above them all, so what
+    two dialogs, neither to be told from the other. The record cookie names
+    the record a delete dialog and a menu are for. An even round has news above them all, so what
     is open is not where it was. %>
 <% named = ->(name) { @named ? { id: "gate-#{name}" } : {} } %>
 <turbo-frame id="gate-panels">
@@ -93,6 +94,22 @@
             <a href="#nav"><%= title %> round <%= @round %></a>
           <% end %>
         <% end %>
+      <% end %>
+    <% end %>
+    <% if @record %>
+      <%= poetry_dialog do |dialog| %>
+        <% dialog.with_trigger { "Delete" } %>
+        <% dialog.with_title { "Delete this record?" } %>
+        <a href="/mgate">What is deleted</a>
+        <form action="/mgate/records/<%= @record %>" method="post">
+          <input type="hidden" name="record" value="<%= @record %>">
+          <button>Delete it</button>
+        </form>
+      <% end %>
+      <%= poetry_dropdown_menu do |menu| %>
+        <% menu.with_trigger { "Actions" } %>
+        <% menu.with_item(href: "#record-#{@record}") { "Show" } %>
+        <% menu.with_item(href: "#help") { "Help" } %>
       <% end %>
     <% end %>
     <% if @twins %>

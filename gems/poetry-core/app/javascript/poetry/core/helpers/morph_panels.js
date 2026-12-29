@@ -21,7 +21,10 @@
 // id a caller gave, and the only such one there in the page and in the
 // render. Two that are called the same are never told apart by their
 // place: an open one is closed before the morph, with its aria, its lock
-// and its layers, and the server's stands closed.
+// and its layers, and the server's stands closed. Nor are two the same
+// that would do different things: the dialog that deletes one record and
+// the dialog that deletes the next have one trigger and one title, and
+// what a press in them does is all that tells them apart.
 //
 // WHOSE WORD. A part a person opened or closed stays so while the server
 // says what it said last. Once it says otherwise, its word is given to
@@ -47,6 +50,13 @@ export const OPEN_WORDS = Object.freeze([
 // a change of it, so all a morph owes it is the same root.
 const SERVER_WORDS = ["dialog", "sheet", "drawer"].map((name) => `data-poetry--core--${name}-server-open-value`)
 const WORDS = [...OPEN_WORDS, ...SERVER_WORDS]
+/**
+ * How an id begins that an element with none is lent for one morph.
+ *
+ * @type {string}
+ */
+export const LENT_ID_PREFIX = "poetry-morph-"
+
 const WORD_SELECTOR = WORDS.map((name) => `[${name}]`).join(", ")
 const LAYERS = ["poetry--core--focus-scope", "poetry--core--dismissable", "poetry--core--roving-focus"]
 const DISMISS_EVENT = "poetry--core--dismissable:dismiss"
@@ -78,6 +88,12 @@ const TITLE = '[data-slot$="-title"]'
 // What Poetry itself keeps at the edges of the page.
 const FURNITURE = `${FOCUS_GUARD_SELECTOR}, [data-poetry-announce-region]`
 
+// What a press sends or where it leads, and the fields of Poetry's in which
+// the value sent is a person's choice and says nothing of what it is sent to.
+const DEEDS = 'a[href], form, [formaction], input[type="hidden"], input[type="submit"][name], input[type="image"][name], button[name]'
+const CHOSEN = ["calendar", "slider", "tag_group", "island"].map((name) => `[data-component="${name}"]`).join(", ")
+const RAILS_FIELDS = new Set(["authenticity_token", "_method", "utf8"])
+
 // An id made up for one render: a component's prefix, then a token.
 const TOKEN = /(?<![0-9a-z])[0-9a-f]{16}(?![0-9a-z])/
 const TOKENS = new RegExp(TOKEN, "g")
@@ -87,7 +103,7 @@ const servedWords = new WeakMap()
 // root -> what its controller does with the server's root in a morph.
 const placements = new Map()
 // The server's popup, taken out of its home -> the mark left there.
-const marks = new WeakMap()
+const takenOut = new Map()
 // During a morph: element -> whether an attribute of it is held, and the
 // elements the server knows nothing of, which stay.
 const held = new Map()
@@ -240,6 +256,7 @@ class Arrangement {
   #after = []
   #parts = []
   #names = new Map()
+  #twins = new Map()
   #arranged = new Set()
 
   /**
@@ -279,6 +296,7 @@ class Arrangement {
     for (const morph of this.#alone) morph()
     held.clear()
     staying.clear()
+    takenOut.clear()
     for (const step of this.#after) step()
   }
 
@@ -314,7 +332,7 @@ class Arrangement {
 
     const mark = document.createComment(`poetry-portal ${content.id}`)
     part.replaceWith(mark)
-    marks.set(part, mark)
+    takenOut.set(part, mark)
     this.#parts.push(part)
     if (inside) standing.set(content, part)
     else this.#alone.push(() => morphAlone(content, part))
@@ -541,6 +559,7 @@ class Arrangement {
   #close(content, root) {
     const focused = content.contains(document.activeElement)
     const place = focused && root ? placeAmongLike(root) : null
+    const deeds = deedsIn([content])
 
     content.dispatchEvent(content.localName === "dialog"
       ? new Event("cancel", { cancelable: true })
@@ -549,11 +568,16 @@ class Arrangement {
     restoreContent(content)
     if (!focused) return
 
-    // The morph may have made another's trigger of the one it is on now.
+    // The morph may have made another's trigger of the one it is on now:
+    // the focus stays on no trigger of what does something else.
     const given = document.activeElement
     this.#after.push(() => {
       const active = document.activeElement
-      if (place && (!active || active === document.body || active === given)) openerOf(place())?.focus({ preventScroll: true })
+      if (active && active !== document.body && active !== given) return
+
+      const now = place?.()
+      if (now && mayBeSame([content], deeds, deedsIn(contentsOf(now)))) openerOf(now)?.focus({ preventScroll: true })
+      else if (active === given) given.blur()
     })
   }
 
@@ -586,6 +610,24 @@ class Arrangement {
    * @returns {Element | null}
    */
   #twinOf(root, contents, called) {
+    if (!this.#twins.has(root)) this.#twins.set(root, this.#findTwin(root, contents, called))
+    return this.#twins.get(root)
+  }
+
+  /**
+   * See #twinOf, which asks once for each root.
+   *
+   * @param {Element} root
+   * @param {Element[]} contents
+   * @param {string} [called]
+   * @returns {Element | null}
+   */
+  #findTwin(root, contents, called) {
+    // What opened inside something open goes with it.
+    const around = openAround(root)
+    const aroundRoot = around && rootOf(around)
+    if (aroundRoot && logicallyContains(this.#target, aroundRoot) && !this.#twinOf(aroundRoot, [around])) return null
+
     const kind = kindOf(root)
     const known = [root, ...contents].map((element) => {
       const same = element.id ? this.#find(element.id) : null
@@ -607,7 +649,9 @@ class Arrangement {
     const same = (candidate, boundary) => this.#nameOf(candidate, boundary, called) === name
     const here = this.#rootsOnPage(kind).filter((candidate) => same(candidate, this.#boundary))
     const there = this.#trees().flatMap((tree) => [...tree.querySelectorAll(kind)]).filter((candidate) => same(candidate, this.#served))
-    if (here.length !== 1 || there.length !== 1 || !sameDestinations(contents, there[0])) return null
+    if (here.length !== 1 || there.length !== 1) return null
+    // One of a name in the whole shell needs no more to be known by.
+    if (called === undefined && !mayBeSame(contents, deedsIn(contents), deedsIn(contentsOf(there[0])))) return null
 
     this.#align(root, contents, there[0])
     return there[0]
@@ -725,7 +769,7 @@ class Arrangement {
   #pair(element, part) {
     if (element.id || part.id) return
 
-    const id = `poetry-morph-${(borrowed += 1)}`
+    const id = `${LENT_ID_PREFIX}${(borrowed += 1)}`
     for (const either of [element, part]) {
       either.id = id
       this.#after.push(() => {
@@ -813,7 +857,7 @@ function kindOfNode(node) {
   if (node.nodeType !== Node.ELEMENT_NODE) return String(node.nodeType)
 
   return JSON.stringify([
-    node.localName, node.id.startsWith("poetry-morph-") ? "" : node.id, namedIn(node),
+    node.localName, node.id.startsWith(LENT_ID_PREFIX) ? "" : node.id, namedIn(node),
     node.getAttribute("data-slot"), node.getAttribute("data-component")
   ])
 }
@@ -828,7 +872,7 @@ function namedIn(node) {
   if (node.nodeType !== Node.ELEMENT_NODE) return ""
 
   return [node, ...node.querySelectorAll("[id]")].map(({ id }) => id)
-    .find((id) => id && !TOKEN.test(id) && !id.startsWith("poetry-morph-")) ?? ""
+    .find((id) => id && !TOKEN.test(id) && !id.startsWith(LENT_ID_PREFIX)) ?? ""
 }
 
 /**
@@ -975,29 +1019,102 @@ function placeAmongLike(root) {
 function scopeOf(root, boundary) {
   let at = root
   while (at && at !== boundary) {
-    if (at !== root && at.id && !TOKEN.test(at.id) && !staying.has(at) && !at.id.startsWith("poetry-morph-")) return at.id
-    at = (placeholderOf(at) ?? marks.get(at) ?? at).parentNode
+    if (at !== root && at.id && !TOKEN.test(at.id) && !staying.has(at) && !at.id.startsWith(LENT_ID_PREFIX)) return at.id
+    at = (placeholderOf(at) ?? takenOut.get(at) ?? at).parentNode
   }
   return ""
 }
 
 /**
- * Whether two popups may be of one thing by where they lead. A menu of
- * one record and the menu of the next have the same trigger, and not one
- * address in common.
+ * What a person could do in some popups by a press: the addresses their
+ * links and forms go to, with what the forms would send of their own.
+ * What opened from inside one, and stands in a container, counts as in it.
  *
- * @param {Element[]} contents
- * @param {Element} twin
+ * @param {Element[]} popups
+ * @returns {Set<string>}
+ */
+function deedsIn(popups) {
+  const trees = new Set(popups)
+  const deeds = new Set()
+  const away = [...portaledContents().map((content) => [content, placeholderOf(content)]), ...takenOut]
+
+  // A set grows as it is walked: what is in what was found comes after it.
+  for (const tree of trees) {
+    for (const [part, mark] of away) if (tree.contains(mark)) trees.add(part)
+    for (const element of tree.querySelectorAll(DEEDS)) for (const deed of deedsOf(element)) deeds.add(deed)
+    // A button may send a form that stands elsewhere on the page.
+    for (const button of tree.querySelectorAll("button[form], input[form]")) {
+      const id = button.getAttribute("form")
+      if (!TOKEN.test(id)) deeds.add(`form #${id}`)
+      const form = button.getRootNode().querySelector(`#${CSS.escape(id)}`)
+      if (!form || tree.contains(form)) continue
+
+      for (const element of [form, ...form.querySelectorAll(DEEDS)]) for (const deed of deedsOf(element)) deeds.add(deed)
+    }
+  }
+  return deeds
+}
+
+/**
+ * What one element does or sends.
+ *
+ * @param {Element} element - one DEEDS selects
+ * @returns {string[]}
+ */
+function deedsOf(element) {
+  const said = (name) => element.getAttribute(name) ?? ""
+  const deeds = []
+
+  if (element.localName === "a") {
+    const address = said("href")
+    // Neither goes anywhere, nor is the same twice where its id is made up.
+    if (address === "#" || (address.startsWith("#") && TOKEN.test(address))) return deeds
+
+    deeds.push(`link ${said("data-turbo-method")} ${address}`)
+  }
+  if (element.localName === "form") deeds.push(`form ${said("action")}`)
+  if (element.hasAttribute("formaction")) deeds.push(`form ${said("formaction")}`)
+
+  const name = said("name")
+  if (element.localName === "input" && element.type === "hidden") {
+    if (name && !RAILS_FIELDS.has(name)) deeds.push(`field ${name}${element.closest(CHOSEN) ? "" : `=${said("value")}`}`)
+  } else if (name && element.matches('input, button:not([type="button"], [type="reset"])')) {
+    deeds.push(`button ${name}=${said("value")}`)
+  }
+  return deeds
+}
+
+/**
+ * Whether two popups may be of one thing by what they do. One may have
+ * more in it than the other, an item added or taken away; where each does
+ * something the other does not, they are of two things. A dialog that did
+ * nothing is not the one of a render that now sends something.
+ *
+ * @param {Element[]} popups - those on the page
+ * @param {Set<string>} here - what they do
+ * @param {Set<string>} there - what the server's do
  * @returns {boolean}
  */
-function sameDestinations(contents, twin) {
-  const leads = (trees) => new Set(trees.flatMap((tree) => [...tree.querySelectorAll("a[href], form[action]")])
-    .map((element) => element.getAttribute("href") ?? element.getAttribute("action"))
-    .filter((address) => address && !address.startsWith("#")))
-  const here = leads(contents)
-  const there = leads(contentsOf(twin))
+function mayBeSame(popups, here, there) {
+  if (here.size === 0 && popups.some((popup) => popup.localName === "dialog")) {
+    return ![...there].some((deed) => deed.startsWith("form ") || deed.startsWith("field "))
+  }
+  const holds = (all, some) => [...some].every((deed) => all.has(deed))
 
-  return here.size === 0 || there.size === 0 || [...here].some((address) => there.has(address))
+  return holds(here, there) || holds(there, here)
+}
+
+/**
+ * The open popup or dialog a root stands in, wherever that one stands.
+ *
+ * @param {Element} root
+ * @returns {Element | null}
+ */
+function openAround(root) {
+  for (let at = root.parentNode; at; at = (placeholderOf(at) ?? at).parentNode) {
+    if (placeholderOf(at) || (at.localName === "dialog" && at.open && at.dataset.slot)) return at
+  }
+  return null
 }
 
 /**

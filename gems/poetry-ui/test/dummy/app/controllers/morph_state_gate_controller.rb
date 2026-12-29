@@ -88,11 +88,13 @@ class MorphStateGateController < ApplicationController
   # the ids cookie: with changing in it no caller gives an id, so each
   # render makes new ones. The open cookie names what the server renders
   # open, and the twins cookie adds popovers and dialogs no one can tell
-  # apart.
+  # apart. The record cookie adds a dialog that deletes a record and a menu
+  # of its actions, and says which record.
   def panels
     panel_cookies
     @open = cookies[:open]
     @twins = cookies[:twins] == "1"
+    @record = cookies[:record].presence
   end
 
   # A shell with a sidebar, by the same two cookies.
