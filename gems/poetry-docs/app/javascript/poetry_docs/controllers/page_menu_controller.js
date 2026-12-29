@@ -1,4 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
+import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 // Docs-only (not part of poetry): "Copy page" puts the page's Markdown
 // twin on the clipboard. The Markdown is fetched on the press, once, from
@@ -17,8 +19,23 @@ export default class extends Controller {
     failed: { type: String, default: "Could not copy" },
   }
 
+  /**
+   * The button's own words wait in the page while the outcome shows, so a
+   * page Turbo kept in its cache in that time gives them back.
+   * @returns {void}
+   */
+  connect() {
+    if (this.labelTarget.dataset.words) this.rest()
+    // A live update writes the button's words over the outcome.
+    useMorphSettle(this, () => {
+      if (this.message) this.show(this.message)
+    })
+  }
+
   disconnect() {
     clearTimeout(this.timer)
+    this.message = null
+    teardown(this)
   }
 
   async copy() {
@@ -51,13 +68,31 @@ export default class extends Controller {
   // Shows the outcome on the button and announces it, then puts the
   // button's own words back.
   say(message) {
-    this.words ||= this.labelTarget.textContent
+    this.show(message)
+    clearTimeout(this.timer)
+    this.timer = setTimeout(() => this.rest(), 2000)
+  }
+
+  /**
+   * Puts an outcome in the button and says it.
+   * @param {string} message
+   * @returns {void}
+   */
+  show(message) {
+    this.message = message
+    this.labelTarget.dataset.words ||= this.labelTarget.textContent
     this.labelTarget.textContent = message
     this.statusTarget.textContent = message
-    clearTimeout(this.timer)
-    this.timer = setTimeout(() => {
-      this.labelTarget.textContent = this.words
-      this.statusTarget.textContent = ""
-    }, 2000)
+  }
+
+  /**
+   * Gives the button its own words back and says nothing.
+   * @returns {void}
+   */
+  rest() {
+    this.message = null
+    this.labelTarget.textContent = this.labelTarget.dataset.words
+    delete this.labelTarget.dataset.words
+    this.statusTarget.textContent = ""
   }
 }

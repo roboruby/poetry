@@ -1,4 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
+import { useListen } from "@poetry/controllers/behaviors/listen"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 // The operator-register demo loader (opt-in, nothing ambient): activates
 // the vendored page-agent build (?autoInit=false - no demo agent, no demo
@@ -79,7 +81,17 @@ export default class extends Controller {
   static values = { script: String }
 
   connect() {
+    // The server renders the status empty: a live update has none to bring.
+    useListen(this, this.statusTarget, "turbo:before-morph-element", (event) => event.preventDefault())
     if (sessionStorage.getItem(FLAG)) this.note("Agent is active - the panel follows you across pages.")
+  }
+
+  /**
+   * Lets go of what connect listens to.
+   * @returns {void}
+   */
+  disconnect() {
+    teardown(this)
   }
 
   async activate(event) {

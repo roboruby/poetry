@@ -46,6 +46,7 @@
 
 ### Fixed
 
+- What you do on a page stays true when the page updates live, or when you come back to it. A gallery's filter goes on counting the cards it shows and the community picker the libraries ticked, a community item's demo goes on running, and "Copied" stays its two seconds in the page menu and is gone when you come back. In the examples the chat keeps its conversation and its next message, the MCP App and WebMCP pages keep their messages, tools and logs, the agent page its status, the font weight's hint and the select's alignment follow what you chose, the promise toast settles, and the copy tooltip offers to copy again.
 - The Stable IDs guide says what a live update does with text typed in a field with no `id:`, and which fields need one (`#typed-text`): those that share a name or are named by their place in a list. The guide on where state lives says the same in short.
 
 - The AG-UI relay demo asks again when it is replayed: each run of its stream gives the tab tool's call an id of its own, since the browser now answers a call once (see poetry-agent). The AG-UI guide says what makes a call the same one.

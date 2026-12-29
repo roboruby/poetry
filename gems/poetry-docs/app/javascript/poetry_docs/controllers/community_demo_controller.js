@@ -21,13 +21,13 @@ export default class extends Controller {
 
   connect() {
     this.demos = new URL(this.urlValue).origin
-    this.height = null
     this.receive = this.receive.bind(this)
-    this.reset = this.reset.bind(this)
     window.addEventListener("message", this.receive)
-    // Turbo's cache keeps the page as the server rendered it, so a visit
-    // back loads the demo again instead of showing a dead frame.
-    document.addEventListener("turbo:before-cache", this.reset)
+    // A page Turbo kept in its cache holds the figure as it stood, over a
+    // frame that is new: it starts from the screenshot, as the server
+    // rendered it. Not done as the page goes into the cache, which a page
+    // refresh does too, to a page that stays with its demo running.
+    this.reset()
     // The scheme is a class on <html> (the theme controller toggles it).
     this.watcher = new MutationObserver(() => this.sendScheme())
     this.watcher.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
@@ -37,7 +37,6 @@ export default class extends Controller {
 
   disconnect() {
     window.removeEventListener("message", this.receive)
-    document.removeEventListener("turbo:before-cache", this.reset)
     this.watcher.disconnect()
   }
 

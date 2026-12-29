@@ -8,16 +8,36 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = ["toaster", "loading", "settled"]
 
+  /**
+   * Settles a loading toast that came with its toaster and has no timer: on
+   * a page Turbo kept in its cache, or after a page refresh, which puts the
+   * toaster it kept (data-turbo-permanent) under a new controller.
+   * @param {HTMLElement} toaster
+   * @returns {void}
+   */
+  toasterTargetConnected(toaster) {
+    if (!this.timer && toaster.querySelector("#promise-toast[data-variant=loading]")) this.#settle()
+  }
+
   disconnect() {
     if (this.timer) clearTimeout(this.timer)
+    this.timer = null
   }
 
   create() {
     const existing = this.toasterTarget.querySelector("#promise-toast")
     if (existing) existing.remove()
-    if (this.timer) clearTimeout(this.timer)
 
     this.toasterTarget.append(this.loadingTarget.content.cloneNode(true))
+    this.#settle()
+  }
+
+  /**
+   * Turns the loading toast into the settled one, two seconds on.
+   * @returns {void}
+   */
+  #settle() {
+    if (this.timer) clearTimeout(this.timer)
     this.timer = setTimeout(() => {
       const loading = this.toasterTarget.querySelector("#promise-toast")
       if (loading) loading.replaceWith(this.settledTarget.content.cloneNode(true))

@@ -1,4 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
+import { useListen } from "@poetry/controllers/behaviors/listen"
+import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 // Docs demo harness - NOT part of poetry. Replays a scripted
 // conversation into a MessageScroller the way a real app's Turbo
@@ -6,20 +9,32 @@ import { Controller } from "@hotwired/stimulus"
 // <template> rows; Send moves the next pair in, and the assistant reply
 // then streams by UPDATING its row's text (the scroller's
 // stream-by-morphing posture - never append-per-token). The scroller
-// itself does the rest: anchoring, follow-bottom, the jump button.
+// itself does the rest: anchoring, follow-bottom, the jump button. The
+// conversation is the page's alone, so a live update leaves its rows, and
+// a page Turbo kept in its cache goes on from the last one.
 export default class extends Controller {
   static targets = ["empty", "chat", "turn", "send", "queue"]
 
   connect() {
-    this.index = 0
     this.streaming = false
     this.content = this.element.querySelector("[data-slot=message-scroller-content]")
-    this.pristine = this.content.innerHTML
+    this.content.removeAttribute("aria-busy")
+    this.index = this.turnTargets.filter((turn) => this.#sent(turn, this.content).length > 0).length
+    this.chatTarget.hidden = this.index === 0
+    this.emptyTarget.hidden = this.index > 0
+    // A reply cut short as the page was left is read whole.
+    for (const slot of this.content.querySelectorAll("[data-demo-text]")) slot.textContent = slot.dataset.demoText
+    const served = this.content.cloneNode(true)
+    for (const turn of this.turnTargets) this.#sent(turn, served).forEach((row) => row.remove())
+    this.pristine = served.innerHTML
+    useListen(this, this.content, "turbo:before-morph-element", (event) => event.preventDefault())
+    useMorphSettle(this, () => this.#syncQueue())
     this.#syncQueue()
   }
 
   disconnect() {
     this.#stopStream()
+    teardown(this)
   }
 
   send() {
@@ -46,6 +61,16 @@ export default class extends Controller {
     this.chatTarget.hidden = true
     this.emptyTarget.hidden = false
     this.#syncQueue()
+  }
+
+  /**
+   * A turn's rows that stand in the conversation.
+   * @param {HTMLTemplateElement} turn
+   * @param {Element} content where to look for them
+   * @returns {Element[]}
+   */
+  #sent(turn, content) {
+    return [...turn.content.children].map((row) => content.querySelector(`[data-message-id="${row.dataset.messageId}"]`)).filter(Boolean)
   }
 
   #append(rows) {

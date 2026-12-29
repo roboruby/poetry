@@ -1,4 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
+import { useListen } from "@poetry/controllers/behaviors/listen"
+import { teardown } from "@poetry/controllers/helpers/scope"
 import { modelContext, getTools, executeTool } from "@poetry/agent"
 
 // The in-page agent, minus the model: lists every tool registered on this
@@ -10,6 +12,11 @@ export default class extends Controller {
   static targets = ["status", "list", "log"]
 
   connect() {
+    // The server knows no tool and no call: a live update leaves the three
+    // lists of them, and what is typed there, as they are.
+    for (const part of [this.statusTarget, this.listTarget, this.logTarget]) {
+      useListen(this, part, "turbo:before-morph-element", (event) => event.preventDefault())
+    }
     this.refresh = this.refresh.bind(this)
     const context = modelContext()
     if (!context) {
@@ -24,6 +31,7 @@ export default class extends Controller {
 
   disconnect() {
     modelContext()?.removeEventListener("toolchange", this.refresh)
+    teardown(this)
   }
 
   async refresh() {

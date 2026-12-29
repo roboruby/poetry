@@ -77,6 +77,11 @@ class GateFamilyTest < Minitest::Test
     assert_equal %w[poetry-agent], FAMILY.owners(".github/ISSUE_TEMPLATE/feedback.yml")
   end
 
+  def test_a_script_of_the_docs_is_read_by_the_package_whose_tests_hold_it
+    assert_equal %w[poetry-docs poetry-agent],
+                 FAMILY.owners("gems/poetry-docs/app/javascript/poetry_docs/controllers/reveal_controller.js")
+  end
+
   def test_a_path_no_gem_reads_has_no_owner
     assert_equal [[], []], [FAMILY.owners("lib/poetry.rb"), FAMILY.owners("gems/README.md")]
   end

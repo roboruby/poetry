@@ -19,8 +19,9 @@ module Gate
     # as a search goes: a chain that comes to read another file out there
     # owes a line here.
     READS = {
-      # A test holds the feedback report to the repository's issue form.
-      "poetry-agent" => [%r{\A\.github/ISSUE_TEMPLATE/}],
+      # A test holds the feedback report to the repository's issue form, and
+      # its package's tests hold the docs' controllers, which have no package.
+      "poetry-agent" => [%r{\A\.github/ISSUE_TEMPLATE/}, %r{\Agems/poetry-docs/app/javascript/}],
       # Its changelog page is built from every gem's CHANGELOG.md and the
       # umbrella's, and a test holds the plugin the repository publishes to
       # its skill catalog.

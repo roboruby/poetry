@@ -1,4 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
+import { useListen } from "@poetry/controllers/behaviors/listen"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 // The MCP App demo's panels around the host's frame: the messages the app
 // sends to the chat, the bridge's traffic (the host controller's trace
@@ -6,6 +8,24 @@ import { Controller } from "@hotwired/stimulus"
 // display modes (the host controller moves the frame on the page's call).
 export default class extends Controller {
   static targets = ["messages", "log", "status"]
+
+  /**
+   * The server renders both lists empty: a live update leaves them as they are.
+   * @returns {void}
+   */
+  connect() {
+    for (const part of [this.messagesTarget, this.logTarget]) {
+      useListen(this, part, "turbo:before-morph-element", (event) => event.preventDefault())
+    }
+  }
+
+  /**
+   * Lets go of what connect listens to.
+   * @returns {void}
+   */
+  disconnect() {
+    teardown(this)
+  }
 
   fullscreen() { this.setDisplayMode("fullscreen") }
 

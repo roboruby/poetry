@@ -12,6 +12,15 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = ["trigger"]
 
+  /**
+   * A page Turbo kept in its cache may hold the label as it was in the
+   * moment after a copy.
+   * @returns {void}
+   */
+  connect() {
+    this.#say("Copy to clipboard")
+  }
+
   async copy() {
     const value = this.element.querySelector("[data-slot=input-group-control]").value
 
@@ -29,16 +38,23 @@ export default class extends Controller {
       scratch.remove()
     }
 
-    const label = document.querySelector("[data-demo-copy-label]")
-    if (label) label.textContent = "Copied!"
+    this.#say("Copied!")
     this.triggerTarget.dispatchEvent(new FocusEvent("focus"))
     clearTimeout(this.timer)
-    this.timer = setTimeout(() => {
-      if (label) label.textContent = "Copy to clipboard"
-    }, 1500)
+    this.timer = setTimeout(() => this.#say("Copy to clipboard"), 1500)
   }
 
   disconnect() {
     clearTimeout(this.timer)
+  }
+
+  /**
+   * Writes the tooltip's label, which may stand outside this element.
+   * @param {string} text
+   * @returns {void}
+   */
+  #say(text) {
+    const label = document.querySelector("[data-demo-copy-label]")
+    if (label) label.textContent = text
   }
 }

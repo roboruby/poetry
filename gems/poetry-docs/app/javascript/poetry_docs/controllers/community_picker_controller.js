@@ -1,4 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
+import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 // The list a Community filter is picked from (the libraries, in the
 // dialog the sidebar opens). The server renders every choice with a box
@@ -14,6 +16,20 @@ export default class extends Controller {
 
   connect() {
     this.count()
+    // A live update keeps the ticks and the words typed, and writes the
+    // count and the rows as the server renders them.
+    useMorphSettle(this, () => {
+      this.narrow()
+      this.count()
+    })
+  }
+
+  /**
+   * Lets go of what connect listens to.
+   * @returns {void}
+   */
+  disconnect() {
+    teardown(this)
   }
 
   // Shows the rows whose text holds every word typed.
