@@ -92,6 +92,15 @@ class PoetryMorphPanels
 
   KINDS = %w[page frame stream].freeze
 
+  # The middle of an element, and the buttons that say something.
+  FIND = <<~JS
+    const middle = (element) => {
+      const box = element.getBoundingClientRect()
+      return [box.x + box.width / 2, box.y + box.height / 2]
+    }
+    const saying = (text) => [...document.querySelectorAll("button")].filter((button) => button.textContent.trim() === text)
+  JS
+
   def initialize(session)
     @session = session
     @failures = []
@@ -102,9 +111,11 @@ class PoetryMorphPanels
     @session.visit("/mgate/panels") # the cookies are this page's
     browser.resize(width: 1024, height: 2400)
     %w[stable changing].product(KINDS).each { |ids, kind| stays_open(ids, kind) }
-    KINDS.each { |kind| twins(kind) }
-    KINDS.each { |kind| another_record(kind) }
-    KINDS.each { |kind| typed_beside(kind) }
+    KINDS.each do |kind|
+      twins(kind)
+      another_record(kind)
+      typed_beside(kind)
+    end
     %w[popover menu select served].product(%w[stable changing]).each { |name, ids| the_servers_word(name, ids) }
     browser.resize(width: 500, height: 700)
     %w[stable changing].product(KINDS).each { |ids, kind| sheet(ids, kind) }
@@ -121,14 +132,16 @@ class PoetryMorphPanels
     OPENED.each_key do |name|
       step = "#{name}, #{ids} ids, #{kind}"
       rest = read
-      open(name)
+      open_up(name)
       opened = read
       next @failures << "panels path: #{step}: never opened" if opened["open"].empty?
 
       heard { serve(kind) }.then { |told| @failures << "panels path: #{step}: sent #{told.inspect}" if told.any? }
       expect("#{step}: through the morph", opened, read)
       rounds = @session.evaluate_script(ROUNDS)
-      @failures << "panels path: #{step}: says #{rounds.inspect}, not round #{@round}" if rounds.any? { |round| round != "round #{@round}" }
+      @failures << "panels path: #{step}: says #{rounds.inspect}, not round #{@round}" if rounds.any? do |round|
+        round != "round #{@round}"
+      end
 
       keyboard.type(:escape)
       settle
@@ -141,10 +154,10 @@ class PoetryMorphPanels
   # Two of a kind no one can tell apart: the one that is open is closed,
   # and neither is opened in its place.
   def twins(kind)
-    { "Twin" => "[data-slot=popover-trigger]", "Pair" => "button" }.each do |name, opener|
+    %w[Twin Pair].each do |name|
       start("panels", kind, ids: "changing", twins: "1")
       rest = read
-      press(@session.evaluate_script("(() => { const like = [...document.querySelectorAll('#{opener}')].filter((twin) => twin.textContent.trim() === '#{name}'); #{MIDDLE} return middle(like.at(-1)) })()"))
+      press_button(name)
       @failures << "panels path: #{name} twins, #{kind}: never opened" if read["open"].empty?
       serve(kind)
       expect("#{name} twins, #{kind}: closed by the morph", rest.except("focus"), read.except("focus"))
@@ -162,7 +175,7 @@ class PoetryMorphPanels
       start("panels", kind, ids: "changing", record: "1")
       @session.execute_script("document.querySelector('[name=\"rows[][note]\"]').focus()")
       keyboard.type("noted")
-      press(@session.evaluate_script("(() => { #{MIDDLE} return middle([...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Rename')) })()"))
+      press_button("Rename")
       @session.execute_script("document.querySelector('dialog[open] [name=title]').focus()")
       keyboard.type("typed")
       settle
@@ -175,7 +188,10 @@ class PoetryMorphPanels
            rows: [...document.querySelectorAll('[name="rows[][note]"]')].map((row) => row.value) })
       JS
       wanted = { "record" => record, "open" => title.empty? ? 0 : 1, "title" => title, "rows" => ["", "", ""] }
-      @failures << "panels path: text in the dialog of a record, then of #{record}, #{kind}: #{found}, not #{wanted}" if found != wanted
+      next if found == wanted
+
+      step = "text in the dialog of a record, then of #{record}, #{kind}"
+      @failures << "panels path: #{step}: #{found}, not #{wanted}"
     end
   end
 
@@ -184,26 +200,32 @@ class PoetryMorphPanels
   # the same record again it stays.
   def another_record(kind)
     { "Delete" => "dialog", "Actions" => "menu" }.each do |name, what|
-      { "1" => true, "2" => false }.each do |record, stays|
-        step = "#{what} of a record, then of #{record}, #{kind}"
-        start("panels", kind, ids: "changing", record: "1")
-        rest = read
-        press(@session.evaluate_script("(() => { #{MIDDLE} return middle([...document.querySelectorAll('button')].find((button) => button.textContent.trim() === '#{name}')) })()"))
-        opened = read
-        @failures << "panels path: #{step}: never opened" if opened["open"].empty?
-        cookies(record: record)
-        serve(kind)
-        expect(step, (stays ? opened : rest).except("focus"), read.except("focus"))
-        next if stays
-
-        address = @session.evaluate_script("location.href")
-        2.times { keyboard.type(:enter) }
-        settle
-        now = @session.evaluate_script("location.href")
-        @failures << "panels path: #{step}: Enter went to #{now}" if now != address
-        @failures << "panels path: #{step}: Enter opened #{read["open"].inspect}" if read["open"].any?
-      end
+      record("#{what} of a record, then the same, #{kind}", kind, name, "1") { |_, opened| opened }
+      record("#{what} of a record, then of another, #{kind}", kind, name, "2") { |rest, _| rest }
     end
+  end
+
+  # Opens what is record 1's, has the server render the record named, and
+  # expects the page the block picks of the two before. Where that is the
+  # one with nothing open, Enter must open and send nothing.
+  def record(step, kind, name, record)
+    start("panels", kind, ids: "changing", record: "1")
+    rest = read
+    press_button(name)
+    opened = read
+    @failures << "panels path: #{step}: never opened" if opened["open"].empty?
+    cookies(record: record)
+    serve(kind)
+    wanted = yield(rest, opened)
+    expect(step, wanted.except("focus"), read.except("focus"))
+    return if wanted.equal?(opened)
+
+    address = @session.evaluate_script("location.href")
+    2.times { keyboard.type(:enter) }
+    settle
+    now = @session.evaluate_script("location.href")
+    @failures << "panels path: #{step}: Enter went to #{now}" if now != address
+    @failures << "panels path: #{step}: Enter opened #{read["open"].inspect}" if read["open"].any?
   end
 
   # A person's close stays while the server says open as before; once it
@@ -221,9 +243,13 @@ class PoetryMorphPanels
       states << read["open"].size
     end
     wanted = [1, 0, 0, 0, 1, 1, 0]
-    @failures << "panels path: #{step}: the server's word: open #{states.inspect}, not #{wanted.inspect}" if states != wanted
+    if states != wanted
+      @failures << "panels path: #{step}: the server's word: open #{states.inspect}, not #{wanted.inspect}"
+    end
     left = read
-    @failures << "panels path: #{step}: the server's word left #{left.inspect}" if left["marks"].positive? || left["body"] != "|"
+    return unless left["marks"].positive? || left["body"] != "|"
+
+    @failures << "panels path: #{step}: the server's word left #{left.inspect}"
   end
 
   def sheet(ids, kind)
@@ -235,7 +261,8 @@ class PoetryMorphPanels
                             "document.getElementById('gate-row-4').focus({ preventScroll: true })")
     told = heard { serve(kind) }
     @failures << "panels path: #{step}: sent #{told.inspect}" if told.any?
-    sheet_says("#{step}: through the morph", "open, sheet 12, column 0, Row 0 round #{@round}, gate-row-4, scroll 90, hidden")
+    sheet_says("#{step}: through the morph",
+               "open, sheet 12, column 0, Row 0 round #{@round}, gate-row-4, scroll 90, hidden")
     keyboard.type(:escape)
     settle
     sheet_says("#{step}: closed", "closed, sheet 0, column 12, Row 0 round #{@round}", "free")
@@ -250,25 +277,26 @@ class PoetryMorphPanels
 
   def sheet_says(step, *wanted)
     found = @session.evaluate_script(SHEET)
-    @failures << "panels path: #{step}: #{found}, not #{wanted.join(" .. ")}" unless wanted.all? { |part| found.include?(part) }
+    @failures << "panels path: #{step}: #{found}, not #{wanted.join(" .. ")}" unless wanted.all? do |part|
+      found.include?(part)
+    end
   end
 
-  MIDDLE = "const middle = (el) => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] };"
-
-  def open(name)
+  def open_up(name)
     how = OPENED.fetch(name)
     spot = @session.evaluate_script(<<~JS)
       (() => {
-        #{MIDDLE}
-        const opener = #{how.start_with?("[") ? "document.querySelector(#{how.to_json})" : "[...document.querySelectorAll('button')].find((button) => button.textContent.trim() === #{how.to_json})"}
-        #{%w[context].include?(name) ? "" : "opener.focus()"}
+        #{FIND}
+        const opener = #{how.start_with?("[") ? "document.querySelector(#{how.to_json})" : "saying(#{how.to_json})[0]"}
+        #{"opener.focus()" unless %w[context].include?(name)}
         return middle(opener)
       })()
     JS
     case name
     when "context"
       browser.mouse.click(x: spot[0], y: spot[1], button: :right)
-      # Left there, a render could bring a tooltip's trigger under it and away again, which closes it.
+      # Left there, a render could bring a tooltip's trigger under it and
+      # away again, which closes it.
       browser.mouse.move(x: 1, y: 1)
     when "autocomplete" then keyboard.type("o")
     when "card", "tooltip" then nil
@@ -283,7 +311,9 @@ class PoetryMorphPanels
     settle
   end
 
-  def press(spot)
+  # The last button that says so, by the pointer, which then leaves.
+  def press_button(name)
+    spot = @session.evaluate_script("(() => { #{FIND} return middle(saying(#{name.to_json}).at(-1)) })()")
     browser.mouse.click(x: spot[0], y: spot[1])
     settle
     browser.mouse.move(x: 1, y: 1)
@@ -328,7 +358,9 @@ class PoetryMorphPanels
         })
       JS
     end
-    wait_for("round #{@round}") { @session.evaluate_script("document.getElementById('gate-panels-body').dataset.round") == @round.to_s }
+    wait_for("round #{@round}") do
+      @session.evaluate_script("document.getElementById('gate-panels-body').dataset.round") == @round.to_s
+    end
     settle
   end
 
@@ -340,7 +372,9 @@ class PoetryMorphPanels
 
   def expect(step, wanted, found)
     wanted.each do |name, state|
-      @failures << "panels path: #{step}: #{name} is #{found[name].inspect}, not #{state.inspect}" if found[name] != state
+      if found[name] != state
+        @failures << "panels path: #{step}: #{name} is #{found[name].inspect}, not #{state.inspect}"
+      end
     end
   end
 
@@ -353,10 +387,16 @@ class PoetryMorphPanels
   def read = @session.evaluate_script(READ)
   def browser = @session.driver.browser
   def keyboard = browser.keyboard
-  def cookies(**values) = values.each { |name, value| @session.execute_script("document.cookie = '#{name}=#{value}; path=/'") }
+
+  def cookies(**values)
+    values.each { |name, value| @session.execute_script("document.cookie = '#{name}=#{value}; path=/'") }
+  end
 
   # Two frames after a moment: what a morph and a closing leave for later.
   def settle
-    @session.evaluate_async_script("setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => arguments[0]())), 60)")
+    @session.evaluate_async_script(<<~JS)
+      const done = arguments[0]
+      setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => done())), 60)
+    JS
   end
 end
