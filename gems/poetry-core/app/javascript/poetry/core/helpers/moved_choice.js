@@ -322,6 +322,27 @@ function alikeByKey(choices) {
 }
 
 /**
+ * How many of the choices that say the same each element around them
+ * holds. Counted once for them all, since each is asked where its row
+ * ends.
+ *
+ * @param {Object[]} alike
+ * @returns {Map<Element, number>}
+ */
+function holdersOf(alike) {
+  if (alike.holders) return alike.holders
+
+  const holders = new Map()
+
+  for (const { control } of alike) {
+    for (let around = control.parentElement; around; around = around.parentElement) {
+      holders.set(around, (holders.get(around) ?? 0) + 1)
+    }
+  }
+  return (alike.holders = holders)
+}
+
+/**
  * The words around a choice, from its parent up to its row: the largest
  * part of the page that holds no other field that says the same. A form,
  * and an element with an id, hold rows and are none.
@@ -332,12 +353,12 @@ function alikeByKey(choices) {
 function wordsAround(choice) {
   if (choice.words) return choice.words
 
-  const others = choice.alike.filter((other) => other !== choice)
+  const holding = holdersOf(choice.alike)
   const words = []
 
   for (let around = choice.start; around; around = around.parentElement) {
     if (around.matches("form, body, turbo-frame") || givenId(around)) break
-    if (others.some((other) => around.contains(other.control))) break
+    if (holding.get(around) > 1) break
     words.push(wordsIn(around, choice))
   }
   return (choice.words = words)
