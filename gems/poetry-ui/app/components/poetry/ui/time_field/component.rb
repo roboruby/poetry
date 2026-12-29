@@ -45,7 +45,10 @@ module Poetry
 
         option :seconds, :boolean, default: false,
                                    doc: "Adds the seconds segment; the wire format becomes HH:MM:SS. " \
-                                        "Without it, seconds in the value are not shown and stay as they were."
+                                        "Without it, seconds in the value are not shown and stay as they were. " \
+                                        "A Ruby time is written as far as the field shows; a string keeps the " \
+                                        "parts of a second too, posted and never shown " \
+                                        "(value: time.strftime(\"%T.%L\"))."
         option :hour_cycle, :string, doc: "Pins the hour cycle (h12/h23/h11/h24) instead of the locale's."
 
         part "time-field", "Root - the controller and the enhanced/disabled surface ride " \
