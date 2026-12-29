@@ -361,6 +361,61 @@ module Poetry
         end
       end
 
+      # --- a list whose rows a person moves ---
+
+      test "a list reads its rows in order, by label and by key, and the moves each can make now" do
+        list = poetry_reorderable_list(visit("reorderable_list"))
+
+        assert_equal ReorderableList::Preview::STEPS, list.labels
+        assert_equal %w[step-1 step-2 step-3 step-4], list.row_keys
+        assert_equal %i[down bottom], list.moves("step-1")
+        assert_equal %i[top up down bottom], list.moves("Record the demo"), "a row is named by its label too"
+        assert_equal %i[top up], list.moves("step-4")
+        assert_equal "", list.status
+        refute_predicate list, :busy?
+      end
+
+      test "a list reads its own rows, not those of one inside it, its refusal, shown or not, and its busy mark" do
+        row = lambda do |key, inner = ""|
+          %(<li data-slot="reorderable-list-item" data-key="#{key}" data-label="#{key.upcase}">#{inner}</li>)
+        end
+        items = ->(rows) { %(<ol data-slot="reorderable-list-items">#{rows}</ol>) }
+        nested = %(<div data-slot="reorderable-list">#{items.call(row.call("inner"))}</div>)
+        status = '<p data-slot="reorderable-list-status" hidden> A could not be moved. </p>'
+        rows = items.call(row.call("a", nested) + row.call("b"))
+        list = poetry_reorderable_list("#outer", session: written(%(<div id="outer" data-busy>#{rows}#{status}</div>)))
+
+        assert_equal %w[a b], list.row_keys
+        assert_equal "A could not be moved.", list.status
+        assert_predicate list, :busy?
+      end
+
+      test "a list refuses a move it does not have, one a row cannot make now, and a row that is not there" do
+        list = poetry_reorderable_list(visit("reorderable_list"))
+        unknown = assert_raises(ArgumentError) { list.move("step-2", :sideways) }
+        off = assert_raises(Capybara::ExpectationNotMet) { list.move("step-1", :up) }
+        missing = assert_raises(Capybara::ElementNotFound) { list.move("appendix", :up) }
+        none = assert_raises(Capybara::ExpectationNotMet) do
+          poetry_reorderable_list(visit("reorderable_list", "read_only")).move("step-1", :down)
+        end
+
+        assert_equal "move must be one of [:top, :up, :down, :bottom], got :sideways", unknown.message
+        assert_equal '"step-1" cannot move up now (its button is off)', off.message
+        assert_equal %(no row "appendix" in "[data-component='reorderable_list']" - rows: #{list.labels.inspect}),
+                     missing.message
+        assert_equal '"step-1" cannot move down now (its button is off)', none.message, "a list that is only read"
+      end
+
+      test "a list's drag takes one place to land" do
+        list = poetry_reorderable_list(visit("reorderable_list"))
+
+        [{}, { before: "step-1", after: "step-3" }].each do |given|
+          error = assert_raises(ArgumentError, given.inspect) { list.drag("step-2", **given) }
+
+          assert_equal "drag takes one of before: or after:", error.message
+        end
+      end
+
       # --- a tree that selects ---
 
       # The boxes are Poetry Checkboxes, which only a script toggles: a

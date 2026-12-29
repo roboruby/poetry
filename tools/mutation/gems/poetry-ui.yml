@@ -129,6 +129,7 @@ guarded:
   - lib/poetry/ui/testing/dialog.rb
   - lib/poetry/ui/testing/radio_group.rb
   - lib/poetry/ui/testing/registration.rb
+  - lib/poetry/ui/testing/reorderable_list.rb
   - lib/poetry/ui/testing/tabs.rb
   - lib/poetry/ui/testing/tester.rb
   - lib/poetry/ui/testing/tree.rb
@@ -140,7 +141,7 @@ guarded:
 # exactly, and one in a hundred under the mutants a whole guard measured.
 # Raising it is routine; lowering it is a commit of its own that says why.
 floor:
-  files: 131
+  files: 132
   mutants: 10391
   ignores: 154
 

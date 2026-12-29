@@ -1031,27 +1031,152 @@ module Poetry
         assert_equal %i[down down down], keyboard.typed
       end
 
-      # A row of a stand-in reorderable list, thirty high: its key, its label and its grip.
-      ListRow = Struct.new(:tree, :value, :top) do
+      # A row of a stand-in reorderable list, thirty high: its key, its
+      # label, its grip and its four move buttons, two of them off at each end.
+      ListRow = Struct.new(:tree, :value, :top, :off) do
         def [](attribute) = { "data-key" => value, "data-label" => value.capitalize }[attribute]
+
+        def buttons
+          @buttons ||= %w[top up down bottom].each_with_index.map do |name, at|
+            MoveButton.new(tree, name, off: off.include?(name), middle: [200.0 + (at * 24), top + 15.0])
+          end
+        end
+
+        def all(_selector, **) = buttons
+
+        def button(name) = buttons.find { |each| each.name == name }
 
         def middle = [100.0, top + 15.0, 30.0]
 
         def find(_selector, **) = Grip.new(self, 10, [18.0, top + 15.0])
       end
 
-      # The stand-in list, given as the tester's root: never busy.
+      # The stand-in list, given as the tester's root.
       class MovableList < MovableTree
         def initialize
           super
-          @rows = %w[intro demo pricing].each_with_index.map { |key, at| ListRow.new(self, key, 100 + (at * 30)) }
+          ends = { "intro" => %w[top up], "pricing" => %w[down bottom] }
+          @rows = %w[intro demo pricing].each_with_index.map do |key, at|
+            ListRow.new(self, key, 100 + (at * 30), ends.fetch(key, []))
+          end
+        end
+
+        def all(*, **) = rows
+      end
+
+      def list = @list ||= MovableList.new
+
+      # A tester of the stand-in list on a driver, whatever it holds.
+      def lister_on(driver) = poetry_reorderable_list(list, session: TreeSession.new(list, driver))
+
+      def lister(mouse: nil, keyboard: nil) = lister_on(Driver.new(Armed.new(mouse, keyboard)))
+
+      test "a list's move presses the row's own button with the driver's mouse, at its middle" do
+        mouse = TreeMouse.new(list)
+        tester = lister(mouse: mouse)
+
+        assert_same tester, tester.move("demo", :down)
+        tester.move("Pricing", :top)
+
+        assert_equal [[:click, { x: 248.0, y: 145.0 }], [:click, { x: 200.0, y: 175.0 }]], mouse.calls
+        assert_equal %w[down top], list.moves
+        assert_equal %w[down top], list.scrolled, "the button is scrolled into view first"
+        assert_empty tester.session.focused, "a press gives no focus of its own"
+      end
+
+      test "a list's move is a click on the button where the driver has no mouse, or no browser to ask" do
+        UNARMED.each do |driver|
+          @list = nil
+          tester = lister_on(driver)
+
+          assert_same tester, tester.move("demo", :bottom), driver.inspect
+          assert_equal [[]], list.row("demo").button("bottom").clicks
+          assert_equal %w[bottom], list.moves
         end
       end
 
-      test "a list's drag scrolls to the row's grip, takes the row by it and lets go inside the edge it lands at" do
-        list = MovableList.new
+      test "a list's move from the keyboard gives the button focus and presses Enter" do
+        keyboard = TreeKeyboard.new(list)
         mouse = TreeMouse.new(list)
-        tester = poetry_reorderable_list(list, session: TreeSession.new(list, Driver.new(Armed.new(mouse, nil))))
+        tester = lister(mouse: mouse, keyboard: keyboard)
+
+        assert_same tester, tester.move("demo", :up, via: :keyboard)
+        assert_equal %i[enter], keyboard.typed
+        assert_equal [list.row("demo").button("up")], tester.session.focused
+        assert_empty mouse.calls
+      end
+
+      test "a list's move returns once the list is no longer busy, and says so when it stays busy" do
+        list.stays_busy(3)
+        tester = lister(mouse: TreeMouse.new(list))
+
+        assert_same tester, tester.move("demo", :up)
+        assert_equal 0, list.busy_reads, "it read the busy mark until the list had settled"
+        refute_predicate tester, :busy?
+
+        list.stays_busy(1_000_000)
+        error = Capybara.using_wait_time(0.1) do
+          assert_raises(Capybara::ExpectationNotMet) { tester.move("demo", :up) }
+        end
+
+        assert_equal "the given node still waiting for the server's answer", error.message
+        assert_predicate tester, :busy?
+      end
+
+      test "a list reads what was announced since its last move, and nothing where nothing new was said" do
+        tester = lister(mouse: TreeMouse.new(list))
+
+        assert_equal "", Capybara.using_wait_time(0.1) { tester.announced }, "an empty region"
+
+        list.said = "Intro moved down."
+        list.says_next = "Demo moved up."
+        tester.move("demo", :up)
+
+        assert_equal "Demo moved up.", tester.announced
+
+        list.says_next = nil
+        tester.move("demo", :up)
+
+        assert_equal "", Capybara.using_wait_time(0.1) { tester.announced }, "the last move's words still stand there"
+      end
+
+      test "a list's drag says so when the driver has no pointer: no browser, or a browser with no mouse" do
+        UNARMED.each do |driver|
+          error = assert_raises(Capybara::ExpectationNotMet, driver.inspect) do
+            lister_on(driver).drag("demo", before: "intro")
+          end
+
+          assert_equal "drag needs a driver with a raw pointer (Cuprite)", error.message, driver.inspect
+        end
+        assert_empty list.moves
+      end
+
+      test "a list's drag lands below a row inside its bottom edge" do
+        mouse = TreeMouse.new(list)
+        lister(mouse: mouse).drag("intro", after: "Pricing")
+
+        assert_equal [[:move, { x: 18.0, y: 115.0 }], [:down], [:move, { x: 18.0, y: 188.0, steps: 12 }], [:up]],
+                     mouse.calls
+      end
+
+      test "a list's drag waits for the list to settle, and marks what was announced before it" do
+        list.said = "Intro moved down."
+        list.stays_busy(2)
+        tester = lister(mouse: TreeMouse.new(list))
+        tester.drag("demo", before: "intro")
+
+        assert_equal 0, list.busy_reads
+        assert_equal "", Capybara.using_wait_time(0.1) { tester.announced }, "the drag announced nothing new"
+
+        list.says_next = "Demo moved before Intro."
+        tester.drag("demo", before: "intro")
+
+        assert_equal "Demo moved before Intro.", tester.announced
+      end
+
+      test "a list's drag scrolls to the row's grip, takes the row by it and lets go inside the edge it lands at" do
+        mouse = TreeMouse.new(list)
+        tester = lister(mouse: mouse)
 
         assert_same tester, tester.drag("pricing", before: "Intro")
         assert_equal %w[pricing], list.scrolled

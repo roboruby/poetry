@@ -87,7 +87,7 @@ module Poetry
           raise ArgumentError, "move must be one of #{MOVES.inspect}, got #{move.inspect}" unless MOVES.include?(move)
 
           button = buttons(row).find { |each| each["data-move"] == move.to_s }
-          if button.disabled?
+          if button.nil? || button.disabled?
             raise Capybara::ExpectationNotMet, "#{row.inspect} cannot move #{move} now (its button is off)"
           end
 
@@ -129,9 +129,11 @@ module Poetry
 
         private
 
-        # The rows of this list, not of a list nested in one.
+        # The rows of this list, not of a list nested in one. An XPath from
+        # the root says so in every driver: the one with no browser does not
+        # read the :scope of a CSS selector.
         def rows
-          root.all(":scope > [data-slot=reorderable-list-items] > [data-slot=reorderable-list-item]")
+          root.all(:xpath, "./*[@data-slot='reorderable-list-items']/*[@data-slot='reorderable-list-item']")
         end
 
         # A row by its label or key.
