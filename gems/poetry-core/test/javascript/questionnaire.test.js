@@ -129,6 +129,27 @@ describe("poetry--core--questionnaire under a morph and a form reset", () => {
     expect(taken("some")).toEqual(["c"])
   })
 
+  it("a reset an app prevented changes nothing", async () => {
+    await start({ open: "some", opens: "some" })
+    pick("some", "b")
+    el("next").click()
+    el("skip").click()
+    const before = el("quiz").innerHTML
+    const told = []
+    el("quiz").addEventListener("poetry:questionnaire:item-change", () => told.push("item-change"))
+
+    el("quiz").addEventListener("reset", (event) => event.preventDefault(), { once: true })
+    el("quiz").reset()
+    await frame()
+    expect(el("quiz").innerHTML).toBe(before)
+    expect(open()).not.toEqual(["some"])
+    expect(told).toEqual([])
+
+    el("quiz").reset()
+    await frame()
+    expect(open()).toEqual(["some"])
+  })
+
   it("a reset goes back to the question the server opens the form on, its last word on it", async () => {
     const reset = async () => {
       el("quiz").reset()

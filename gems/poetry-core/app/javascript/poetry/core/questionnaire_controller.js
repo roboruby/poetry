@@ -138,10 +138,14 @@ export default class QuestionnaireController extends Controller {
   /**
    * The form's reset action: native reset restores the inputs; re-derive
    * every stamp from the restored DOM and return to the item the server
-   * opens the form on.
+   * opens the form on. A reset an app prevented restores nothing.
+   *
+   * @param {Event} [event]
    */
-  reset() {
+  reset(event) {
     requestAnimationFrame(() => {
+      if (event?.defaultPrevented) return
+
       this.#items().forEach((item) => {
         delete item.dataset.skipped
         delete item.dataset.validated

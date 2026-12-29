@@ -181,6 +181,20 @@ describe("poetry--core--checked", () => {
     expect(checkedAttrs(el("box"))).toEqual(["data-indeterminate"])
   })
 
+  it("a reset an app prevented changes nothing", async () => {
+    application.stop()
+    application = await mount({ state: "indeterminate" })
+
+    click(el("box"))
+    el("form").addEventListener("reset", (event) => event.preventDefault(), { once: true })
+    el("form").reset()
+    await nextAnimationFrame()
+
+    expect(el("box-input").indeterminate).toBe(false)
+    expect(el("box-input").checked).toBe(true)
+    expect(el("box").getAttribute("aria-checked")).toBe("true")
+  })
+
   it("disabled guard: toggle is a no-op", async () => {
     application.stop()
     application = await mount({ disabled: true })

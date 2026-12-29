@@ -669,6 +669,18 @@ describe("poetry--core--tag-group", () => {
     expect(heard.length).toBe(3) // the reset is the form's doing: no selection-change
   })
 
+  it("a reset an app prevented changes nothing, not a tag whose checkbox a script ticked", async () => {
+    await mountInForm([plain("alpha", { posts: "picked[]" }), plain("beta", { posts: "picked[]" })], { mode: "multiple" })
+
+    click("alpha-text")
+    el("beta-selection").checked = true
+    el("form").addEventListener("reset", (event) => event.preventDefault())
+    el("form").reset()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    expect(said()).toEqual([["alpha", true, "true"], ["beta", false, "false"]])
+  })
+
   it("a group taken off the page no longer follows its form's reset", async () => {
     await mountInForm([plain("alpha", { posts: "picked[]" })], { mode: "multiple" })
 

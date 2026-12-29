@@ -1,5 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
+import { useFormReset } from "@poetry/controllers/behaviors/form_reset"
 import { claimAttributes, releaseAttributes } from "@poetry/controllers/helpers/morph_guard"
+import { teardown } from "@poetry/controllers/helpers/scope"
 import { setState, stateOf } from "@poetry/controllers/helpers/state"
 
 const EVENT_PREFIXES = ["poetry:checkbox", "poetry:switch", "poetry:checked"]
@@ -54,8 +56,6 @@ export default class CheckedController extends Controller {
   }
 
   #keydown = null
-  #reset = null
-  #form = null
   // The state the server rendered last: what a form reset goes back to,
   // and what tells a person's state from the server's under a morph.
   #served = null
@@ -80,17 +80,11 @@ export default class CheckedController extends Controller {
       this.#fill(input, state)
 
       // Native form reset restores the server-rendered checked attribute -
-      // initial-state restore for free; rAF because
-      // reset fires BEFORE the browser restores input values.
-      this.#form = input.form
-
-      if (this.#form) {
-        this.#reset = () => window.requestAnimationFrame(() => {
-          input.indeterminate = this.#served === "indeterminate"
-          this.#reflect(input.indeterminate ? "indeterminate" : (input.checked ? "checked" : "unchecked"))
-        })
-        this.#form.addEventListener("reset", this.#reset)
-      }
+      // initial-state restore for free.
+      useFormReset(this, input.form, () => {
+        input.indeterminate = this.#served === "indeterminate"
+        this.#reflect(input.indeterminate ? "indeterminate" : (input.checked ? "checked" : "unchecked"))
+      })
     }
 
     this.#served ??= this.#state()
@@ -111,11 +105,9 @@ export default class CheckedController extends Controller {
   disconnect() {
     this.element.removeEventListener("turbo:before-morph-element", this.#morphReaches)
     if (this.#keydown) this.element.removeEventListener("keydown", this.#keydown)
-    if (this.#reset && this.#form) this.#form.removeEventListener("reset", this.#reset)
+    teardown(this)
 
     this.#keydown = null
-    this.#reset = null
-    this.#form = null
   }
 
   /**

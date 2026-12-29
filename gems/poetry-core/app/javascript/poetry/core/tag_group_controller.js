@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { useAnnounce } from "@poetry/controllers/behaviors/announce"
+import { useFormReset } from "@poetry/controllers/behaviors/form_reset"
 import { useListen } from "@poetry/controllers/behaviors/listen"
 import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
 import { claimAttributes, releaseAttributes } from "@poetry/controllers/helpers/morph_guard"
@@ -299,22 +300,17 @@ export default class TagGroupController extends Controller {
 
   /**
    * A reset of the form around the group puts each checkbox back as it was
-   * rendered, so the tags follow their checkboxes a frame later (reset
-   * fires before the browser restores the fields). A tag with no checkbox
+   * rendered, so the tags follow their checkboxes. A tag with no checkbox
    * has nothing to go back to and keeps its state.
    */
   #followReset() {
-    const form = this.element.closest("form")
-
-    if (!form) return
-
-    useListen(this, form, "reset", () => window.requestAnimationFrame(() => {
+    useFormReset(this, this.element.closest("form"), () => {
       for (const row of this.#selectableRows()) {
         const input = row.querySelector(SELECTION_INPUT)
 
         if (input) this.#write(row, input.checked)
       }
-    }))
+    })
   }
 
   // Hears a morph reach a tag (turbo:before-morph-element), before it
