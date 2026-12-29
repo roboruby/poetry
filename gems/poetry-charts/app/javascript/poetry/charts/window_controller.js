@@ -47,7 +47,12 @@ export default class ChartWindowController extends Controller {
    */
   connect() {
     this.#paint()
-    this.stopMorphs = afterMorph(this.element, () => queueMicrotask(() => this.#paint()))
+    this.stopMorphs = afterMorph(this.element, () => queueMicrotask(() => {
+      this.#paint()
+      this.#resay()
+    }))
+    this.onReach = (event) => this.#morphReaches(event)
+    this.element.addEventListener("turbo:before-morph-element", this.onReach)
   }
 
   /** Finds the nodes and says of the window what the payload does. */
@@ -61,6 +66,9 @@ export default class ChartWindowController extends Controller {
   /** Unbinds any in-flight drag listeners and the morph's. */
   disconnect() {
     this.stopMorphs?.()
+    this.element.removeEventListener("turbo:before-morph-element", this.onReach)
+    cancelAnimationFrame(this.saying)
+    this.saying = null
     this.#unbind()
   }
 
@@ -239,7 +247,8 @@ export default class ChartWindowController extends Controller {
     this.#live()?.setWindow(window)
     this.#paintBrush(window)
     this.#reflect(window)
-    if (say) this.#say(window)
+    if (say) this.#say()
+    else this.#hush()
   }
 
   /**
@@ -355,21 +364,71 @@ export default class ChartWindowController extends Controller {
   }
 
   /**
-   * Says a window through the chart's own status region, which the
+   * Says the window through the chart's own status region, which the
    * server renders empty: a region born with its words is not read. The
    * text lands on a frame of its own, after a clear, so the same range
    * is said twice.
-   *
-   * @param {[number, number]} window
    */
-  #say(window) {
-    const region = this.element.querySelector('[data-slot="chart-window-status"]')
-    if (!region || this.showingTextValue === "") return
+  #say() {
+    this.#hush()
+    if (!this.#status() || this.showingTextValue === "") return
 
-    const [start, end] = window
-    const words = this.showingTextValue.replace("{from}", this.#label(start)).replace("{to}", this.#label(end))
-    region.textContent = ""
-    requestAnimationFrame(() => { region.textContent = words })
+    this.saying = requestAnimationFrame(() => {
+      this.saying = null
+      const region = this.#status()
+      if (region) region.textContent = this.#words()
+    })
+  }
+
+  /** Empties the status region: what it said is of a window no longer shown. */
+  #hush() {
+    cancelAnimationFrame(this.saying)
+    this.saying = null
+    const region = this.#status()
+    if (region?.textContent) region.textContent = ""
+  }
+
+  /** Once a morph has passed: a window that was said is the one shown now, or is said anew. */
+  #resay() {
+    const region = this.#status()
+    if (!region?.textContent) return
+
+    const words = this.#words()
+    if (region.textContent !== words) region.textContent = words
+  }
+
+  /**
+   * Leaves what was said standing through a morph. The server renders the
+   * region empty; taken away and written back, the same words would be
+   * read out again, so the server's region is given them before the morph
+   * compares the two.
+   *
+   * @param {CustomEvent} event - turbo:before-morph-element
+   */
+  #morphReaches({ target, detail }) {
+    const served = detail?.newElement
+    if (!served || target !== this.#status() || served.textContent.trim() !== "") return
+
+    served.textContent = target.textContent
+  }
+
+  /**
+   * The chart's status region, on a chart that has one.
+   *
+   * @returns {HTMLElement|null}
+   */
+  #status() {
+    return this.element.querySelector('[data-slot="chart-window-status"]')
+  }
+
+  /**
+   * What the status region says of the window shown.
+   *
+   * @returns {string}
+   */
+  #words() {
+    const [start, end] = this.#window()
+    return this.showingTextValue.replace("{from}", this.#label(start)).replace("{to}", this.#label(end))
   }
 
   // The strip visuals: window + handles at index fractions of the track.

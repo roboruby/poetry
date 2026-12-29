@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
+import { morphChildren } from "./support/morph.js"
 
 // poetry--core--command JS-unit: the
 // activedescendant palette engine. The filter pass is HIDE-ONLY (childNodes
@@ -364,6 +365,52 @@ describe("poetry--core--command", () => {
       type("sched")
       await wait(150)
       expect(el("status").textContent).toBe("1 result")
+    })
+
+    // What lands in the region from now on: what a screen reader is told.
+    const told = () => {
+      const said = []
+      new MutationObserver((records) => {
+        for (const record of records) for (const node of record.addedNodes) said.push(node.textContent)
+      }).observe(el("status"), { childList: true })
+      return said
+    }
+    const calm = itemHtml(["calm", "Calm", {}], { disabledValues: [] })
+
+    it("leaves the count standing through a morph, and says it again only where it is another", async () => {
+      type("cal")
+      await wait(150)
+      const said = told()
+      await morphChildren(document.body, markup())
+      await wait(150)
+      expect([el("status").textContent, said]).toEqual(["2 results", []])
+
+      await morphChildren(document.body, markup({ extraItems: calm }))
+      await wait(150)
+      expect([el("status").textContent, said]).toEqual(["3 results", ["3 results"]])
+    })
+
+    it("says a count the morph came before once, of what shows then", async () => {
+      type("cal")
+      const said = told()
+      await morphChildren(document.body, markup({ extraItems: calm }))
+      await wait(150)
+      expect(said).toEqual(["3 results"])
+    })
+
+    it("says nothing after a morph where nothing was typed", async () => {
+      const said = told()
+      await morphChildren(document.body, markup({ extraItems: calm }))
+      await wait(150)
+      expect([el("status").textContent, said]).toEqual(["", []])
+    })
+
+    it("leaves words the server renders in the region, then says the count", async () => {
+      type("cal")
+      await wait(150)
+      const said = told()
+      await morphChildren(document.body, markup().replace(/(<span id="status"[^>]*>)/, "$1Loading"))
+      expect(said).toEqual(["Loading", "2 results"])
     })
   })
 

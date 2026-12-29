@@ -9,6 +9,7 @@
 - A chart drawn by another engine (`poetry_adapter_chart`, or whatever mounts the `adapter` controller) stays through a live update (a Turbo morph), and is drawn again when the update brings another spec or engine. Any live update took the drawing away and left an empty box.
 - A vertical bar chart cuts each category label with an ellipsis to the band under its bar, so long names no longer run into each other or past the edges of the chart. The tooltip still names the category in full. A chart laid out again in the browser (`fit: true`, or a live update) cuts at the size it draws.
 - A live update (a Turbo morph) keeps what a person did to a chart: the window they zoomed to and the series they hid stay, over the data the update brings. An open tooltip was emptied and hidden, and the window's sliders lost the words a screen reader says; both now stand.
+- A chart keeps the words that say its window ("Showing February to June") through a live update (a Turbo morph), where the update emptied them. They are said again only when the window or its labels are others, and a drag, which says nothing, no longer leaves the words of the window before it.
 
 ## [0.2.0] - 2026-12-15
 

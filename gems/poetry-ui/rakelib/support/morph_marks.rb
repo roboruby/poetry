@@ -12,8 +12,9 @@
 # it sends an event an app would take for the person's.
 class PoetryMorphMarks
   # Every element by its section, with the attributes it says something
-  # with. Ids of the render's own making are left out, and so is what names
-  # them; what is on or off is on or off however it is written.
+  # with, and the words of a live region. Ids of the render's own making are
+  # left out, and so is what names them; what is on or off is on or off
+  # however it is written.
   READ = <<~JS
     (() => {
       const loose = ["id", "aria-controls", "aria-labelledby", "aria-describedby", "for", "data-action"]
@@ -25,7 +26,8 @@ class PoetryMorphMarks
         [...section.querySelectorAll("*")].filter((element) => !element.closest("svg")).map((element) =>
           [element.dataset.slot || element.localName, ...[...element.attributes]
             .filter(({ name, value }) => !loose.includes(name) && !(name === "style" && idle.test(value.replace(/;$/, ""))))
-            .map(({ name, value }) => flags.includes(name) ? name : `${name}=${value.replace(/;$/, "")}`).sort()].join(" | "))
+            .map(({ name, value }) => flags.includes(name) ? name : `${name}=${value.replace(/;$/, "")}`).sort(),
+            ...(element.role === "status" ? [`says ${element.textContent.trim()}`] : [])].join(" | "))
       ]))
     })()
   JS
@@ -33,6 +35,12 @@ class PoetryMorphMarks
   WATCH = <<~JS
     window.__mgateMorphs = 0; window.__mgateHeard = []
     document.addEventListener("turbo:morph", () => { window.__mgateMorphs += 1 })
+    // Words that land in a live region are read out, though they are the ones that stood.
+    new MutationObserver((records) => {
+      for (const { target, addedNodes } of records) {
+        if (target.role === "status" && addedNodes.length) window.__mgateHeard.push(`${target.dataset.slot} says ${target.textContent}`)
+      }
+    }).observe(document.body, { childList: true, subtree: true })
     for (const type of ["input", "change", "poetry:accordion:open", "poetry:accordion:close", "poetry:tabs:change",
                         "poetry:carousel:select", "poetry:resizable:resize", "poetry:sidebar:toggle", "poetry:command:highlight",
                         "poetry:message-scroller:mode", "poetry:message-scroller:scrollable",
@@ -116,6 +124,8 @@ class PoetryMorphMarks
     stands("as it arrived")
     @session.execute_script(ACT)
     sleep 1 # the slide's scroll, and the panels on their way
+    count = @session.evaluate_script("document.querySelector('#mark-command [role=status]').textContent")
+    @failures << "marks path: the command counts #{count.inspect}, not 2 results" if count != "2 results"
     stands("as a person left it")
     serve("b", :refresh)
     # The person's own accordion item is what the server would close; the

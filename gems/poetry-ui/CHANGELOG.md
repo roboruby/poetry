@@ -168,6 +168,7 @@
 - What a person did stays through a live update until the server renders that very thing another way: the sizes given to a Resizable's panels, a collapsed Sidebar, a Command's highlighted item, a Search Field's clear button beside typed text, and a Sensitive Input that was revealed, while its value is the same. A value the server changes arrives masked, though the one before it was shown. An Accordion of one open item shows one after the update, not two.
 - A File Input that uploads at once, and the Composer's attachments, no longer post a file twice after a live update: the update gave the input back the name the upload had taken off it.
 - A Combobox that takes several values still takes a choice after a live update that brings its closed list back under new ids: a press on an option did nothing. A Carousel's Next button comes alive when a slide is added after the last, and the handles of a resizable table whose header is replaced say their columns' widths.
+- A Command, and a Combobox with a filter, keeps its count of results through a live update. The update emptied it, and a screen reader on it found nothing. The same count is not read out again; another one is.
 
 ## [0.2.0] - 2026-12-15
 

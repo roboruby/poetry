@@ -141,6 +141,7 @@
 - `behaviors/morph_settle.js`, for a controller of your own that marks its elements: `useMorphSettle(controller, settle, { note })` calls `settle` once after each morph that touched the controller's element, with what `note` read just before it. `useMorphStyle(controller, element, properties)` keeps inline style properties a script set.
 - The `sidebar` controller sends its `toggle` event when a person or a script opens or closes the column, and no longer when a live update brings another state.
 - The `carousel`, `table-resize`, `command` and `scroll-spy` controllers take what the server adds after the page has loaded. A slide a stream appended while a person stood on the last one left Next disabled; a resizable table's header brought anew had handles that said 48 pixels whatever the column's width; a Command or Combobox list that a live update replaced heard no press; and a link or section a stream added was never the active one.
+- The `command` controller keeps its result count through a live update (a Turbo morph), where the update emptied it. The count is said again only when it is another.
 
 ## [0.2.0] - 2026-12-15
 

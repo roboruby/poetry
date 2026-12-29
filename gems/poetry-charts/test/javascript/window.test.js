@@ -234,7 +234,7 @@ describe("poetry--charts--window", () => {
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(status.textContent).toBe("Showing January to May")
 
-    status.textContent = ""
+    // What was said is not of the window a drag shows.
     endHandle().dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, clientX: 505 }))
     window.dispatchEvent(new MouseEvent("pointermove", { clientX: 258 }))
     window.dispatchEvent(new MouseEvent("pointerup", { clientX: 258 }))
@@ -299,6 +299,37 @@ describe("poetry--charts--window", () => {
       await morph((sent) => { sent.frame.window = [0, 2] })
       expect(payload().frame.window).toEqual([0, 2])
       expect(slider("end").getAttribute("aria-valuetext")).toBe("March")
+    })
+
+    it("leaves the range that was said standing, and says it again only where it is another", async () => {
+      const status = part('[data-slot="chart-window-status"]')
+      const said = []
+      const landed = new MutationObserver((records) => {
+        for (const record of records) for (const node of record.addedNodes) said.push(node.textContent)
+      })
+      landed.observe(status, { childList: true })
+      const settled = () => new Promise((resolve) => setTimeout(resolve, 50))
+
+      // Nothing was said: nothing is.
+      await morph((sent) => { sent.frame.window = [0, 4] })
+      await settled()
+      expect([status.textContent, said]).toEqual(["", []])
+
+      press(slider("start"), "ArrowRight")
+      await settled()
+      await morph((sent) => { sent.frame.window = [0, 4] })
+      await settled()
+      expect([status.textContent, said]).toEqual(["Showing February to May", ["Showing February to May"]])
+
+      await morph((sent) => { sent.frame.window = [0, 2] })
+      expect([status.textContent, said.length]).toEqual(["Showing January to March", 2])
+
+      // A morph between a move and its words: they are of the window shown.
+      press(slider("end"), "ArrowRight")
+      await morph((sent) => { sent.frame.window = [1, 2] })
+      await settled()
+      expect([status.textContent, said.length]).toEqual(["Showing February to March", 3])
+      landed.disconnect()
     })
 
     it("keeps the series a person hid out, with its legend item, and a press brings it back", async () => {

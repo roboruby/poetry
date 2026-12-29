@@ -107,6 +107,9 @@ export default class CommandController extends Controller {
     // options are filtered by it again, and the highlight goes back to
     // the option that had it, where that one still shows.
     useMorphSettle(this, (item) => this.#settle(item), { note: () => this.#highlighted() })
+    // On the document: a combobox's popup, count and all, stands outside
+    // this element while it is open.
+    useListen(this, document, "turbo:before-morph-element", (event) => this.#morphReaches(event))
 
     // Portal delegation: Stimulus scopes
     // data-actions to the controller's subtree, so the per-item
@@ -155,12 +158,14 @@ export default class CommandController extends Controller {
 
   /**
    * Reconciles once a morph has passed, and keeps the highlight's place.
+   * The count is said again only where it is another.
    *
    * @param {Element|null} item - the option highlighted before the morph
    */
   #settle(item) {
     if (this.#list()) this.#wireList(this.#list())
     this.#reconcile()
+    this.#recount()
     if (!item || !this.#navigableItems().includes(item)) return
 
     for (const other of this.#items()) if (other !== item) other.removeAttribute("data-highlighted")
@@ -615,16 +620,13 @@ export default class CommandController extends Controller {
 
   // --- the status live region ---
 
-  // Debounced result counts into the component-rendered polite region;
-  // the localized templates ride data attributes on the region (data-zero
-  // / data-one / data-other with a %{count} placeholder) so the engine
-  // stays i18n-free.
+  /**
+   * Debounced result counts into the component-rendered polite region.
+   *
+   * @param {number} visible - how many options show
+   */
   #announce(visible) {
-    // Element scope first (the bare palette), then beside the resolved
-    // list - Combobox multiple portals the popup (status included) out of
-    // this engine's root subtree.
-    const status = this.element.querySelector(STATUS_SELECTOR) ??
-      this.#list()?.parentElement?.querySelector(STATUS_SELECTOR)
+    const status = this.#status()
 
     if (!status) return
 
@@ -632,13 +634,64 @@ export default class CommandController extends Controller {
 
     this.#statusTimer = window.setTimeout(() => {
       this.#statusTimer = null
-
-      const template = (visible === 0 && status.dataset.zero) ||
-        (visible === 1 && status.dataset.one) ||
-        status.dataset.other || "%{count} results"
-
-      status.textContent = template.replace("%{count}", String(visible))
+      status.textContent = this.#countIn(status, visible)
     }, STATUS_DEBOUNCE)
+  }
+
+  /**
+   * The count's live region. Element scope first (the bare palette), then
+   * beside the resolved list - Combobox multiple portals the popup
+   * (status included) out of this engine's root subtree.
+   *
+   * @returns {Element|null}
+   */
+  #status() {
+    return this.element.querySelector(STATUS_SELECTOR) ??
+      this.#list()?.parentElement?.querySelector(STATUS_SELECTOR) ?? null
+  }
+
+  /**
+   * A count in the region's words: the localized templates ride data
+   * attributes on it (data-zero / data-one / data-other with a %{count}
+   * placeholder) so the engine stays i18n-free.
+   *
+   * @param {Element} status - the region
+   * @param {number} visible
+   * @returns {string}
+   */
+  #countIn(status, visible) {
+    const template = (visible === 0 && status.dataset.zero) ||
+      (visible === 1 && status.dataset.one) ||
+      status.dataset.other || "%{count} results"
+
+    return template.replace("%{count}", String(visible))
+  }
+
+  /**
+   * Leaves the count standing through a morph. The server renders the
+   * region empty; taken away and written back, the same count would be
+   * read out again, so the server's region is given it before the morph
+   * compares the two.
+   *
+   * @param {CustomEvent} event - turbo:before-morph-element
+   */
+  #morphReaches({ target, detail }) {
+    const served = detail?.newElement
+
+    if (!served || !target.matches(STATUS_SELECTOR) || target !== this.#status()) return
+    if (served.textContent.trim() === "") served.textContent = target.textContent
+  }
+
+  /** Once a morph has passed: a count that was said, or is about to be, is of what shows now. */
+  #recount() {
+    const status = this.#status()
+    const visible = this.#items().filter((item) => !this.#isHidden(item)).length
+
+    if (!status) return
+    if (this.#statusTimer !== null) this.#announce(visible)
+    else if (status.textContent !== "" && status.textContent !== this.#countIn(status, visible)) {
+      status.textContent = this.#countIn(status, visible)
+    }
   }
 
   // --- structural resolution (data-slots, portal/stream-safe) ---
