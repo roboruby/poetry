@@ -71,10 +71,9 @@ export default class WordRotateController extends Controller {
       this.#stop = null
       this.#rest()
     })
-    useBeforeCache(this, () => {
-      this.#word = null
-      this.#rest()
-    })
+    // A form that comes back to the same page caches it and morphs it: the
+    // word is kept for what stays, while the copy holds the first.
+    useBeforeCache(this, () => this.#rest())
     useMorphSettle(this, (text) => this.#settled(text), { note: () => this.#word?.textContent })
     this.#paused = false
     for (const type of ["pointerenter", "focusin"]) scope.listen(this.element, type, () => { this.#paused = true })

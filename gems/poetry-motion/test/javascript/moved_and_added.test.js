@@ -202,6 +202,19 @@ describe("word rotate", () => {
     expect(await shown()).toEqual(["b", "c", "d", "x"])
   })
 
+  it("shows the first word in the page Turbo caches, and its own again when that page stays and is morphed", async () => {
+    const root = await mount(rotate(["a", "b", "c"]), "word-rotate")
+    await until(() => expect(active()).toBe("b"))
+    hold(root)
+    document.dispatchEvent(new Event("turbo:before-cache"))
+    expect(active()).toBe("a")
+
+    await morphChildren(document.body, rotate(["a", "b", "c"]))
+    expect(active()).toBe("b")
+    go(root)
+    expect(await shown()).toEqual(["b", "c", "a"])
+  })
+
   it("goes on from its word when it is moved, and stays done once it is done", async () => {
     const root = await mount(rotate(["a", "b", "c"]), "word-rotate")
     await until(() => expect(active()).toBe("b"))
