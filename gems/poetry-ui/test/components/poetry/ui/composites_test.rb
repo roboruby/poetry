@@ -140,7 +140,7 @@ module Poetry
 
         assert_includes panels.first["style"], "flex: 25 1 0px"
         assert_equal "15", panels.first["data-min-size"]
-        assert_includes panels.last["style"], "flex: 50.0 1 0px", "omitted sizes share evenly"
+        assert_includes panels.last["style"], "flex: 75.0 1 0px", "an omitted size is what the others leave"
       end
 
       def test_the_handle_is_an_apg_window_splitter_between_the_panels

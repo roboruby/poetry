@@ -3231,8 +3231,8 @@ class PoetryTesterProofs
 
   # Right to left a group's first panel is on the right, and the handle went
   # the other way: an arrow key moved it from the side pressed, and a drag
-  # from the pointer. The preview's sizes, 25 and an even share, add up to
-  # 75: a drag of 80px moved the handle 106.
+  # from the pointer. Sizes of 25 and 50 add up to 75: a drag of 80px moved
+  # the handle 106.
   def text_sides_resizable_goes_to_the_side_sent
     ARROWS.each do |direction, (onward, back)|
       visit("/previews/poetry/ui/resizable/default")
@@ -3243,6 +3243,9 @@ class PoetryTesterProofs
       toward = back == :left ? -80 : 80
       visit("/previews/poetry/ui/resizable/default")
       write_direction(direction)
+      @session.execute_script(<<~JS)
+        [...document.querySelectorAll("[data-slot=resizable-panel]")].forEach((panel, at) => { panel.style.flexGrow = [25, 50][at] })
+      JS
       moved = resizable_moves("#{direction}, a drag of #{toward}px", toward.positive? ? :> : :<) do |handle|
         drag_across(handle, toward)
       end

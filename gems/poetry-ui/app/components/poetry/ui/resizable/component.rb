@@ -10,7 +10,8 @@ module Poetry
       # role=separator splitters with full keyboard support (arrows step,
       # Home/End jump), and the controller owns the drag + keyboard
       # redistribution. Declare panels with with_panel; the component
-      # interleaves the handles and wires the ARIA.
+      # interleaves the handles and wires the ARIA. Panels with no
+      # default_size: share what the others leave, evenly.
       #
       # @example
       #   render Poetry::Ui::Resizable::Component.new(class: "h-48 rounded-lg border") do |group|
@@ -40,8 +41,8 @@ module Poetry
         REQUIRED_SLOTS = { panel: "at least two panels" }.freeze
 
         renders_many :panels,
-                     doc: "One panel per call: default_size/min_size/max_size are percentages of the group; the " \
-                          "content block is required.",
+                     doc: "One panel per call: default_size/min_size/max_size are percentages of the group, " \
+                          "and panels with no default_size share what is left; the content block is required.",
                      renders: lambda { |default_size: nil, min_size: nil, max_size: nil, classes: nil, &block|
                        unless block
                          raise ArgumentError,
@@ -109,10 +110,17 @@ module Poetry
           @panel_defs ||= []
         end
 
-        # Even shares when default_size: is omitted.
+        # A panel's size: the one given, or an even share of what the sizes
+        # given leave. Where they leave nothing, an even share of the group.
         # @api private
         def size_of(panel)
-          panel.default_size || (100.0 / panel_defs.size).round(2)
+          return panel.default_size if panel.default_size
+
+          given = panel_defs.filter_map(&:default_size)
+          left = 100 - given.sum
+          return (100.0 / panel_defs.size).round(2) unless left.positive?
+
+          (left.to_f / (panel_defs.size - given.size)).round(2)
         end
 
         # The percentage of the group a panel is drawn at, rounded: its size,

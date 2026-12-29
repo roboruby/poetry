@@ -23,7 +23,7 @@ module Poetry
           assert_equal ["15", "40", "#{component.css(:panel)} bg-muted", "flex: 25 1 0px"],
                        sidebar.to_h.values_at("data-min-size", "data-max-size", "class", "style")
           assert_empty(%w[data-min-size data-max-size] & content.keys)
-          assert_equal [component.css(:panel), "flex: 50.0 1 0px"], content.to_h.values_at("class", "style")
+          assert_equal [component.css(:panel), "flex: 75.0 1 0px"], content.to_h.values_at("class", "style")
         end
 
         def test_a_handle_reports_the_panel_before_it_within_that_panels_bounds
@@ -47,7 +47,9 @@ module Poetry
             html.css('[data-slot="resizable-handle"]').map { |handle| handle["aria-valuenow"] }
           end
 
-          assert_equal ["33"], said.call(25, nil)
+          assert_equal ["25"], said.call(25, nil)
+          assert_equal %w[50 25], said.call(50, nil, nil)
+          assert_equal ["67"], said.call(100, nil), "with nothing left, an even share beside them"
           assert_equal ["50"], said.call(100, 100)
           assert_equal %w[17 33], said.call(10, 20, 30)
           assert_equal %w[33 33], said.call(nil, nil, nil)
@@ -55,6 +57,20 @@ module Poetry
           assert_equal ["0"], said.call(0, 0)
           assert_equal ["49"], said.call(49.46875, 50.40625), "percentages a hair off 100 are said as they are"
           assert_equal ["50"], said.call(49.4, 50), "and no more than a hair"
+        end
+
+        def test_panels_with_no_size_share_what_the_others_leave
+          drawn = lambda do |*sizes|
+            html = render_group { |group| sizes.each { |size| group.with_panel(default_size: size) { "panel" } } }
+            html.css('[data-slot="resizable-panel"]').map { |panel| panel["style"][/flex: (\S+)/, 1].to_f }
+          end
+
+          assert_equal [25, 75], drawn.call(25, nil)
+          assert_equal [35, 30, 35], drawn.call(nil, 30, nil)
+          assert_equal [33.33, 33.33, 33.33], drawn.call(nil, nil, nil)
+          assert_equal [99.5, 0.5], drawn.call(99.5, nil)
+          assert_equal [60, 40, 33.33], drawn.call(60, 40, nil), "an even share where nothing is left"
+          assert_equal [150, 50], drawn.call(150, nil)
         end
 
         def test_a_handle_crosses_the_groups_axis_and_shows_its_grip_when_asked
