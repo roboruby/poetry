@@ -266,7 +266,10 @@ class PoetryMorphPanels
       })()
     JS
     case name
-    when "context" then browser.mouse.click(x: spot[0], y: spot[1], button: :right)
+    when "context"
+      browser.mouse.click(x: spot[0], y: spot[1], button: :right)
+      # Left there, a render could bring a tooltip's trigger under it and away again, which closes it.
+      browser.mouse.move(x: 1, y: 1)
     when "autocomplete" then keyboard.type("o")
     when "card", "tooltip" then nil
     else keyboard.type(:enter)
