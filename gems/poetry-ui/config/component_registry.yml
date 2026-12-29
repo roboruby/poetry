@@ -11223,7 +11223,8 @@ components:
     - name: panels
       many: true
       description: 'One panel per call: default_size/min_size/max_size are percentages
-        of the group; the content block is required.'
+        of the group, and panels with no default_size share what is left; the content
+        block is required.'
       setter_args:
         panel: 0
       setter_kwargs:

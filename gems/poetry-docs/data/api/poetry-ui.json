@@ -22480,7 +22480,7 @@
       "path": "Poetry::Ui::Resizable::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A group of panels - side by side or stacked - divided by draggable\nsplitter handles, so the reader can redistribute the space. Panels\nare flex children whose flex-grow IS the percentage, handles are\nrole=separator splitters with full keyboard support (arrows step,\nHome/End jump), and the controller owns the drag + keyboard\nredistribution. Declare panels with with_panel; the component\ninterleaves the handles and wires the ARIA.\n\n**Anatomy** (`data-slot` parts):\n\n- `resizable-panel-group` - The flex group root - the splitter controller rides here\n- `resizable-panel` - One flex child whose flex-grow IS its percentage - the controller rewrites the inline flex on every resize\n- `resizable-handle` - The role=separator splitter between panels - drag and keyboard resizing live here; its aria-valuenow tracks the preceding panel",
+      "docstring": "A group of panels - side by side or stacked - divided by draggable\nsplitter handles, so the reader can redistribute the space. Panels\nare flex children whose flex-grow IS the percentage, handles are\nrole=separator splitters with full keyboard support (arrows step,\nHome/End jump), and the controller owns the drag + keyboard\nredistribution. Declare panels with with_panel; the component\ninterleaves the handles and wires the ARIA. Panels with no\ndefault_size: share what the others leave, evenly.\n\n**Anatomy** (`data-slot` parts):\n\n- `resizable-panel-group` - The flex group root - the splitter controller rides here\n- `resizable-panel` - One flex child whose flex-grow IS its percentage - the controller rewrites the inline flex on every resize\n- `resizable-handle` - The role=separator splitter between panels - drag and keyboard resizing live here; its aria-valuenow tracks the preceding panel",
       "examples": [
         {
           "title": "",
@@ -22504,7 +22504,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/resizable/component.rb",
-          "line": 75
+          "line": 76
         },
         {
           "name": "grip",
@@ -22521,14 +22521,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/resizable/component.rb",
-          "line": 77
+          "line": 78
         },
         {
           "name": "panels",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "One panel per call: default_size/min_size/max_size are percentages of the group; the content block is required.\n\nSlot collection: the rendered `panels` set.",
+          "docstring": "One panel per call: default_size/min_size/max_size are percentages of the group, and panels with no default_size share what is left; the content block is required.\n\nSlot collection: the rendered `panels` set.",
           "params": [],
           "return": {
             "types": [
@@ -22538,7 +22538,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/resizable/component.rb",
-          "line": 42
+          "line": 43
         },
         {
           "name": "root_attributes",
@@ -22550,14 +22550,14 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/resizable/component.rb",
-          "line": 130
+          "line": 138
         },
         {
           "name": "with_panel",
           "scope": "instance",
           "group": "Slots",
           "signature": "",
-          "docstring": "One panel per call: default_size/min_size/max_size are percentages of the group; the content block is required.\n\nSlot writer for the `panels` slot (repeatable).",
+          "docstring": "One panel per call: default_size/min_size/max_size are percentages of the group, and panels with no default_size share what is left; the content block is required.\n\nSlot writer for the `panels` slot (repeatable).",
           "params": [],
           "return": {
             "types": [
@@ -22567,7 +22567,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/resizable/component.rb",
-          "line": 42
+          "line": 43
         }
       ],
       "constants": [

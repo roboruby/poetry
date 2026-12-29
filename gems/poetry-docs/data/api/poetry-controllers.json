@@ -2206,6 +2206,147 @@
       ]
     },
     {
+      "path": "@poetry/controllers/helpers/field_rows",
+      "type": "module",
+      "superclass": null,
+      "docstring": "What tells the fields of a page apart that say the same of themselves,\nas rows[][note] does in every row: the words of the row each is in. The\ntext around a field, up to the next one that says the same, with where\nits links go and what its hidden inputs post. Asked by\nhelpers/typed_text and helpers/moved_choice, which follow a field\nthrough a morph.\n\nA field here is an object with its key (what the markup says of it), its\ncontrol, its name, the element its row is looked for from (start) and\nthe fields of its page with the same key (alike).",
+      "examples": [],
+      "file": "app/javascript/poetry/core/helpers/field_rows.js",
+      "methods": [
+        {
+          "name": "alikeByKey",
+          "scope": "class",
+          "group": null,
+          "signature": "alikeByKey(fields)",
+          "docstring": "The fields by their key.",
+          "params": [
+            {
+              "name": "fields",
+              "types": [
+                "Object[]"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "Map<string, Object[]>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/field_rows.js",
+          "line": 45
+        },
+        {
+          "name": "wordsAround",
+          "scope": "class",
+          "group": null,
+          "signature": "wordsAround(field)",
+          "docstring": "The words around a field, from its parent up to its row: the largest\npart of the page that holds no other field that says the same. A form,\nand an element with an id, hold rows and are none.",
+          "params": [
+            {
+              "name": "field",
+              "types": [
+                "Object"
+              ],
+              "text": "one with no id"
+            }
+          ],
+          "return": {
+            "types": [
+              "string[]"
+            ],
+            "text": "a text for each element on the way"
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/field_rows.js",
+          "line": 85
+        },
+        {
+          "name": "sharedWords",
+          "scope": "class",
+          "group": null,
+          "signature": "sharedWords(field, other)",
+          "docstring": "Whether two fields have the same words around them, as far up as both\nhave a row.",
+          "params": [
+            {
+              "name": "field",
+              "types": [
+                "Object"
+              ],
+              "text": ""
+            },
+            {
+              "name": "other",
+              "types": [
+                "Object"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "string | false"
+            ],
+            "text": "the words, which may be none"
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/field_rows.js",
+          "line": 164
+        },
+        {
+          "name": "homeOf",
+          "scope": "class",
+          "group": null,
+          "signature": "homeOf(field, now)",
+          "docstring": "The field a person typed in, on the page a morph has made or brings.\n\nThe row with its words is its row. Where several rows have them, or none\nhas any, its place among those tells it, while there are as many and the\nserver says of that place what it said. So does its place where the\nwords of its row have changed, unless they are another row's, or its\nlinks or hidden inputs say it is another.",
+          "params": [
+            {
+              "name": "field",
+              "types": [
+                "Object"
+              ],
+              "text": "as it was before the morph, with what the server said of it (served), whether its name counts places (counted) and whether anything in it may be lost (followed)"
+            },
+            {
+              "name": "now",
+              "types": [
+                "Object[]"
+              ],
+              "text": "what says the same on the page now"
+            }
+          ],
+          "return": {
+            "types": [
+              "Object | undefined"
+            ],
+            "text": "undefined when it is gone, or cannot be told from another"
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/field_rows.js",
+          "line": 188
+        }
+      ],
+      "constants": [
+        {
+          "name": "PLACES",
+          "value": "/\\[\\d*\\]/g",
+          "docstring": "The parts of a name that count places, or say it is one of a list."
+        },
+        {
+          "name": "SLIDER_ROOT",
+          "value": "'[data-controller~=\"poetry--core--slider\"]'",
+          "docstring": "The root of a slider."
+        },
+        {
+          "name": "CALENDAR_ROOT",
+          "value": "'[data-controller~=\"poetry--core--calendar\"]'",
+          "docstring": "The root of a calendar."
+        }
+      ]
+    },
+    {
       "path": "@poetry/controllers/helpers/file_size",
       "type": "module",
       "superclass": null,
@@ -2676,7 +2817,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 358
+          "line": 364
         }
       ],
       "constants": [
@@ -3580,7 +3721,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/moved_choice.js",
-          "line": 54
+          "line": 47
         },
         {
           "name": "isChoiceMoving",
@@ -3605,7 +3746,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/moved_choice.js",
-          "line": 68
+          "line": 61
         },
         {
           "name": "broughtTo",
@@ -3630,7 +3771,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/moved_choice.js",
-          "line": 86
+          "line": 79
         },
         {
           "name": "setOutChoices",
@@ -3657,7 +3798,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/moved_choice.js",
-          "line": 475
+          "line": 355
         },
         {
           "name": "letGoOfChoices",
@@ -3677,7 +3818,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/moved_choice.js",
-          "line": 505
+          "line": 385
         },
         {
           "name": "arriveChoices",
@@ -3702,7 +3843,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/moved_choice.js",
-          "line": 520
+          "line": 400
         }
       ],
       "constants": []
@@ -4138,6 +4279,114 @@
         }
       ],
       "constants": []
+    },
+    {
+      "path": "@poetry/controllers/helpers/reading_place",
+      "type": "module",
+      "superclass": null,
+      "docstring": "Where a reader of a transcript is, through a page that comes back: a\nscroll container always opens at its top, and only the page's own\nscroll is the browser's to restore.\n\n- Back and forward: Turbo renders a clone it kept of the page. The place\n  goes with the clone, in the mark the scroller leaves on it.\n- A refresh that replaces the page: read from the page being left, and\n  used while the transcript still ends with the message it ended with.\n  One that ends with another has something new to open at.\n- A reload by the browser, or a return from another site: a page has\n  nothing of its own to keep it in, so the last page left says it in\n  the tab's session storage, message ids and pixels alone.\n\nAny other visit, and the preview Turbo shows during one, opens where\nthe transcript is asked to. A morph replaces nothing and needs none of\nthis.",
+      "examples": [],
+      "file": "app/javascript/poetry/core/helpers/reading_place.js",
+      "methods": [
+        {
+          "name": "answerForPlace",
+          "scope": "class",
+          "group": null,
+          "signature": "answerForPlace(root, read)",
+          "docstring": "Has a scroller answer for its reader's place while it is on the page.",
+          "params": [
+            {
+              "name": "root",
+              "types": [
+                "HTMLElement"
+              ],
+              "text": ""
+            },
+            {
+              "name": "read",
+              "types": [
+                "() => ReadingPlace | null"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "() => void"
+            ],
+            "text": "takes it off again"
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/reading_place.js",
+          "line": 57
+        },
+        {
+          "name": "placeBefore",
+          "scope": "class",
+          "group": null,
+          "signature": "placeBefore(root)",
+          "docstring": "The place a scroller's reader had before the page came back.",
+          "params": [
+            {
+              "name": "root",
+              "types": [
+                "HTMLElement"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "ReadingPlace | null"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/reading_place.js",
+          "line": 69
+        },
+        {
+          "name": "markForReturn",
+          "scope": "class",
+          "group": null,
+          "signature": "markForReturn(root, viewport, held)",
+          "docstring": "Marks a scroller for the clone Turbo is about to take. The live page is\nnever held here: Turbo also caches a page it stays on (a #fragment\ntyped into the address bar), and nothing would release it.",
+          "params": [
+            {
+              "name": "root",
+              "types": [
+                "HTMLElement"
+              ],
+              "text": ""
+            },
+            {
+              "name": "viewport",
+              "types": [
+                "HTMLElement"
+              ],
+              "text": ""
+            },
+            {
+              "name": "held",
+              "types": [
+                "boolean"
+              ],
+              "text": "whether it opens anywhere but at the start"
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/reading_place.js",
+          "line": 92
+        }
+      ],
+      "constants": [
+        {
+          "name": "HOLD_ATTRIBUTE",
+          "value": "\"data-pending-scroll\"",
+          "docstring": "The opening-position hold: hides a viewport until it is where it opens."
+        }
+      ]
     },
     {
       "path": "@poetry/controllers/helpers/registration_guard",
@@ -5504,7 +5753,7 @@
       "path": "@poetry/controllers/helpers/typed_text",
       "type": "module",
       "superclass": null,
-      "docstring": "Typed text through a morph: it stays with the field it was typed in.\nA morph pairs the elements of two pages by id, and by their place\nwhere they have none, so a field given no id could be morphed into\nanother field, with what a person had typed in it, whenever a render\nadded, took away or moved one.\n\nWhat the markup says of such a field tells it from the others: its\nname, its kind, the action of its form and the nearest id around it. A\nfield that is the only one of these on both pages is the same field\nwherever it stands: its text, and the focus, go to it, with no event.\n\nFields that say the same (rows[][note] in every row) cannot be told\napart, and a number in a name (rows[0][note]) counts places. The text\ntyped in one stays where it is while there are as many of them as\nbefore and the server says of that place what it said of it, and is\nlet go otherwise: never in a field it may not have been typed in.\n\nA field with an id of its own is left to the morph, which pairs it by\nthat. An id Poetry made up for the render is none, nor is one lent for\nthe morph. What is chosen and not typed (a tick, a radio button, a\nselect, a slider) is followed by helpers/moved_choice, which sets out\nand arrives with the text. Installed once per document by registerPoetryControllers;\nthe morph guard asks isOwnField, and helpers/morph_panels, which\narranges the page before a morph, has the fields read before it does.",
+      "docstring": "Typed text through a morph: it stays with the field it was typed in.\nA morph pairs the elements of two pages by id, and by their place\nwhere they have none, so a field given no id could be morphed into\nanother field, with what a person had typed in it, whenever a render\nadded, took away or moved one.\n\nWhat the markup says of such a field tells it from the others: its\nname, its kind, the action of its form and the nearest id around it. A\nfield that is the only one of these on both pages is the same field\nwherever it stands: its text, and the focus, go to it, with no event.\n\nFields that say the same (rows[][note] in every row, and rows[0][note],\nwhose number counts places) are told apart by the words of their rows\n(helpers/field_rows): the text goes with its row. Where the words say\nnothing, or have changed, the text typed in one stays where it is while\nthere are as many of them as before and the server says of that place\nwhat it said of it, and is let go otherwise: never in a field it may\nnot have been typed in.\n\nA field with an id of its own is left to the morph, which pairs it by\nthat. An id Poetry made up for the render is none, nor is one lent for\nthe morph. What is chosen and not typed (a tick, a radio button, a\nselect, a slider) is followed by helpers/moved_choice, which sets out\nand arrives with the text. Installed once per document by registerPoetryControllers;\nthe morph guard asks isOwnField, and helpers/morph_panels, which\narranges the page before a morph, has the fields read before it does.",
       "examples": [],
       "file": "app/javascript/poetry/core/helpers/typed_text.js",
       "methods": [
@@ -5538,7 +5787,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/typed_text.js",
-          "line": 77
+          "line": 80
         },
         {
           "name": "typedInto",
@@ -5563,7 +5812,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/typed_text.js",
-          "line": 92
+          "line": 95
         },
         {
           "name": "isFocusMoving",
@@ -5580,7 +5829,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/typed_text.js",
-          "line": 105
+          "line": 108
         },
         {
           "name": "isOwnField",
@@ -5612,7 +5861,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/typed_text.js",
-          "line": 117
+          "line": 120
         },
         {
           "name": "setOut",
@@ -5632,7 +5881,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/typed_text.js",
-          "line": 253
+          "line": 261
         },
         {
           "name": "letGoOfTyped",
@@ -5652,7 +5901,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/typed_text.js",
-          "line": 283
+          "line": 299
         },
         {
           "name": "installTypedText",
@@ -5677,7 +5926,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/typed_text.js",
-          "line": 386
+          "line": 400
         }
       ],
       "constants": [
@@ -5800,7 +6049,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 54
+          "line": 55
         },
         {
           "name": "limits",
@@ -5825,7 +6074,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 67
+          "line": 68
         },
         {
           "name": "cycle",
@@ -5873,7 +6122,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 99
+          "line": 100
         },
         {
           "name": "set",
@@ -5900,7 +6149,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 138
+          "line": 141
         },
         {
           "name": "clear",
@@ -5920,7 +6169,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 148
+          "line": 152
         },
         {
           "name": "isComplete",
@@ -5945,7 +6194,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 158
+          "line": 163
         },
         {
           "name": "isValidDate",
@@ -5962,7 +6211,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 168
+          "line": 173
         },
         {
           "name": "constrain",
@@ -5982,7 +6231,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 180
+          "line": 185
         },
         {
           "name": "hourInH23",
@@ -5999,7 +6248,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 194
+          "line": 199
         },
         {
           "name": "setFromH23",
@@ -6019,7 +6268,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 215
+          "line": 220
         },
         {
           "name": "inHourCycle",
@@ -6044,7 +6293,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 241
+          "line": 246
         },
         {
           "name": "toISODate",
@@ -6061,7 +6310,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 254
+          "line": 259
         },
         {
           "name": "toISOTime",
@@ -6082,11 +6331,11 @@
             "types": [
               "string | null"
             ],
-            "text": "\"HH:MM\" or \"HH:MM:SS\" (h23 on the wire), or null while incomplete (a twelve-hour cycle needs dayPeriod too)"
+            "text": "\"HH:MM\" or \"HH:MM:SS\" (h23 on the wire), with the parts of a second it was read with, or null while incomplete (a twelve-hour cycle needs dayPeriod too)"
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 265
+          "line": 271
         },
         {
           "name": "setFromISODate",
@@ -6111,14 +6360,14 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 283
+          "line": 289
         },
         {
           "name": "setFromISOTime",
           "scope": "instance",
           "group": null,
           "signature": "setFromISOTime(iso)",
-          "docstring": "Fills hour/minute(/second) from \"HH:MM(:SS)\" (h23 on the wire). A\ntail of parts of a second is dropped: the field edits whole ones.",
+          "docstring": "Fills hour/minute(/second) from \"HH:MM(:SS)\" (h23 on the wire). The\nparts of a second stay with it until its second is edited: the field\nedits whole ones.",
           "params": [
             {
               "name": "iso",
@@ -6136,7 +6385,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 301
+          "line": 308
         },
         {
           "name": "setFromISODateTime",
@@ -6161,7 +6410,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 319
+          "line": 327
         },
         {
           "name": "toISODateTime",
@@ -6186,7 +6435,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 334
+          "line": 340
         }
       ],
       "constants": []
@@ -8061,7 +8310,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_field_controller.js",
-          "line": 121
+          "line": 122
         },
         {
           "name": "disconnect",
@@ -8073,7 +8322,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_field_controller.js",
-          "line": 153
+          "line": 154
         },
         {
           "name": "focusGap",
@@ -8093,7 +8342,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_field_controller.js",
-          "line": 169
+          "line": 170
         },
         {
           "name": "settle",
@@ -8113,7 +8362,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_field_controller.js",
-          "line": 957
+          "line": 960
         }
       ],
       "constants": []
@@ -9747,7 +9996,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 150
+          "line": 132
         },
         {
           "name": "disconnect",
@@ -9759,7 +10008,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 243
+          "line": 234
         },
         {
           "name": "defaultScrollPositionValueChanged",
@@ -9771,7 +10020,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 295
+          "line": 288
         },
         {
           "name": "autoScrollValueChanged",
@@ -9783,7 +10032,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 303
+          "line": 297
         },
         {
           "name": "syncAfterScroll",
@@ -9795,7 +10044,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 320
+          "line": 314
         },
         {
           "name": "userScrollIntent",
@@ -9807,7 +10056,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 331
+          "line": 325
         },
         {
           "name": "keydownIntent",
@@ -9827,7 +10076,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 348
+          "line": 343
         },
         {
           "name": "jump",
@@ -9847,7 +10096,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 360
+          "line": 355
         },
         {
           "name": "scrollToEnd",
@@ -9872,7 +10121,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 380
+          "line": 376
         },
         {
           "name": "scrollToStart",
@@ -9897,7 +10146,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 390
+          "line": 387
         },
         {
           "name": "scrollToMessage",
@@ -9929,7 +10178,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 404
+          "line": 402
         }
       ],
       "constants": []
