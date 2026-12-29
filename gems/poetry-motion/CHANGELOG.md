@@ -18,6 +18,7 @@
 
 ### Fixed
 
+- `poetry_scroll_progress` with `target:` always fills forwards. Past an element shorter than the window it started full and emptied; it fills as such an element comes into view now. An id that is not on the page, in `target:` or `container:`, leaves the bar empty with a warning in the console, where the bar followed the page's scroll.
 - `poetry_layout_group` keeps the corners' shape while the moving element is scaled, starts a change made in the middle of a move from where the element is, and draws the first move of a page at its starting place at once. It gives back inline styles the element had of its own.
 - A settled spring's value no longer goes into Turbo's page cache, so a page restored from it shows no swollen dock item or leaning card.
 - `poetry_typewriter` and `poetry_scramble` keep the text a live update (a Turbo morph) brings. When the server changed the text while the page was open, a screen reader heard the new text and the page went back to drawing the old one: at the end of the effect, and again as the page was left. The effect now plays the new text and ends on it. An update that repeats the text does not start the effect over, and under reduced motion the new text shows at once.

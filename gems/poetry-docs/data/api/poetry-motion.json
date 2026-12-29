@@ -2357,7 +2357,7 @@
       "path": "Poetry::Motion::ScrollProgress::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A thin bar that fills as the reader scrolls the page, one long\nelement (target:), or an element that scrolls inside the page\n(container:). It follows exactly, or trails on a spring:. It is\ndecorative feedback on the reader's own scrolling, so it keeps\nfollowing under reduced motion, without the spring; the server\nrenders it empty. Place it in the layout, or at the top of the\nelement it follows.\n\n**Anatomy** (`data-slot` parts):\n\n- `scroll-progress` - The bar; it fills from the start edge",
+      "docstring": "A thin bar that fills as the reader scrolls the page, one long\nelement (target:), or an element that scrolls inside the page\n(container:). An id that is not on the page leaves it empty, with a\nwarning in the browser's console. It follows exactly, or trails on a spring:. It is\ndecorative feedback on the reader's own scrolling, so it keeps\nfollowing under reduced motion, without the spring; the server\nrenders it empty. Place it in the layout, or at the top of the\nelement it follows.\n\n**Anatomy** (`data-slot` parts):\n\n- `scroll-progress` - The bar; it fills from the start edge",
       "examples": [
         {
           "title": "A reading bar for an article",
@@ -2375,7 +2375,7 @@
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "The id of the element that scrolls; the page when blank.\n\nConstructor option `container:`.",
+          "docstring": "The id of an element with a scroll of its own; the page when blank.\n\nConstructor option `container:`.",
           "params": [],
           "return": {
             "types": [
@@ -2385,7 +2385,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/scroll_progress/component.rb",
-          "line": 50
+          "line": 51
         },
         {
           "name": "position",
@@ -2402,14 +2402,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/scroll_progress/component.rb",
-          "line": 52
+          "line": 54
         },
         {
           "name": "target",
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "The id of the element whose scroll the bar follows; the page when blank.\n\nConstructor option `target:`.",
+          "docstring": "The id of an element the page scrolls past, such as an article; the page when blank. The bar is full once the element's end is in view.\n\nConstructor option `target:`.",
           "params": [],
           "return": {
             "types": [
@@ -2419,7 +2419,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/motion/scroll_progress/component.rb",
-          "line": 51
+          "line": 52
         }
       ],
       "constants": [

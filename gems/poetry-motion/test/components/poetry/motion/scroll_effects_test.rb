@@ -34,6 +34,7 @@ module Poetry
         bar = page.find("[data-slot=scroll-progress]", visible: :all)
 
         assert_equal "scroll-progress-panel", bar["data-poetry--motion--scroll-progress-container-id-value"]
+        assert_selector "#scroll-progress-panel", count: 1
         assert_equal "gentle", bar["data-poetry--motion--scroll-progress-spring-value"]
 
         render_inline(ScrollProgress::Component.new)

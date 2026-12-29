@@ -1687,7 +1687,7 @@
       "path": "poetry--motion--scroll-progress",
       "type": "controller",
       "superclass": null,
-      "docstring": "Scroll progress: a bar that fills as the reader scrolls the page, an\nelement that scrolls inside it (container-id), or past one element\n(target-id). The controller writes --scroll-progress (0 to 1); the\nmotion stylesheet scales the bar. With a spring the bar trails the\nscroll and settles on it. It is feedback on the reader's own scrolling,\nso it keeps following under reduced motion, exactly and with no spring.\nThe bar is decorative; the server renders it empty, and teardown and\nthe Turbo cache empty it again.\n\n**Values**:\n- `targetId` (String): The id of the element whose scroll the bar follows; the page when blank.\n- `containerId` (String): The id of the element that scrolls; the page when blank.\n- `spring` (String): The spring the bar trails the scroll on: a token, or \"stiffness damping mass\"; blank follows it exactly.",
+      "docstring": "Scroll progress: a bar that fills as the reader scrolls the page, an\nelement that scrolls inside it (container-id), or past one element\n(target-id): full once that element's end is in view. An id that is not\non the page leaves the bar empty and warns. The controller writes --scroll-progress (0 to 1); the\nmotion stylesheet scales the bar. With a spring the bar trails the\nscroll and settles on it. It is feedback on the reader's own scrolling,\nso it keeps following under reduced motion, exactly and with no spring.\nThe bar is decorative; the server renders it empty, and teardown and\nthe Turbo cache empty it again.\n\n**Values**:\n- `targetId` (String): The id of an element the page scrolls past; the page when blank.\n- `containerId` (String): The id of an element with a scroll of its own; the page when blank.\n- `spring` (String): The spring the bar trails the scroll on: a token, or \"stiffness damping mass\"; blank follows it exactly.",
       "examples": [],
       "file": "app/javascript/poetry/motion/scroll_progress_controller.js",
       "methods": [
@@ -1706,7 +1706,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/scroll_progress_controller.js",
-          "line": 37
+          "line": 39
         },
         {
           "name": "disconnect",
@@ -1723,7 +1723,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/scroll_progress_controller.js",
-          "line": 52
+          "line": 55
         }
       ],
       "constants": []

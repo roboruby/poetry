@@ -5,7 +5,8 @@ module Poetry
     module ScrollProgress
       # A thin bar that fills as the reader scrolls the page, one long
       # element (target:), or an element that scrolls inside the page
-      # (container:). It follows exactly, or trails on a spring:. It is
+      # (container:). An id that is not on the page leaves it empty, with a
+      # warning in the browser's console. It follows exactly, or trails on a spring:. It is
       # decorative feedback on the reader's own scrolling, so it keeps
       # following under reduced motion, without the spring; the server
       # renders it empty. Place it in the layout, or at the top of the
@@ -47,8 +48,9 @@ module Poetry
         end
 
         motion_options spring: nil, animate: false
-        option :container, :string, doc: "The id of the element that scrolls; the page when blank."
-        option :target, :string, doc: "The id of the element whose scroll the bar follows; the page when blank."
+        option :container, :string, doc: "The id of an element with a scroll of its own; the page when blank."
+        option :target, :string, doc: "The id of an element the page scrolls past, such as an article; the page " \
+                                      "when blank. The bar is full once the element's end is in view."
         option :position, :symbol, default: :top,
                                    doc: "top or bottom pins the bar to the viewport edge; inline leaves it in place."
 

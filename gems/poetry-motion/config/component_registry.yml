@@ -1158,7 +1158,7 @@ components:
     options:
     - name: container
       type: string
-      description: The id of the element that scrolls; the page when blank.
+      description: The id of an element with a scroll of its own; the page when blank.
     - name: position
       type: symbol
       variants:
@@ -1180,8 +1180,8 @@ components:
         or more, mass 1 when left out).'
     - name: target
       type: string
-      description: The id of the element whose scroll the bar follows; the page when
-        blank.
+      description: The id of an element the page scrolls past, such as an article;
+        the page when blank. The bar is full once the element's end is in view.
     slots: []
     helper: poetry_scroll_progress
     description: A thin bar that fills as the reader scrolls the page or one long

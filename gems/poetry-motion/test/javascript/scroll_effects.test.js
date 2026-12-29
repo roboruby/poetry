@@ -102,6 +102,85 @@ describe("scroll progress", () => {
     scroll(300)
     await vi.waitFor(() => expect(read()).toBeCloseTo(0.3, 5), { timeout: 2000, interval: 5 })
   })
+
+  // A window over a page of 4000, with one element 1500 down it. jsdom has
+  // no sizes and no scrolling element, so the page gets both for the test.
+  describe("past one element", () => {
+    const page = document.documentElement
+    const sizes = (element, values) => {
+      for (const [name, value] of Object.entries(values)) Object.defineProperty(element, name, { value, configurable: true })
+    }
+
+    afterEach(() => {
+      for (const name of ["clientHeight", "scrollHeight", "clientWidth", "scrollWidth"]) delete page[name]
+      delete document.scrollingElement
+      page.scrollTop = 0
+    })
+
+    const past = async ({ window: high, element, names = `target-id-value="article"` }) => {
+      document.documentElement.dataset.motion = "full"
+      sizes(page, { clientHeight: high, scrollHeight: 4000, clientWidth: 100, scrollWidth: 100 })
+      sizes(document, { scrollingElement: page })
+      document.body.innerHTML = `${bar.replace("aria-hidden", `data-poetry--motion--scroll-progress-${names} aria-hidden`)}
+        <div id="article"></div>`
+      sizes(document.getElementById("article"), { clientHeight: element, offsetTop: 1500, clientWidth: 100, offsetLeft: 0 })
+      const root = document.body.firstElementChild
+      for (let i = 0; i < 100 && !application.getControllerForElementAndIdentifier(root, "poetry--motion--scroll-progress"); i++) await wait(10)
+      await wait(80)
+      const at = async (top, progress) => {
+        page.scrollTop = top
+        window.dispatchEvent(new Event("scroll"))
+        await vi.waitFor(() => {
+          expect(parseFloat(root.style.getPropertyValue("--scroll-progress")), `scrolled to ${top}`).toBeCloseTo(progress, 5)
+        }, { timeout: 2000, interval: 5 })
+      }
+      return { root, at }
+    }
+
+    it("fills from its start at the top to its end in view, when it is taller than the window", async () => {
+      const { at } = await past({ window: 700, element: 1700 })
+      await at(1400, 0)
+      await at(2000, 0.5)
+      await at(2500, 1)
+    })
+
+    it("fills forwards as it comes into view, when it fits in the window", async () => {
+      const { at } = await past({ window: 700, element: 200 })
+      await at(700, 0)
+      await at(900, 0.5)
+      await at(1000, 1)
+      await at(1600, 1)
+    })
+
+    it("fills forwards past an element exactly as tall as the window", async () => {
+      const { at } = await past({ window: 700, element: 700 })
+      await at(700, 0)
+      await at(1150, 0.5)
+      await at(1500, 1)
+    })
+
+    it("asks again whether it fits when the window changes, and follows once", async () => {
+      const { root, at } = await past({ window: 700, element: 1000 })
+      await at(1400, 0)
+      sizes(page, { clientHeight: 1200 })
+      window.dispatchEvent(new Event("resize"))
+      await at(1400, 1)
+      const written = vi.spyOn(root.style, "setProperty")
+      await at(800, 0.5)
+      expect(new Set(written.mock.calls.map(([, value]) => value)), "one follower writes").toEqual(new Set(["0.5"]))
+    })
+
+    it.each(["target", "container"])("stays empty and says so when nothing has its %s's id", async (name) => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+      const { root } = await past({ window: 700, element: 200, names: `${name}-id-value="no-such-id"` })
+      page.scrollTop = 2000
+      window.dispatchEvent(new Event("scroll"))
+      await wait(80)
+      expect(root.style.getPropertyValue("--scroll-progress")).toBe("")
+      expect(warn.mock.calls.flat().filter((text) => String(text).includes("no-such-id"))).toHaveLength(1)
+      warn.mockRestore()
+    })
+  })
 })
 
 describe("parallax", () => {

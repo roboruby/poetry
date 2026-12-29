@@ -38,7 +38,7 @@ def poetry_motion_compile_tailwind
   require "tmpdir"
 
   styles = Poetry::Core::Style.descendants.select { |style| style.name&.start_with?("Poetry::Motion::") }
-  sources = Dir[Poetry::Motion.root.join("app/components/**/preview.rb").to_s] +
+  sources = Dir[Poetry::Motion.root.join("app/components/**/{preview.rb,*_preview.html.erb}").to_s] +
             [Poetry::Motion.root.join("test/dummy/app/views/layouts/component_preview.html.erb").to_s,
              Poetry::Core.root.join("app/views/poetry/core/preview.html.erb").to_s]
   Dir.mktmpdir("poetry-motion-css") do |dir|
