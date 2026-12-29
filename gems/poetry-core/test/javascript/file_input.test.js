@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
 import FileInputController from "@poetry/controllers/file_input_controller"
+import { morphChildren } from "./support/morph"
 
 // poetry--core--file-input JS-unit: the dropzone's reflection beside the
 // file-drop controller - a selection (picker or drop) becomes one chip per
@@ -300,6 +301,33 @@ describe("poetry--core--file-input", () => {
     expect(morphing(el("items"))).toBe(true)
     expect(morphing(chips()[0])).toBe(false)
     expect(morphing(el("errors"))).toBe(false)
+  })
+
+  it("a morph gives an input whose files upload by themselves no name to post under", async () => {
+    await mount({ multiple: true, upload: "immediate" })
+    expect(el("input").hasAttribute("name")).toBe(false)
+    await morphChildren({ children: [el("form")] }, markup({ multiple: true, upload: "immediate" }))
+    expect(el("input").hasAttribute("name")).toBe(false)
+  })
+
+  it("a morph leaves the clear button with the files, and the input's name where the form posts them", async () => {
+    await mount({ multiple: true })
+    await pick(file("a.txt"))
+    await nextFrame()
+    await morphChildren({ children: [el("form")] }, markup({ multiple: true }))
+    expect(el("input").getAttribute("name")).toBe("post[files][]")
+    expect(el("zone").hasAttribute("data-populated")).toBe(true)
+    expect(el("clear").hidden).toBe(false)
+  })
+
+  it("a morph leaves the words about a refused file in the alert it shows", async () => {
+    await mount({ accept: "text/plain" })
+    el("zone").dispatchEvent(drag("drop", [file("b.png", 10, "image/png")]))
+    await nextFrame()
+    await morphChildren({ children: [el("form")] }, markup({ accept: "text/plain" }))
+
+    expect(el("errors").hidden).toBe(false)
+    expect(el("errors").textContent).toContain("b.png")
   })
 
   it("image previews ride object URLs, released when the chip goes", async () => {

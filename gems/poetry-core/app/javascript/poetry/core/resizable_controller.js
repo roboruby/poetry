@@ -1,5 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { directionOf } from "@poetry/controllers/helpers/direction"
+import { useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 const PANEL_SELECTOR = '[data-slot="resizable-panel"]'
 const HANDLE_SELECTOR = '[data-slot="resizable-handle"]'
@@ -20,6 +22,10 @@ const EVENT_PREFIX = "poetry:resizable"
  * aria-valuenow (the preceding panel's size). The preceding panel stands
  * on the right under dir="rtl": there an arrow and a drag to the right
  * narrow it, so the handle goes to the side it is sent to.
+ *
+ * Under a Turbo morph the panels' sizes are one choice: the ones a person
+ * set stay until the server renders others than it did last.
+ *
  * Deferred with the library's machinery: persistence (autoSaveId),
  * collapsible panels, and the imperative API.
  */
@@ -34,10 +40,35 @@ export default class ResizableController extends Controller {
   }
 
   #drag = null
+  // The sizes the server rendered last.
+  #served = null
 
-  /** Writes the initial aria-value* reflection onto every handle. */
+  /** Writes the aria-value* reflection onto every handle, now and after a morph. */
   connect() {
     this.#reflectAll()
+    this.#served ??= this.#sizesIn(this.element)
+
+    let kept = null
+
+    useMorphChoice(this, {
+      choose: (served) => {
+        const next = this.#sizesIn(served)
+        const now = this.#sizesIn(this.element)
+
+        kept = String(next) === String(this.#served) && String(next) !== String(now) ? now : null
+        this.#served = next
+        return {}
+      },
+      settle: () => {
+        if (kept) this.#panels().forEach((panel, index) => this.#write(panel, kept[index]))
+        this.#reflectAll()
+      }
+    })
+  }
+
+  /** Unwires the morph listeners. */
+  disconnect() {
+    teardown(this)
   }
 
   /**
@@ -204,8 +235,19 @@ export default class ResizableController extends Controller {
     return Math.max(1, this.orientationValue === "vertical" ? rect.height : rect.width)
   }
 
-  #panels() {
-    return [...this.element.querySelectorAll(PANEL_SELECTOR)].filter((el) => this.#owns(el))
+  #panels(root = this.element) {
+    return [...root.querySelectorAll(PANEL_SELECTOR)].filter((el) => this.#owns(el, root))
+  }
+
+  /**
+   * The sizes of the panels in a group's markup, in their order.
+   *
+   * @param {Element} root - this group's element, or the one the server
+   *   rendered for it
+   * @returns {number[]}
+   */
+  #sizesIn(root) {
+    return this.#panels(root).map((panel) => this.#sizeOf(panel))
   }
 
   #handles() {
@@ -213,7 +255,7 @@ export default class ResizableController extends Controller {
   }
 
   // Nested groups self-scope (the DOM is the registry).
-  #owns(el) {
-    return el.closest(`[data-controller~="${this.identifier}"]`) === this.element
+  #owns(el, root = this.element) {
+    return el.closest(`[data-controller~="${this.identifier}"]`) === root
   }
 }

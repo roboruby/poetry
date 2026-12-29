@@ -1,4 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
+import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 /**
  * Scroll-spy: marks the
@@ -44,10 +46,15 @@ export default class extends Controller {
     }
     window.addEventListener("scroll", this.#onScroll, { passive: true })
     window.addEventListener("resize", this.#onScroll, { passive: true })
+    useMorphSettle(this, () => {
+      this.refresh()
+      this.#mark()
+    })
   }
 
   /** Unwires the listeners and cancels any pending frame. */
   disconnect() {
+    teardown(this)
     window.removeEventListener("scroll", this.#onScroll)
     window.removeEventListener("resize", this.#onScroll)
     if (this.#frame !== null) cancelAnimationFrame(this.#frame)
@@ -69,6 +76,13 @@ export default class extends Controller {
     this.#update()
   }
 
+  /** Marks the active section's link, and no other. */
+  #mark() {
+    const active = this.#sections.filter((entry) => entry.section.id === this.#activeId).at(-1)
+
+    this.linkTargets.forEach((link) => link.toggleAttribute("data-active", link === active?.link))
+  }
+
   #update() {
     let active = null
     for (const entry of this.#sections) {
@@ -79,8 +93,7 @@ export default class extends Controller {
     if (id === this.#activeId) return
 
     this.#activeId = id
-    this.linkTargets.forEach((link) => link.removeAttribute("data-active"))
-    if (active) active.link.setAttribute("data-active", "")
+    this.#mark()
     this.dispatch("changed", { detail: { id } })
   }
 }

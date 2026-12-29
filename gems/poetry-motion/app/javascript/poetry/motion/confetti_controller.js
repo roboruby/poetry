@@ -1,6 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 import { teardown, scopeOf } from "@poetry/controllers/helpers/scope"
 import { useBeforeCache } from "@poetry/controllers/behaviors/before_cache"
+import { useMorphStyle } from "@poetry/controllers/behaviors/morph_settle"
+import { useCanvasThroughMorphs } from "@poetry/motion/behaviors/canvas"
 import { loadConfetti } from "@poetry/motion/load_engine"
 import { prefersReducedMotion, entranceAllowed } from "@poetry/motion/policy"
 
@@ -56,6 +58,8 @@ export default class ConfettiController extends Controller {
       clear()
     })
     useBeforeCache(this, clear)
+    useCanvasThroughMorphs(this, this.canvasTarget)
+    useMorphStyle(this, this.canvasTarget, ["z-index"])
 
     const burst = async (origin) => {
       if (prefersReducedMotion()) return

@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { useEdgeScroll } from "@poetry/controllers/behaviors/edge_scroll"
 import { useListen } from "@poetry/controllers/behaviors/listen"
+import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
 import { useMoves } from "@poetry/controllers/behaviors/moves"
 import { prefersReducedMotion } from "@poetry/controllers/helpers/motion"
 import { teardown } from "@poetry/controllers/helpers/scope"
@@ -68,6 +69,17 @@ export default class ReorderableListController extends Controller {
       refused: (move) => this.#putBack(move)
     })
     this.#edges = useEdgeScroll(this, { within: () => this.listTarget, scrolled: () => this.#follow() })
+    useMorphSettle(this, () => this.#markDragged())
+  }
+
+  /** Marks the row held and the list, and puts the row where the pointer has it. */
+  #markDragged() {
+    const drag = this.#drag
+    if (!drag) return
+
+    drag.row.setAttribute("data-dragging", "")
+    drag.row.style.transform = drag.shift === 0 ? "" : `translateY(${drag.shift}px)`
+    this.element.setAttribute("data-dragging", "")
   }
 
   /** Lets go of a drag, its scrolling and the busy timer, then the connect's listeners. */
@@ -100,8 +112,7 @@ export default class ReorderableListController extends Controller {
       stopKeys: useListen(this, document, "keydown", (keyEvent) => this.#keydown(keyEvent))
     }
     this.#edges.hold()
-    row.setAttribute("data-dragging", "")
-    this.element.setAttribute("data-dragging", "")
+    this.#markDragged()
   }
 
   /**

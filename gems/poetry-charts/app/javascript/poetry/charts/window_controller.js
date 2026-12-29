@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { afterMorph } from "@poetry/charts/live/after_morph"
 
 // The keys a slider answers, as steps of the window: +1 and -1 are one
 // data point, the page keys a tenth of the data, Home and End the ends.
@@ -39,16 +40,27 @@ export default class ChartWindowController extends Controller {
     showingText: { type: String, default: "" }
   }
 
-  /** Resolves the SVG/selection nodes and paints the initial brush. */
+  /**
+   * Resolves the SVG/selection nodes and paints the brush, now and after
+   * a Turbo morph - a turn later than the live controller, which decides
+   * what window stands.
+   */
   connect() {
+    this.#paint()
+    this.stopMorphs = afterMorph(this.element, () => queueMicrotask(() => this.#paint()))
+  }
+
+  /** Finds the nodes and says of the window what the payload does. */
+  #paint() {
     this.svg = this.element.querySelector('[data-slot="chart-svg"]')
     this.selection = this.element.querySelector('[data-slot="chart-zoom-selection"]')
     this.#paintBrush()
     this.#reflect()
   }
 
-  /** Unbinds any in-flight drag listeners. */
+  /** Unbinds any in-flight drag listeners and the morph's. */
   disconnect() {
+    this.stopMorphs?.()
     this.#unbind()
   }
 

@@ -2,6 +2,8 @@ import { Controller } from "@hotwired/stimulus"
 import { useAnnounce } from "@poetry/controllers/behaviors/announce"
 import { loadDirectUpload, useDirectUpload, useDirectUploadEvents } from "@poetry/controllers/behaviors/direct_upload"
 import { REJECTIONS, sameFile } from "@poetry/controllers/behaviors/file_drop"
+import { useListen } from "@poetry/controllers/behaviors/listen"
+import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
 import { nameChipActions } from "@poetry/controllers/helpers/chip_actions"
 import { formatFileSize } from "@poetry/controllers/helpers/file_size"
 import { teardown } from "@poetry/controllers/helpers/scope"
@@ -113,6 +115,8 @@ export default class FileInputController extends Controller {
       })
     }
     this.#reflect()
+    useMorphSettle(this, () => this.#settle())
+    useListen(this, this.element, "turbo:before-morph-element", (event) => this.#keepErrors(event))
   }
 
   /** Unbinds the queue and the listeners; the chips' object URLs are released. */
@@ -374,6 +378,28 @@ export default class FileInputController extends Controller {
 
     if (this.#keeps) detail.rejected = this.#refused().map((row) => row.file.name)
     this.dispatch("change", { prefix: EVENT_PREFIX, detail })
+  }
+
+  /**
+   * Says again what a Turbo morph took: the input keeps its files, and
+   * one whose files upload by themselves posts nothing under the name.
+   */
+  #settle() {
+    if (this.#uploads) this.inputTarget.removeAttribute("name")
+    this.#reflect()
+    if (this.#keeps) this.#count()
+  }
+
+  /**
+   * Leaves the words about refused files as they are through a morph: the
+   * server renders the list empty, and an alert left showing nothing
+   * would say so.
+   *
+   * @param {CustomEvent} event - turbo:before-morph-element
+   */
+  #keepErrors(event) {
+    if (!this.hasErrorsTarget || event.target !== this.errorsTarget || !event.detail?.newElement) return
+    if (!this.errorsTarget.hidden) event.preventDefault()
   }
 
   /**

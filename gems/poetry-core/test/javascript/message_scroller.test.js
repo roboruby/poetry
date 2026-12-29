@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
+import { morphChildren } from "./support/morph"
 
 // The mode machine + event contract, driven with STUBBED geometry (rects,
 // scrollTop, clientHeight, scrollTo) - jsdom computes no layout, so REAL
@@ -1134,6 +1135,30 @@ describe("poetry--core--message-scroller", () => {
 
       expect(root.dataset.mode).toBe(stateBefore)
       expect(events).toHaveLength(0)
+    })
+  })
+
+  describe("a Turbo morph", () => {
+    it("leaves the reader where they were: the mode, what can be scrolled to, the button and the spacer", async () => {
+      const { root, viewport, button, spacer } = await mount({ metrics: { scrollTop: 300, scrollHeight: 500 } })
+      const served = root.cloneNode(true)
+
+      for (const name of ["data-mode", "data-scrollable"]) served.removeAttribute(name)
+      const [view, , jump] = [served.firstElementChild, null, served.lastElementChild]
+      view.removeAttribute("data-scrollable")
+      for (const name of ["inert", "tabindex"]) jump.removeAttribute(name)
+      jump.dataset.active = "false"
+      view.querySelector(`[data-${ID}-target=spacer]`).removeAttribute("style")
+
+      const says = () => [root.dataset.mode, root.dataset.scrollable, viewport.dataset.scrollable, button.getAttribute("inert"),
+        button.getAttribute("tabindex"), button.dataset.active, spacer.hidden, spacer.style.height]
+      const before = says()
+      expect(before[1]).toBe("start")
+      const events = recordEvents(root, "mode", "pinned", "unpinned", "scrollable")
+      await morphChildren({ children: [root] }, served.outerHTML)
+
+      expect(says().slice(0, 7)).toEqual(before.slice(0, 7))
+      expect(events).toEqual([])
     })
   })
 })

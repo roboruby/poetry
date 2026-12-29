@@ -58,6 +58,7 @@ export default class DictationController extends Controller {
 
   #recognition = null
   #listening = false
+  #said = "" // the reason shown
   #writing = false
   #before = ""
   #after = ""
@@ -100,12 +101,14 @@ export default class DictationController extends Controller {
   /**
    * The root's turbo:morph-element action: a morph puts the server's
    * attributes back on the button, which is rendered hidden and
-   * unpressed, so they are written again from what is true now.
+   * unpressed, and empties the status, so they are written again from
+   * what is true now.
    *
    * @param {Event} event
    */
   restore(event) {
     if (event.target === this.element || event.target === this.buttonTarget) this.#reflect()
+    if (this.hasStatusTarget && event.target === this.statusTarget) this.#say(this.#said)
   }
 
   /**
@@ -274,6 +277,7 @@ export default class DictationController extends Controller {
    * @param {string} message - the reason; empty clears
    */
   #say(message) {
+    this.#said = message
     if (!this.hasStatusTarget) return
 
     this.statusTarget.textContent = message

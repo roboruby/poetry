@@ -1,6 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
+import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
 import { COLLECTION_ITEM_SELECTOR, collectionItems } from "@poetry/controllers/helpers/collection"
 import { directionOf } from "@poetry/controllers/helpers/direction"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 /**
  * The roving-tabindex engine: the group is ONE Tab stop -
@@ -37,17 +39,20 @@ export default class RovingFocusController extends Controller {
 
   /**
    * Stamps the initial tab stops and starts the item-mutation
-   * re-stamping (the header's second-Tab-stop hazard).
+   * re-stamping (the header's second-Tab-stop hazard), and stamps again
+   * after a Turbo morph.
    */
   connect() {
     this.#syncItems()
 
     this.#observer = new MutationObserver(() => this.#syncItems())
     this.#observer.observe(this.element, { childList: true, subtree: true })
+    useMorphSettle(this, () => this.#syncItems())
   }
 
-  /** Stops the mutation observer. */
+  /** Stops the mutation observer and unwires the morph listener. */
   disconnect() {
+    teardown(this)
     this.#observer?.disconnect()
     this.#observer = null
   }

@@ -67,14 +67,27 @@ export function stateOf(element) {
  * @throws {Error} on a key outside the vocabulary
  */
 export function setState(element, key) {
-  const writes = VOCABULARY[key]
-  if (!writes) throw new Error(`poetry state: unknown vocabulary key ${key}`)
-
-  if (writes.add) element.setAttribute(writes.add, "")
-  for (const attribute of writes.remove) element.removeAttribute(attribute)
+  markState(element, key)
 
   element.dispatchEvent(
     new CustomEvent("poetry:state-change", { detail: { state: key }, bubbles: true })
   )
   return key
+}
+
+/**
+ * Writes vocabulary key `key` onto `element` as setState does, and tells
+ * no one: for a state that has not changed and only has to be said again,
+ * as after a Turbo morph.
+ *
+ * @param {Element} element
+ * @param {string} key - a {@link VOCABULARY} key
+ * @throws {Error} on a key outside the vocabulary
+ */
+export function markState(element, key) {
+  const writes = VOCABULARY[key]
+  if (!writes) throw new Error(`poetry state: unknown vocabulary key ${key}`)
+
+  if (writes.add) element.setAttribute(writes.add, "")
+  for (const attribute of writes.remove) element.removeAttribute(attribute)
 }

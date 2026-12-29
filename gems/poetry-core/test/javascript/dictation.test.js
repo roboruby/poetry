@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
+import { morphChildren } from "./support/morph"
 
 // Dictation: a toggle that writes what the browser's recognizer hears
 // into a field. The recognizer here is a script: each test says what it
@@ -326,5 +327,20 @@ describe("poetry--core--dictation", () => {
     await nextFrame()
 
     expect(recognizer.calls).toEqual(["start", "abort"])
+  })
+
+  it("a morph that empties the reason shown is undone, until a press clears it", async () => {
+    await mount(field())
+    const recognizer = listen()
+    recognizer.onerror({ error: "not-allowed" })
+    recognizer.onend()
+    await morphChildren(el("host"), field())
+
+    expect(el("status").textContent).toBe("The microphone was not allowed")
+    expect(el("status").hidden).toBe(false)
+
+    el("mic").click()
+    await morphChildren(el("host"), field())
+    expect(el("status").hidden).toBe(true)
   })
 })

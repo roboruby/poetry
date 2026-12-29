@@ -1,6 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
+import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
 import { announce } from "@poetry/controllers/helpers/announce"
 import { isImeKeydown } from "@poetry/controllers/helpers/escape"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 const EVENT_PREFIX = "poetry:sensitive-input"
 
@@ -37,10 +39,19 @@ export default class SensitiveInputController extends Controller {
     readOnly: Boolean
   }
 
-  /** Adopts the server-rendered data-state and re-derives the reflection. */
+  /**
+   * Adopts the server-rendered data-state and re-derives the reflection,
+   * now and after a Turbo morph: a value a person revealed stays shown.
+   */
   connect() {
     this.#visible = this.element.getAttribute("data-state") === "revealed"
     this.#reflect()
+    useMorphSettle(this, () => this.#reflect())
+  }
+
+  /** Unwires the morph listener. */
+  disconnect() {
+    teardown(this)
   }
 
   /**

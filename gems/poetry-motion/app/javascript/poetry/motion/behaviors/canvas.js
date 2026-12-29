@@ -4,9 +4,28 @@
 // motion. Canvas pixels never reach a Turbo snapshot, so the cache needs
 // nothing; the canvas is drawn again on the next connect.
 import { scopeOf } from "@poetry/controllers/helpers/scope"
+import { useListen } from "@poetry/controllers/behaviors/listen"
 import { useMeasure } from "@poetry/controllers/behaviors/measure"
 import { useFrame } from "@poetry/motion/behaviors/frame"
 import { prefersReducedMotion } from "@poetry/motion/policy"
+
+// The two attributes that say how many pixels a canvas holds.
+const SIZE = ["width", "height"]
+
+/**
+ * Leaves a canvas the size a script gave it through every Turbo morph,
+ * until teardown(controller). The server renders no size, and writing
+ * either attribute empties a canvas, so this one is kept from the morph
+ * and not written again after it.
+ *
+ * @param {Object} controller - the Stimulus controller instance
+ * @param {HTMLCanvasElement} canvas - the canvas
+ */
+export function useCanvasThroughMorphs(controller, canvas) {
+  useListen(controller, canvas, "turbo:before-morph-attribute", (event) => {
+    if (event.target === canvas && SIZE.includes(event.detail?.attributeName)) event.preventDefault()
+  })
+}
 
 /**
  * Drives `draw` on `canvas` until teardown(controller).
@@ -18,6 +37,7 @@ import { prefersReducedMotion } from "@poetry/motion/policy"
  */
 export function useCanvas(controller, canvas, draw) {
   const context = canvas.getContext?.("2d")
+  useCanvasThroughMorphs(controller, canvas)
   const size = { width: 0, height: 0 }
   let time = 0
 

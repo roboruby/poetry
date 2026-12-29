@@ -1,6 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
+import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
 import { directionOf } from "@poetry/controllers/helpers/direction"
 import { prefersReducedMotion } from "@poetry/controllers/helpers/motion"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 const SLIDE_SELECTOR = '[data-slot="carousel-item"]'
 
@@ -39,14 +41,16 @@ export default class CarouselController extends Controller {
 
   #raf = null
 
-  /** Syncs button state to the initial scroll position. */
+  /** Syncs button state to the scroll position, now and after a Turbo morph. */
   connect() {
     this.#sync()
+    useMorphSettle(this, () => this.#reflect())
   }
 
-  /** Cancels any pending sync frame. */
+  /** Cancels any pending sync frame and unwires the morph listener. */
   disconnect() {
     if (this.#raf !== null) cancelAnimationFrame(this.#raf)
+    teardown(this)
   }
 
   /**
@@ -192,12 +196,20 @@ export default class CarouselController extends Controller {
   }
 
   #sync(index = this.#index()) {
+    this.#reflect(index)
+    this.dispatch("select", { prefix: EVENT_PREFIX, detail: { index } })
+  }
+
+  /**
+   * Disables the button with nothing left on its side.
+   *
+   * @param {number} [index] - the slide shown
+   */
+  #reflect(index = this.#index()) {
     const last = this.#slides().length - 1
 
     if (this.hasPreviousTarget) this.previousTarget.disabled = index <= 0
     if (this.hasNextTarget) this.nextTarget.disabled = index >= last || this.#atEnd()
-
-    this.dispatch("select", { prefix: EVENT_PREFIX, detail: { index } })
   }
 
   // Snap points the scroller cannot reach still exist under native

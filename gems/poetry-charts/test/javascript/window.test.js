@@ -4,6 +4,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryChartsControllers } from "../../app/javascript/poetry/charts/index.js"
+import { morphChildren } from "../../../poetry-core/test/javascript/support/morph.js"
 
 // The window: brush handle drags and drag-zoom both funnel into
 // frame.window - the renderer slices the FULL data, the strip repaints
@@ -239,5 +240,80 @@ describe("poetry--charts--window", () => {
     window.dispatchEvent(new MouseEvent("pointerup", { clientX: 258 }))
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(status.textContent, "the slider's own value is what a drag changes").toBe("")
+  })
+
+  describe("a Turbo morph", () => {
+    // The chart as the server renders it: what stood before anyone touched it.
+    let served
+    const slider = (edge) => frame.querySelector(`[data-slot="chart-brush-handle"][data-edge="${edge}"]`)
+    const legend = () => frame.querySelector('[data-slot="chart-legend-item"]')
+    const press = (node, key) => node.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
+    const morph = (change = () => {}) => {
+      const next = served.cloneNode(true)
+      const script = next.querySelector('[data-slot="chart-live-payload"]')
+      const sent = JSON.parse(script.textContent)
+      change(sent)
+      script.textContent = JSON.stringify(sent)
+      return morphChildren({ children: [frame] }, next.outerHTML)
+    }
+
+    beforeEach(async () => {
+      frame.insertAdjacentHTML("beforeend", `<button data-slot="chart-legend-item" data-key="desktop"
+        data-action="poetry--charts--live#toggleSeries" data-poetry--charts--live-key-param="desktop"></button>`)
+      await nextFrame()
+      served = frame.cloneNode(true)
+      for (const node of served.querySelectorAll('[data-slot^="chart-brush"], [data-slot="chart-zoom-button"]')) {
+        for (const name of ["aria-valuenow", "aria-valuetext", "aria-disabled", "data-disabled"]) node.removeAttribute(name)
+      }
+    })
+
+    it("says again what the sliders and the zoom buttons do, where no one moved the window", async () => {
+      await morph()
+
+      expect(slider("start").getAttribute("aria-valuetext")).toBe("January")
+      expect(slider("end").getAttribute("aria-valuenow")).toBe("5")
+      expect(frame.querySelector('[data-zoom="out"]').getAttribute("aria-disabled")).toBe("true")
+      expect(payload().frame.window ?? null).toBeNull()
+    })
+
+    it("keeps the window a person set, over the server's new data", async () => {
+      press(slider("start"), "ArrowRight")
+      press(slider("start"), "ArrowRight")
+      await morph((sent) => { sent.spec.data = AREA.data_b })
+
+      expect(payload().frame.window).toEqual([2, 5])
+      expect(payload().spec.data).toEqual(AREA.data_b)
+      expect(tickCount()).toBe(4)
+      expect(slider("start").getAttribute("aria-valuetext")).toBe("March")
+      expect(Number(slider("start").getAttribute("x"))).toBeCloseTo(12 + 616 * (2 / 5) - 3, 1)
+
+      // Fewer rows than the window reaches: it ends where they do.
+      await morph((sent) => { sent.spec.data = sent.spec.data.slice(0, 4) })
+      expect(payload().frame.window).toEqual([2, 3])
+    })
+
+    it("gives way to another window the server renders", async () => {
+      press(slider("start"), "ArrowRight")
+      await morph((sent) => { sent.frame.window = [0, 2] })
+      expect(payload().frame.window).toEqual([0, 2])
+      await morph((sent) => { sent.frame.window = [0, 2] })
+      expect(payload().frame.window).toEqual([0, 2])
+      expect(slider("end").getAttribute("aria-valuetext")).toBe("March")
+    })
+
+    it("keeps the series a person hid out, with its legend item, and a press brings it back", async () => {
+      const desktop = () => frame.querySelector('path[data-slot="chart-area"][data-key="desktop"]').style.display
+      legend().click()
+      await morph()
+
+      expect(legend().hasAttribute("data-hidden")).toBe(true)
+      expect(payload().frame.hidden).toEqual(["desktop"])
+      expect(desktop()).toBe("none")
+
+      legend().click()
+      await morph()
+      expect(legend().hasAttribute("data-hidden")).toBe(false)
+      expect(desktop()).toBe("")
+    })
   })
 })

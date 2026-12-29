@@ -22,6 +22,7 @@ import {
   hasMultipleNewScrollAnchors
 } from "@poetry/controllers/helpers/scroller_geometry"
 import { useBeforeCache } from "@poetry/controllers/behaviors/before_cache"
+import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
 import { teardown } from "@poetry/controllers/helpers/scope"
 import { prefersReducedMotion } from "@poetry/controllers/helpers/motion"
 
@@ -231,6 +232,7 @@ export default class extends Controller {
 
     if (this.trackVisibilityValue) this.#observeVisibility()
 
+    useMorphSettle(this, () => this.#settle())
     this.started = true
   }
 
@@ -426,6 +428,18 @@ export default class extends Controller {
 
   #spacer() {
     return this.hasSpacerTarget ? this.spacerTarget : null
+  }
+
+  /**
+   * Says again what a Turbo morph took from the root, the viewport, the
+   * jump button and the tail spacer: the reader has not moved. What the
+   * morph did to the rows is the observers' to answer.
+   */
+  #settle() {
+    this.element.dataset.mode = this.mode
+    this.#writeTailSpacer()
+    this.#writeStateAttributes(this.scrollableState)
+    this.#reanchorToAnchoredMessage()
   }
 
   // --- mode machine ---
@@ -948,18 +962,25 @@ export default class extends Controller {
   // ceil'd; visible it gets a negative marginTop compensating the content
   // flex gap so it adds no phantom row gap; hidden at 0.
   #setTailSpacerHeight(height) {
-    const spacer = this.#spacer()
-
-    if (!spacer) return
+    if (!this.#spacer()) return
 
     const nextHeight = Math.max(0, Math.ceil(height))
 
     if (this.spacerHeight === nextHeight) return
 
     this.spacerHeight = nextHeight
-    spacer.hidden = nextHeight === 0
-    spacer.style.height = `${nextHeight}px`
-    spacer.style.marginTop = nextHeight > 0 ? `${-this.spacerGap}px` : ""
+    this.#writeTailSpacer()
+  }
+
+  /** Gives the tail spacer the height it stands at. */
+  #writeTailSpacer() {
+    const spacer = this.#spacer()
+
+    if (!spacer) return
+
+    spacer.hidden = this.spacerHeight === 0
+    spacer.style.height = `${this.spacerHeight}px`
+    spacer.style.marginTop = this.spacerHeight > 0 ? `${-this.spacerGap}px` : ""
   }
 
   // A smooth jump lands at once where motion is reduced: the system's

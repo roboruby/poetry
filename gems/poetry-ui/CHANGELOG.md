@@ -159,6 +159,9 @@
 - A tester's press (`Poetry::Ui::Testing`), and the drag of a tree's or a reorderable list's row, lands on its part on a page that scrolls smoothly. The part was looked for while the page still scrolled, so the press landed beside it in a Chrome that scrolls that way. A press no longer brings a deprecation warning from Ferrum 0.20 either, and does the same under Cuprite 1.0.
 - A Resizable's handle goes where it is sent on a page read right to left. Under `dir="rtl"` the right arrow key moved it to the left, and a drag moved it away from the pointer. `aria-valuenow` is still the size of the panel written first, and Home and End still give that panel its least and its most.
 - The arrow keys of a Combobox that takes several values go to the chip on their side. Under `dir="rtl"` the left arrow went to the chip on the right, and with the caret at the start of what was typed it left the text.
+- Components keep what they show through a live update (a Turbo morph of the page, a frame or a stream) that changes nothing. An open Accordion item lost the mark its chevron and styles read, a Carousel at its first slide had its Previous button come alive, a Message Scroller forgot whether it was following, and Tabs, a Radio Group, a Menubar and a Tag Group lost the direction their styles read.
+- What a person did stays through a live update until the server renders that very thing another way: the sizes given to a Resizable's panels, a collapsed Sidebar, a Command's highlighted item, a Search Field's clear button beside typed text, and a Sensitive Input that was revealed. An Accordion of one open item shows one after the update, not two.
+- A File Input that uploads at once, and the Composer's attachments, no longer post a file twice after a live update: the update gave the input back the name the upload had taken off it.
 
 ## [0.2.0] - 2026-12-15
 

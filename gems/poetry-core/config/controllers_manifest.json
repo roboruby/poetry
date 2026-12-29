@@ -1,6 +1,6 @@
 {
   "poetry--core--accordion": {
-    "doc": "The accordion open-set machine: single (optionally collapsible) or multiple. Composes with poetry--core--roving-focus (manageTabindex: false - APG keeps every trigger tabbable) attached separately on the same root. Panels ride the presence helper; the measured --accordion-panel-height var feeds the vendored accordion-down/up keyframes.",
+    "doc": "The accordion open-set machine: single (optionally collapsible) or multiple. Composes with poetry--core--roving-focus (manageTabindex: false - APG keeps every trigger tabbable) attached separately on the same root. Panels ride the presence helper; the measured --accordion-panel-height var feeds the vendored accordion-down/up keyframes.\n\nAfter a Turbo morph each item says whether it is open - what a person opened or closed stays, the rest is the server's - and its trigger and its panel follow it. A single accordion never ends with two open: a person's stays, and the one the server opened beside it is closed.",
     "targets": [],
     "values": {
       "type": {
@@ -24,7 +24,7 @@
       "poetry:accordion:change"
     ],
     "method_docs": {
-      "connect": "Reflects the locked-open trigger (aria-disabled) and adopts data-panel-open onto server-open triggers.",
+      "connect": "Reflects the locked-open trigger (aria-disabled) and adopts data-panel-open onto server-open triggers, now and after a morph.",
       "disconnect": "Flushes any in-flight transition window so its timer/listener doesn't outlive the controller (Turbo teardown, or a test between cases).",
       "toggle": "Each trigger's click action: toggles its item - single mode closes the others first; single non-collapsible keeps the open item open. The change event reports the open values."
     }
@@ -286,8 +286,8 @@
       "poetry:carousel:select"
     ],
     "method_docs": {
-      "connect": "Syncs button state to the initial scroll position.",
-      "disconnect": "Cancels any pending sync frame.",
+      "connect": "Syncs button state to the scroll position, now and after a Turbo morph.",
+      "disconnect": "Cancels any pending sync frame and unwires the morph listener.",
       "keydown": "The region root's keydown action: arrows page the carousel, orientation- and direction-aware: a key goes to the slide that lies on its side.",
       "next": "The next button's click action: pages one slide forward.",
       "previous": "The previous button's click action: pages one slide back.",
@@ -368,6 +368,7 @@
     },
     "classes": [],
     "methods": [
+      "connect",
       "copy",
       "disconnect"
     ],
@@ -375,8 +376,9 @@
       "poetry:clipboard-text:copied"
     ],
     "method_docs": {
+      "connect": "Keeps the copied beat through a Turbo morph.",
       "copy": "The copy action: writes the text (navigator.clipboard first, then the selection-preserving execCommand fallback), stamps data-copied for a beat, announces, and dispatches the copied event with the text in the detail. A failed write changes nothing.",
-      "disconnect": "Clears the copied-beat timer."
+      "disconnect": "Clears the copied-beat timer and unwires the morph listener."
     }
   },
   "poetry--core--combobox": {
@@ -872,7 +874,7 @@
     "method_docs": {
       "connect": "Shows the button where the browser can recognize speech.",
       "disconnect": "Stops listening when the field leaves the page.",
-      "restore": "The root's turbo:morph-element action: a morph puts the server's attributes back on the button, which is rendered hidden and unpressed, so they are written again from what is true now.",
+      "restore": "The root's turbo:morph-element action: a morph puts the server's attributes back on the button, which is rendered hidden and unpressed, and empties the status, so they are written again from what is true now.",
       "sent": "The action for a message that went (the composer's sent event): stops listening, so nothing heard later lands in the next message.",
       "toggle": "The button's click action: starts listening, or stops and keeps what was heard.",
       "typed": "The field's input action: typing while listening ends it and keeps the field as typed. The controller's own writes pass."
@@ -1916,7 +1918,7 @@
     }
   },
   "poetry--core--resizable": {
-    "doc": "The Resizable engine, decided NATIVE: no panel library - panels are flex children whose flex-grow IS the percentage, and this controller implements the APG window-splitter on the handles: pointer drag redistributes the two adjacent panels (clamped to each panel's min/max), arrows step, Home/End jump the range, and every move writes aria-valuenow (the preceding panel's size). The preceding panel stands on the right under dir=\"rtl\": there an arrow and a drag to the right narrow it, so the handle goes to the side it is sent to. Deferred with the library's machinery: persistence (autoSaveId), collapsible panels, and the imperative API.",
+    "doc": "The Resizable engine, decided NATIVE: no panel library - panels are flex children whose flex-grow IS the percentage, and this controller implements the APG window-splitter on the handles: pointer drag redistributes the two adjacent panels (clamped to each panel's min/max), arrows step, Home/End jump the range, and every move writes aria-valuenow (the preceding panel's size). The preceding panel stands on the right under dir=\"rtl\": there an arrow and a drag to the right narrow it, so the handle goes to the side it is sent to.\n\nUnder a Turbo morph the panels' sizes are one choice: the ones a person set stay until the server renders others than it did last.\n\nDeferred with the library's machinery: persistence (autoSaveId), collapsible panels, and the imperative API.",
     "targets": [],
     "values": {
       "orientation": {
@@ -1928,6 +1930,7 @@
     "classes": [],
     "methods": [
       "connect",
+      "disconnect",
       "dragEnd",
       "dragMove",
       "dragStart",
@@ -1937,7 +1940,8 @@
       "poetry:resizable:resize"
     ],
     "method_docs": {
-      "connect": "Writes the initial aria-value* reflection onto every handle.",
+      "connect": "Writes the aria-value* reflection onto every handle, now and after a morph.",
+      "disconnect": "Unwires the morph listeners.",
       "dragEnd": "The pointerup / pointercancel action: ends the drag.",
       "dragMove": "The captured pointermove action: redistributes the two panels by the drag delta, clamped to both panels' min/max.",
       "dragStart": "Each handle's pointerdown action: begins a drag between the two adjacent panels (pointer capture holds the gesture).",
@@ -1974,8 +1978,8 @@
       "poetry--core--roving-focus:entry"
     ],
     "method_docs": {
-      "connect": "Stamps the initial tab stops and starts the item-mutation re-stamping (the header's second-Tab-stop hazard).",
-      "disconnect": "Stops the mutation observer.",
+      "connect": "Stamps the initial tab stops and starts the item-mutation re-stamping (the header's second-Tab-stop hazard), and stamps again after a Turbo morph.",
+      "disconnect": "Stops the mutation observer and unwires the morph listener.",
       "keydown": "The group root's keydown action: arrows/Home/End move the roving focus - orientation-gated, RTL-aware, loop-wrapping. The caret guard leaves text-entry controls their keys until the caret reaches the travel-direction boundary."
     }
   },
@@ -1991,6 +1995,7 @@
       "changed",
       "clear",
       "connect",
+      "disconnect",
       "holdFocus",
       "keydown"
     ],
@@ -2000,7 +2005,8 @@
     "method_docs": {
       "changed": "The input action: keeps data-empty and the clear affordance honest.",
       "clear": "The clear button's click action: empties the field (dispatching a REAL input event so live-search listeners react) and refocuses it. No-op while disabled or readonly.",
-      "connect": "Reflects the initial emptiness (data-empty + the clear affordance).",
+      "connect": "Reflects the emptiness (data-empty + the clear affordance), now and after a Turbo morph, which leaves the text a person typed.",
+      "disconnect": "Unwires the morph listener.",
       "holdFocus": "The clear button's pointerdown action: keeps focus (and the mobile keyboard) in the input - the later click acts.",
       "keydown": "The input's keydown action: Escape CLEARS a non-empty field and is consumed; an already-empty field lets it propagate to the dismissal layer (the seam the header documents)."
     }
@@ -2114,6 +2120,7 @@
       "blurred",
       "changed",
       "connect",
+      "disconnect",
       "inputKeydown",
       "maskKeydown",
       "reveal",
@@ -2126,7 +2133,8 @@
     "method_docs": {
       "blurred": "The root's focusout action: leaving the component with a value re-masks.",
       "changed": "The input action: emptiness drives the state; the first character typed into an empty field reveals (composition belongs in type=text).",
-      "connect": "Adopts the server-rendered data-state and re-derives the reflection.",
+      "connect": "Adopts the server-rendered data-state and re-derives the reflection, now and after a Turbo morph: a value a person revealed stays shown.",
+      "disconnect": "Unwires the morph listener.",
       "inputKeydown": "The input's keydown action: Escape re-masks and is consumed - the NEXT press reaches the dismissal layer.",
       "maskKeydown": "The mask overlay's keydown action: Enter/Space reveals (the overlay is the reveal affordance while masked).",
       "reveal": "The group's click action: click anywhere on the bordered group reveals (the mask button's own clicks bubble here too). Addon-cell clicks and synthetic label clicks are filtered (the body comments).",
@@ -2345,7 +2353,7 @@
     "events": [],
     "method_docs": {
       "close": "Closes: flips the pair and holds the content target through its exit animation before hiding it (the presence contract), the exit starting from the measured size.",
-      "connect": "Seeds the pair from the Value default when no other layer wrote it, then reflects the current state onto the optional targets.",
+      "connect": "Seeds the pair from the Value default when no other layer wrote it, then reflects the current state onto the optional targets, now and after a Turbo morph.",
       "disconnect": "Abandons any exit animation still holding the content.",
       "open": "Opens: flips the pair, unhides the content target (when present), measures it into the size vars and runs its entry presence, then returns the vars to auto once the entry settles; mirrors aria-expanded onto the trigger.",
       "toggle": "The toggle action: open when closed, close when open."
@@ -2439,7 +2447,7 @@
     }
   },
   "poetry--core--tabs": {
-    "doc": "The Tabs activation machine: this controller owns ONLY the active-value state + attribute writes; the shared poetry--core--roving-focus on the tablist owns the keyboard (default tabindex-managing mode - one Tab stop). Triggers are DUMB buttons (click -> tabs#activate; with automatic activation - the APG default for tabs - focusin activates too, so arrow keys both move focus AND switch panels).\n\nThe state vocabulary: the active trigger carries data-active (the styled token) + aria-selected; inactive panels carry the hidden property + data-hidden. data-activation-direction is deliberately NOT emitted - no shipped class consumes it (add it with the animated indicator, when something does).\n\nPanels are scoped to THIS root (a nested Tabs inside a panel owns its own triggers/panels - the DOM is the registry, same rule as roving-focus).",
+    "doc": "The Tabs activation machine: this controller owns ONLY the active-value state + attribute writes; the shared poetry--core--roving-focus on the tablist owns the keyboard (default tabindex-managing mode - one Tab stop). Triggers are DUMB buttons (click -> tabs#activate; with automatic activation - the APG default for tabs - focusin activates too, so arrow keys both move focus AND switch panels).\n\nThe state vocabulary: the active trigger carries data-active (the styled token) + aria-selected; inactive panels carry the hidden property + data-hidden. data-activation-direction is deliberately NOT emitted - no shipped class consumes it (add it with the animated indicator, when something does).\n\nUnder a Turbo morph the tab shown is one choice: the one a person went to stays until the server renders another tab active than it did last, and then the server's is shown. Triggers and panels agree either way.\n\nPanels are scoped to THIS root (a nested Tabs inside a panel owns its own triggers/panels - the DOM is the registry, same rule as roving-focus).",
     "targets": [],
     "values": {
       "activateOnFocus": {
@@ -2452,6 +2460,7 @@
     "methods": [
       "activate",
       "connect",
+      "disconnect",
       "focusActivate",
       "setValue"
     ],
@@ -2461,6 +2470,7 @@
     "method_docs": {
       "activate": "Each trigger's click action: activates the pressed trigger's value.",
       "connect": "Reconcile-on-connect: derives the full vocabulary from the server-rendered data-active truth (the body comment holds the rules).",
+      "disconnect": "Unwires the morph listeners.",
       "focusActivate": "The tablist's roving-focus entry action - automatic activation follows the roving focus via the roving controller's entry event (deterministic: never depends on the platform firing focusin for a programmatic .focus()). A raw focusin routes here too, so hand-wired hosts get the same behavior.",
       "setValue": "The programmatic controllable-state surface: setValue(\"account\"). Unknown values are ignored (the contract's guard). Returns the resulting state - what an agent tool reports back - so a no-op is visible as changed: false."
     }

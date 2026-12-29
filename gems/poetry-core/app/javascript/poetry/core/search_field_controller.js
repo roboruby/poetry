@@ -1,5 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
+import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
 import { isImeKeydown } from "@poetry/controllers/helpers/escape"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 const EVENT_PREFIX = "poetry:search-field"
 
@@ -20,9 +22,18 @@ export default class SearchFieldController extends Controller {
 
   static targets = ["input", "clear"]
 
-  /** Reflects the initial emptiness (data-empty + the clear affordance). */
+  /**
+   * Reflects the emptiness (data-empty + the clear affordance), now and
+   * after a Turbo morph, which leaves the text a person typed.
+   */
   connect() {
     this.#reflect()
+    useMorphSettle(this, () => this.#reflect())
+  }
+
+  /** Unwires the morph listener. */
+  disconnect() {
+    teardown(this)
   }
 
   /** The input action: keeps data-empty and the clear affordance honest. */

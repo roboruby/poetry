@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { teardown, scopeOf } from "@poetry/controllers/helpers/scope"
 import { useBeforeCache } from "@poetry/controllers/behaviors/before_cache"
+import { useMorphStyle } from "@poetry/controllers/behaviors/morph_settle"
 import { useScrollValue } from "@poetry/motion/behaviors/scroll_value"
 import { prefersReducedMotion } from "@poetry/motion/policy"
 
@@ -32,6 +33,7 @@ export default class ParallaxController extends Controller {
       style.setProperty("--parallax-y", `${(0.5 - progress) * this.distanceValue}px`)
     }, { target: this.element, offset: ["start end", "end start"] })
     useBeforeCache(this, clear)
+    useMorphStyle(this, this.element, ["--parallax-y"])
     scopeOf(this).defer(clear)
   }
 

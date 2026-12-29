@@ -38,6 +38,7 @@ require_relative "support/morph_dates"
 require_relative "support/morph_fields"
 require_relative "support/morph_orders"
 require_relative "support/morph_panels"
+require_relative "support/morph_marks"
 
 namespace :test do
   desc "Morph state gate: client-changed state survives a Turbo morph, server changes still land"
@@ -566,6 +567,7 @@ namespace :test do
     failures.concat(PoetryMorphOrders.new(session).failures)
     failures.concat(PoetryMorphCalls.new(session).failures)
     failures.concat(PoetryMorphPanels.new(session).failures)
+    failures.concat(PoetryMorphMarks.new(session).failures)
 
     if failures.any?
       abort "Morph state gate FAILED:\n  #{failures.join("\n  ")}\n  after: #{after.inspect}\n  " \
@@ -587,6 +589,7 @@ namespace :test do
          "one state through a morph, the person's while it differs from the server's, and a reset gives " \
          "the server's last; so does each control Poetry draws over a hidden input; and a tick in a table " \
          "stays with its row whatever the render adds, takes away or moves; a code, a masked field and a " \
+         "questionnaire draw what they post, a caret stays where it was, and the question a person went to stays " \
          "questionnaire draw what they post, a caret stays where it was, and the question a person went to stays " \
          "open; text typed in a field with no id stays with that field, and with it the focus, wherever a render " \
          "puts it; an agent's call runs once for one answer, and one the server changed asks again; " \

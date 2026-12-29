@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { teardown, scopeOf } from "@poetry/controllers/helpers/scope"
 import { useBeforeCache } from "@poetry/controllers/behaviors/before_cache"
+import { useMorphStyle } from "@poetry/controllers/behaviors/morph_settle"
 import { useScrollValue } from "@poetry/motion/behaviors/scroll_value"
 import { useSpring } from "@poetry/motion/behaviors/spring"
 
@@ -60,6 +61,7 @@ export default class ScrollProgressController extends Controller {
   #exact() {
     const clear = () => this.element.style.removeProperty("--scroll-progress")
     useBeforeCache(this, clear)
+    useMorphStyle(this, this.element, ["--scroll-progress"])
     scopeOf(this).defer(clear)
     return (progress) => this.element.style.setProperty("--scroll-progress", String(progress))
   }

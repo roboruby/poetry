@@ -19,6 +19,7 @@
 // `restDelta`, how near its target it may stop, or the last step shows.
 import { scopeOf } from "@poetry/controllers/helpers/scope"
 import { useBeforeCache } from "@poetry/controllers/behaviors/before_cache"
+import { useMorphStyle } from "@poetry/controllers/behaviors/morph_settle"
 import { loadEngine } from "@poetry/motion/load_engine"
 import { prefersReducedMotion, spring, track, release } from "@poetry/motion/policy"
 
@@ -55,6 +56,8 @@ export function useSpring(controller, element, property, options = {}) {
     clear()
   })
   useBeforeCache(controller, clear)
+  // A settled spring writes no more frames: a morph would drop it for good.
+  useMorphStyle(controller, element, [property])
 
   const set = async (value) => {
     if (stopped) return

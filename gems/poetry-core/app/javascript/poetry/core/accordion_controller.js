@@ -1,6 +1,9 @@
 import { Controller } from "@hotwired/stimulus"
+import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
 import { enterPresence, exitPresence, measurePresence } from "@poetry/controllers/helpers/presence"
-import { setState, stateOf } from "@poetry/controllers/helpers/state"
+import { ownsAttribute } from "@poetry/controllers/helpers/morph_guard"
+import { teardown } from "@poetry/controllers/helpers/scope"
+import { markState, setState, stateOf } from "@poetry/controllers/helpers/state"
 
 // Safety net (ms) for clearing the data-transitioning window when
 // animationend never arrives - reduced motion or a zero-length animation.
@@ -17,6 +20,11 @@ const EVENT_PREFIX = "poetry:accordion"
  * same root. Panels ride the presence helper; the measured
  * --accordion-panel-height var feeds the vendored accordion-down/up
  * keyframes.
+ *
+ * After a Turbo morph each item says whether it is open - what a person
+ * opened or closed stays, the rest is the server's - and its trigger and
+ * its panel follow it. A single accordion never ends with two open: a
+ * person's stays, and the one the server opened beside it is closed.
  */
 export default class extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -57,11 +65,12 @@ export default class extends Controller {
 
   /**
    * Reflects the locked-open trigger (aria-disabled) and adopts
-   * data-panel-open onto server-open triggers.
+   * data-panel-open onto server-open triggers, now and after a morph.
    */
   connect() {
     this.#reflectDisabled()
     this.#reflectTriggers() // server-open items adopt data-panel-open on connect
+    useMorphSettle(this, (heights) => this.#settle(heights), { note: () => this.#movingBy() })
   }
 
   /**
@@ -70,6 +79,47 @@ export default class extends Controller {
    */
   disconnect() {
     for (const clear of [...this.#transitions.values()]) clear()
+    teardown(this)
+  }
+
+  /**
+   * Makes every trigger and panel say what its item says once a morph has
+   * passed. A panel on its way open or shut goes on, with the height it
+   * moves by.
+   *
+   * @param {Map<Element, string>} heights - the panels on their way
+   *   before the morph, each with that height
+   */
+  #settle(heights) {
+    const items = this.#items().filter((item) => this.#owns(item))
+    const open = items.filter((item) => stateOf(item) === "open")
+
+    if (this.typeValue === "single" && open.length > 1) {
+      const kept = open.find((item) => ownsAttribute(item, "data-open")) ?? open[0]
+
+      for (const item of open) if (item !== kept) markState(item, "closed")
+    }
+
+    for (const item of items) {
+      const isOpen = stateOf(item) === "open"
+      const trigger = this.#triggerOf(item)
+      const panel = this.#panelOf(item)
+
+      if (trigger) {
+        trigger.setAttribute("aria-expanded", String(isOpen))
+        markState(trigger, isOpen ? "panel-open" : "panel-closed")
+      }
+      if (!panel) continue
+      if (this.#transitions.has(panel)) {
+        panel.setAttribute("data-transitioning", "")
+        if (heights.has(panel)) panel.style.setProperty("--accordion-panel-height", heights.get(panel))
+        continue
+      }
+
+      markState(panel, isOpen ? "open" : "closed")
+      if (panel.hasAttribute("hidden") === isOpen) panel.hidden = !isOpen
+    }
+    this.#reflectDisabled()
   }
 
   // Trigger reflection for the server-rendered state (the #open/#close
@@ -156,6 +206,26 @@ export default class extends Controller {
 
   #openItems() {
     return this.#items().filter((item) => stateOf(item) === "open")
+  }
+
+  /**
+   * The panels on their way open or shut.
+   *
+   * @returns {Map<Element, string>} each with the height it moves by
+   */
+  #movingBy() {
+    return new Map([...this.#transitions.keys()].map((panel) =>
+      [panel, panel.style.getPropertyValue("--accordion-panel-height")]))
+  }
+
+  /**
+   * Whether an item is this accordion's, and not one's inside a panel.
+   *
+   * @param {Element} item
+   * @returns {boolean}
+   */
+  #owns(item) {
+    return item.closest(`[data-controller~="${this.identifier}"]`) === this.element
   }
 
   #triggerOf(item) {

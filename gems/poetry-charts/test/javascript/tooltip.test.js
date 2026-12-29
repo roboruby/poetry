@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryChartsControllers } from "../../app/javascript/poetry/charts/index.js"
+import { morphChildren } from "../../../poetry-core/test/javascript/support/morph.js"
 
 // poetry--charts--tooltip JS-unit: the zero-client-math contract. The
 // fixture mirrors the rendered shape: SVG target + hidden chrome + the
@@ -70,6 +71,30 @@ describe("poetry--charts--tooltip", () => {
     const rows = document.querySelectorAll('[data-slot="chart-tooltip-item"]')
     expect(rows[0].querySelector("[data-slot=chart-tooltip-value]").textContent).toBe("3,050")
     expect(rows[1].querySelector("[data-slot=chart-tooltip-value]").textContent).toBe("2,000")
+  })
+
+  it("a morph leaves the box a reader has open, with the server's new words, and tells no one", async () => {
+    const seen = []
+    const chart = () => document.body.firstElementChild
+    controller.show(1)
+    for (const name of ["show", "hide"]) chart().addEventListener(`poetry--charts--tooltip:${name}`, () => seen.push(name))
+    await morphChildren({ children: [chart()] }, markup().replace("3,050", "3,999"))
+
+    expect(tooltip().hidden).toBe(false)
+    expect(document.querySelector('[data-slot="chart-tooltip-label"]').textContent).toBe("February")
+    expect(document.querySelector('[data-slot="chart-tooltip-value"]').textContent).toBe("3,999")
+    expect(document.querySelector('[data-slot="chart-cursor"]').hasAttribute("display")).toBe(false)
+    expect([...document.querySelectorAll("[data-active]")].map((mark) => mark.dataset.index)).toEqual(["1", "1"])
+
+    // The category is gone: so is the box.
+    const shorter = { ...PAYLOAD, categories: ["January"], x: [12] }
+    await morphChildren({ children: [chart()] }, markup().replace(JSON.stringify(PAYLOAD), JSON.stringify(shorter)))
+    expect(tooltip().hidden).toBe(true)
+    expect(document.querySelector("[data-active]")).toBeNull()
+    expect(seen).toEqual([])
+
+    await morphChildren({ children: [chart()] }, markup())
+    expect(tooltip().hidden).toBe(true)
   })
 
   it("rows with missing values hide for that index", () => {

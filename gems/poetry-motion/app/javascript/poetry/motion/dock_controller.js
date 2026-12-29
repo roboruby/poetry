@@ -1,8 +1,12 @@
 import { Controller } from "@hotwired/stimulus"
 import { teardown, scopeOf } from "@poetry/controllers/helpers/scope"
 import { useBeforeCache } from "@poetry/controllers/behaviors/before_cache"
+import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
 import { useSpring } from "@poetry/motion/behaviors/spring"
 import { prefersReducedMotion } from "@poetry/motion/policy"
+
+// The sizes a dock that reflows holds while it swells: the bar's, an item's.
+const HELD = ["--dock-bar", "--dock-width", "--dock-height"]
 
 /**
  * Dock: the items nearest a fine pointer swell, each by how close it is,
@@ -44,6 +48,7 @@ export default class DockController extends Controller {
       const letGo = () => this.#letGo()
       scope.defer(letGo)
       useBeforeCache(this, letGo)
+      useMorphSettle(this, (held) => this.#holdAgain(held), { note: () => this.#held() })
     }
     // An item added later gets its spring the first time the pointer moves near it.
     const springOf = (item) => {
@@ -98,8 +103,7 @@ export default class DockController extends Controller {
   /**
    * Holds the bar's thickness and every item's resting size, which the
    * stylesheet multiplies by the item's scale. data-swelling marks what is
-   * held, so a size a class gave applies until then, and what a Turbo morph
-   * took away is held again. Computed sizes, so a fraction of a pixel is
+   * held, so a size a class gave applies until then. Computed sizes, so a fraction of a pixel is
    * kept and an ancestor's transform is not counted.
    *
    * @param {boolean} vertical
@@ -131,7 +135,30 @@ export default class DockController extends Controller {
   #letGo() {
     for (const held of [this.element, ...this.element.children]) {
       held.removeAttribute("data-swelling")
-      for (const property of ["--dock-bar", "--dock-width", "--dock-height"]) held.style.removeProperty(property)
+      for (const property of HELD) held.style.removeProperty(property)
+    }
+  }
+
+  /**
+   * The bar and the items held now, each with the sizes it is held at.
+   *
+   * @returns {[HTMLElement, string[]][]} the sizes in HELD's order, "" for one it has not
+   */
+  #held() {
+    return [this.element, ...this.element.children].filter((held) => held.hasAttribute("data-swelling"))
+      .map((held) => [held, HELD.map((property) => held.style.getPropertyValue(property))])
+  }
+
+  /**
+   * Holds again what a Turbo morph let go of under the pointer.
+   *
+   * @param {[HTMLElement, string[]][]} held - as #held said before the morph
+   * @returns {void}
+   */
+  #holdAgain(held) {
+    for (const [element, sizes] of held) {
+      element.setAttribute("data-swelling", "")
+      HELD.forEach((property, index) => element.style.setProperty(property, sizes[index]))
     }
   }
 }

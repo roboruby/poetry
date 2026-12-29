@@ -3,6 +3,7 @@ import { Application } from "@hotwired/stimulus"
 import { registerPoetryAgent } from "@poetry/agent"
 import { stripToolAttributes } from "@poetry/agent/webmcp_form_controller"
 import { announce } from "@poetry/controllers/helpers/announce"
+import { morphChildren } from "../../../poetry-core/test/javascript/support/morph.js"
 
 // The live region is poetry-core's; what matters here is what the controller says into it.
 vi.mock("@poetry/controllers/helpers/announce", () => ({ acquire: vi.fn(), release: vi.fn(), announce: vi.fn() }))
@@ -224,6 +225,20 @@ describe("poetry--agent--webmcp-form and the browser's tool events", () => {
     expect(form().getAttribute("data-webmcp-agent")).toBe("active")
     await answer
     await flush()
+    expect(form().hasAttribute("data-webmcp-agent")).toBe(false)
+  })
+
+  it("keeps the marker through a morph of the page, and wears none it was not given", async () => {
+    const served = document.body.innerHTML
+    await morphChildren(document.body, served)
+    expect(form().hasAttribute("data-webmcp-agent")).toBe(false)
+
+    fire("toolactivated", "find_contact")
+    await morphChildren(document.body, served)
+    expect(form().getAttribute("data-webmcp-agent")).toBe("active")
+
+    fire("toolcancel", "find_contact")
+    await morphChildren(document.body, served)
     expect(form().hasAttribute("data-webmcp-agent")).toBe(false)
   })
 

@@ -21,6 +21,8 @@
 - `poetry_layout_group` keeps the corners' shape while the moving element is scaled, starts a change made in the middle of a move from where the element is, and draws the first move of a page at its starting place at once. It gives back inline styles the element had of its own.
 - A settled spring's value no longer goes into Turbo's page cache, so a page restored from it shows no swollen dock item or leaning card.
 - `poetry_typewriter` and `poetry_scramble` keep the text a live update (a Turbo morph) brings. When the server changed the text while the page was open, a screen reader heard the new text and the page went back to drawing the old one: at the end of the effect, and again as the page was left. The effect now plays the new text and ends on it. An update that repeats the text does not start the effect over, and under reduced motion the new text shows at once.
+- Effects keep what they drew through a live update (a Turbo morph). An update that changed nothing blanked `poetry_particles`, `poetry_globe` and `poetry_confetti` or drew them at the wrong size, set `poetry_scroll_progress`, `poetry_text_reveal`, `poetry_parallax` and `poetry_spotlight_card` back to their start until the next scroll or move, and dropped a tilt, a magnet's pull, a dock's swell or a dragged element's place.
+- `poetry_marquee` stays paused, or running, as a person left it through a live update, and `poetry_swipe_cards` does not bring back a card a person swiped away.
 
 ## [0.2.0] - 2026-12-15
 

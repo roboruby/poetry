@@ -1,0 +1,85 @@
+<%# What a controller marks on its own elements, a section each. The marks
+    cookie (a or b) is what the server renders: in b the accordion, the
+    tabs, the panels' sizes, the disclosure and the sidebar are others. %>
+<% other = @marks == "b" %>
+<div class="mx-auto flex max-w-xl flex-col gap-6 p-8">
+  <section id="mark-accordion">
+    <%= poetry_accordion(id: "gate-accordion", open: [other ? "three" : "one"]) do |accordion| %>
+      <% %w[one two three].each { |value| accordion.with_item(value: value, title: value) { "Item #{value}" } } %>
+    <% end %>
+  </section>
+
+  <%# No id: a refresh brings the triggers and the panels in as new elements. %>
+  <section id="mark-nameless">
+    <%= poetry_accordion(open: %w[one]) do |accordion| %>
+      <% %w[one two].each { |value| accordion.with_item(value: value, title: value) { "Item #{value}" } } %>
+    <% end %>
+  </section>
+
+  <section id="mark-tabs">
+    <%= poetry_tabs(id: "gate-mark-tabs", label: "Marked tabs", default: other ? "three" : "one") do |tabs| %>
+      <% %w[one two three].each { |value| tabs.with_tab(value, value: value) { "Pane #{value}" } } %>
+    <% end %>
+  </section>
+
+  <section id="mark-collapsible">
+    <%= poetry_collapsible(id: "gate-mark-collapsible", open: !other) do |collapsible| %>
+      <% collapsible.with_trigger(variant: :ghost, size: :sm) { "Details" } %>
+      <p>Body</p>
+    <% end %>
+  </section>
+
+  <section id="mark-carousel">
+    <%= poetry_carousel(label: "Pictures", class: "mx-14 w-64") do |carousel| %>
+      <% 3.times { |n| carousel.with_item { tag.div("Slide #{n + 1}", class: "aspect-video border") } } %>
+    <% end %>
+  </section>
+
+  <section id="mark-resizable">
+    <%= poetry_resizable(class: "h-24 rounded-lg border") do |group| %>
+      <% group.with_panel(default_size: other ? 30 : 60, min_size: 10) { "Left" } %>
+      <% group.with_panel(default_size: other ? 70 : 40) { "Right" } %>
+    <% end %>
+  </section>
+
+  <section id="mark-transcript">
+    <%= poetry_message_scroller(id: "gate-transcript", class: "h-40 rounded-lg border") do %>
+      <% 12.times do |n| %>
+        <%= poetry_message_scroller_item(id: "gate-row-#{n}") { tag.p("Row #{n}", class: "p-4") } %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section id="mark-command">
+    <%= poetry_command(id: "gate-command", "aria-label": "Commands") do |command| %>
+      <% command.with_group(heading: "All") do |group| %>
+        <% %w[calendar calculator mail].each { |value| group.with_item(value: value) { value } } %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section id="mark-search"><%= poetry_search_field(name: "q", label: "Search", id: "gate-search") %></section>
+
+  <section id="mark-secret"><%= poetry_sensitive_input(name: "key", label: "Key", value: "s3cret", id: "gate-secret") %></section>
+
+  <section id="mark-tags">
+    <%= poetry_tag_group(label: "Topics", id: "gate-tags") { |group| group.with_tag(value: "ruby") { "Ruby" } } %>
+  </section>
+
+  <section id="mark-density">
+    <%= poetry_radio_group(name: "density", value: "one", label: "Density", id: "gate-density") do |group| %>
+      <% %w[one two].each { |value| group.with_item(value: value, label: value) } %>
+    <% end %>
+  </section>
+
+  <section id="mark-files">
+    <%= poetry_file_input(name: "photos", upload: :immediate, direct_upload_url: "/uploads", "aria-label": "Photos", id: "gate-files") %>
+  </section>
+
+  <section id="mark-sidebar" class="h-64 overflow-hidden">
+    <%= poetry_sidebar(collapsible: :icon, open: !other) do |shell| %>
+      <% shell.with_nav { poetry_sidebar_content { "Places" } } %>
+      <% shell.with_inset { poetry_sidebar_trigger } %>
+    <% end %>
+  </section>
+</div>

@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { afterMorph } from "@poetry/charts/live/after_morph"
 import { applyCartesian, applyFit, fittedSize } from "@poetry/charts/live/renderer"
 import { captureGeometry, matchJobs, applyJobs, finishJobs } from "@poetry/charts/motion/flip"
 import { tween } from "@poetry/charts/motion/tween"
@@ -24,6 +25,10 @@ import { prefersReducedMotion } from "@poetry/charts/motion/reduced"
  * so it serves fresh values mid-stream. Under reduced motion (data-motion
  * on <html>, then the system's prefers-reduced-motion) every update snaps.
  *
+ * After a Turbo morph a chart keeps the window a person zoomed to and the
+ * series they hid, over the data the server sent, until the server itself
+ * renders another window or hides others than it did last.
+ *
  * A chart that is also fit: true is laid out at the size the fit
  * controller measured (its viewBox), and a resize lays it out again at
  * once through relayout.
@@ -43,12 +48,15 @@ export default class ChartLiveController extends Controller {
     this.svg = this.element.querySelector('[data-slot="chart-svg"]')
     if (!this.svg || !this.hasPayloadTarget) return
 
+    this.served ??= this.#viewOf(this.#payload())
+    this.stopMorphs = afterMorph(this.element, (view) => this.#keepView(view), () => this.#viewOf(this.#payload()))
     this.observer = new MutationObserver((records) => this.#payloadChanged(records))
     this.observer.observe(this.element, { subtree: true, childList: true, characterData: true })
   }
 
   /** Stops the observer and abandons any in-flight tween. */
   disconnect() {
+    this.stopMorphs?.()
     this.observer?.disconnect()
     this.observer = null
     this.cancel?.()
@@ -75,12 +83,7 @@ export default class ChartLiveController extends Controller {
   setWindow(window) {
     const payload = this.#payload()
     payload.frame.window = window
-    this.writing = true
-    try {
-      this.payloadTarget.textContent = JSON.stringify(payload)
-    } finally {
-      queueMicrotask(() => { this.writing = false })
-    }
+    this.#writePayload(payload)
     this.#render(payload, { animate: false })
   }
 
@@ -98,18 +101,11 @@ export default class ChartLiveController extends Controller {
     if (this.hiddenKeys.has(key)) this.hiddenKeys.delete(key)
     else this.hiddenKeys.add(key)
 
-    for (const item of this.element.querySelectorAll('[data-slot="chart-legend-item"][data-key]')) {
-      item.toggleAttribute("data-hidden", this.hiddenKeys.has(item.dataset.key))
-    }
+    this.#markLegend()
 
     const payload = this.#payload()
     payload.frame.hidden = [...this.hiddenKeys]
-    this.writing = true
-    try {
-      this.payloadTarget.textContent = JSON.stringify(payload)
-    } finally {
-      queueMicrotask(() => { this.writing = false })
-    }
+    this.#writePayload(payload)
     this.#render(payload)
   }
 
@@ -141,16 +137,71 @@ export default class ChartLiveController extends Controller {
   update(data) {
     const payload = this.#payload()
     payload.spec.data = data
+    this.#writePayload(payload)
+    this.#render(payload)
+  }
+
+  // -- internals -------------------------------------------------------------
+
+  /**
+   * Rewrites the payload script, without hearing it as a new one.
+   *
+   * @param {Object} payload
+   */
+  #writePayload(payload) {
     this.writing = true
     try {
       this.payloadTarget.textContent = JSON.stringify(payload)
     } finally {
       queueMicrotask(() => { this.writing = false })
     }
-    this.#render(payload)
   }
 
-  // -- internals -------------------------------------------------------------
+  /** Marks the legend's items for the hidden series. */
+  #markLegend() {
+    for (const item of this.element.querySelectorAll('[data-slot="chart-legend-item"][data-key]')) {
+      item.toggleAttribute("data-hidden", this.hiddenKeys.has(item.dataset.key))
+    }
+  }
+
+  /**
+   * What of the data a payload shows.
+   *
+   * @param {Object} payload
+   * @param {Object} payload.frame
+   * @returns {{ window: string, hidden: string }} the window and the
+   *   hidden series, as JSON, "null" and "[]" for all of it
+   */
+  #viewOf({ frame }) {
+    return { window: JSON.stringify(frame.window ?? null), hidden: JSON.stringify(frame.hidden ?? []) }
+  }
+
+  /**
+   * Puts the view that stood before a morph over the payload it brought,
+   * each half only where the server's own is what it was last.
+   *
+   * @param {{ window: string, hidden: string }} view - as #viewOf said before the morph
+   */
+  #keepView(view) {
+    this.svg = this.element.querySelector('[data-slot="chart-svg"]') ?? this.svg
+    if (!this.hasPayloadTarget) return
+
+    const payload = this.#payload()
+    const served = this.#viewOf(payload)
+    const kept = { ...served }
+    for (const half of ["window", "hidden"]) if (served[half] === this.served[half]) kept[half] = view[half]
+    this.served = served
+    this.hiddenKeys = new Set(JSON.parse(kept.hidden))
+    this.#markLegend()
+    if (kept.window === served.window && kept.hidden === served.hidden) return
+
+    const last = payload.spec.data.length - 1
+    const window = JSON.parse(kept.window)
+    payload.frame.window = window && [Math.min(window[0], Math.max(0, last - 1)), Math.min(window[1], last)]
+    payload.frame.hidden = [...this.hiddenKeys]
+    this.#writePayload(payload)
+    this.#render(payload, { animate: false })
+  }
 
   // The script-replacement channel: react only to mutations touching the
   // payload script (the renderer's own coordinates rewrite passes by).

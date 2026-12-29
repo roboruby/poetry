@@ -1,4 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
+import { useListen } from "@poetry/controllers/behaviors/listen"
+import { useMorphSettle, useMorphStyle } from "@poetry/controllers/behaviors/morph_settle"
+import { releaseAttributes } from "@poetry/controllers/helpers/morph_guard"
 import { teardown, scopeOf } from "@poetry/controllers/helpers/scope"
 import { useDrag } from "@poetry/motion/behaviors/drag"
 import { useAnimate } from "@poetry/motion/behaviors/animate"
@@ -12,7 +15,8 @@ import { prefersReducedMotion } from "@poetry/motion/policy"
  * arrow keys on the focused stack and the swipeLeft and swipeRight actions
  * do the same without a pointer. When the last card goes, the stack is
  * marked data-empty and dispatches :empty. Reduced motion still drags and
- * dismisses, without the flight.
+ * dismisses, without the flight. Under a Turbo morph a card swiped away
+ * stays away for as long as the server renders that card.
  */
 export default class SwipeCardsController extends Controller {
   static targets = ["card"]
@@ -24,6 +28,9 @@ export default class SwipeCardsController extends Controller {
     threshold: { type: Number, default: 100 }
   }
 
+  // Each card swiped away, and whether it is hidden yet or still in flight.
+  #gone = new Map()
+
   /**
    * Makes the top card swipeable and listens for the arrow keys.
    *
@@ -31,7 +38,10 @@ export default class SwipeCardsController extends Controller {
    */
   connect() {
     this.#mark()
+    useListen(this, this.element, "turbo:before-morph-element", (event) => this.#morphReaches(event))
+    useMorphSettle(this, () => this.#settle())
     for (const card of this.cardTargets) {
+      useMorphStyle(this, card, ["--swipe-rotate"])
       useDrag(this, card, {
         axis: "x",
         onMove: ({ x }) => card.style.setProperty("--swipe-rotate", `${x / 20}deg`),
@@ -91,6 +101,7 @@ export default class SwipeCardsController extends Controller {
   async #dismiss(card, direction, from) {
     if (card.hasAttribute("data-dismissed")) return
     card.setAttribute("data-dismissed", direction)
+    this.#gone.set(card, { direction, hidden: false })
     const index = this.cardTargets.indexOf(card)
     this.dispatch("swipe", { detail: { direction, card, index } })
     if (!prefersReducedMotion()) {
@@ -100,12 +111,46 @@ export default class SwipeCardsController extends Controller {
       }, { duration: "normal" }).finished
     }
     card.hidden = true
+    if (this.#gone.has(card)) this.#gone.set(card, { direction, hidden: true })
     for (const name of ["--swipe-rotate", "--motion-drag-x", "--motion-drag-y", "translate"]) card.style.removeProperty(name)
     this.#mark()
     if (!this.#top()) {
       this.element.setAttribute("data-empty", "")
       this.dispatch("empty")
     }
+  }
+
+  /**
+   * Lets go of a swiped card whose element a morph is making another
+   * card: one under another id, or under none and with other text.
+   *
+   * @param {CustomEvent} event - turbo:before-morph-element
+   */
+  #morphReaches(event) {
+    const card = event.target
+    const next = event.detail?.newElement
+    if (!next || !this.#gone.has(card)) return
+    if (card.id === next.id && (card.id || card.textContent.trim() === next.textContent.trim())) return
+
+    this.#gone.delete(card)
+    releaseAttributes(card, ["hidden"])
+  }
+
+  /**
+   * After a morph: the cards swiped away are away, the top one is marked,
+   * and the stack is empty or it is not. Nobody swiped, so nothing is told.
+   */
+  #settle() {
+    for (const [card, { direction, hidden }] of this.#gone) {
+      if (!this.element.contains(card)) {
+        this.#gone.delete(card)
+        continue
+      }
+      card.setAttribute("data-dismissed", direction)
+      if (hidden) card.hidden = true
+    }
+    this.#mark()
+    this.element.toggleAttribute("data-empty", !this.#top())
   }
 
   // Marks the card on top, the one that takes the pointer.

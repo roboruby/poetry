@@ -1,6 +1,10 @@
 import { Controller } from "@hotwired/stimulus"
+import { useMorphStyle } from "@poetry/controllers/behaviors/morph_settle"
 import { teardown, scopeOf } from "@poetry/controllers/helpers/scope"
 import { usePointer } from "@poetry/motion/behaviors/pointer"
+
+// What the stylesheet draws the glow from.
+const GLOW = ["--spotlight-x", "--spotlight-y", "--spotlight-opacity"]
 
 /**
  * Spotlight card: a soft glow follows a fine pointer across the card. The
@@ -18,7 +22,7 @@ export default class SpotlightCardController extends Controller {
   connect() {
     const style = this.element.style
     const clear = () => {
-      for (const name of ["--spotlight-x", "--spotlight-y", "--spotlight-opacity"]) style.removeProperty(name)
+      for (const name of GLOW) style.removeProperty(name)
     }
     usePointer(this, this.element, ({ x, y }) => {
       const { width, height } = this.element.getBoundingClientRect()
@@ -27,6 +31,7 @@ export default class SpotlightCardController extends Controller {
       style.setProperty("--spotlight-opacity", "1")
     }, { onLeave: clear })
     scopeOf(this).defer(clear)
+    useMorphStyle(this, this.element, GLOW)
   }
 
   /**

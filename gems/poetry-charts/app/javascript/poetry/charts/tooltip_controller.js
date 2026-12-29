@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { afterMorph } from "@poetry/charts/live/after_morph"
 
 // Pixels between the pointer and the box that follows it.
 const POINTER_GAP = 10
@@ -32,11 +33,24 @@ export default class ChartTooltipController extends Controller {
   }
 
   /**
-   * Parses the embedded coordinates payload and (once) wires the sync
-   * listener. refresh() re-enters here when the live renderer rewrites
-   * the payload.
+   * Parses the embedded coordinates payload and wires the sync listener.
+   * After a Turbo morph the box a reader has open is filled and placed
+   * again from the new payload.
    */
   connect() {
+    this.#read()
+    this.stopMorphs = afterMorph(this.element, () => this.#settle())
+
+    // Synced charts: same-group tooltips follow each other's active
+    // index over a window event.
+    if (this.syncValue && !this.onSync) {
+      this.onSync = (event) => this.#applySync(event)
+      window.addEventListener("poetry-chart:sync", this.onSync)
+    }
+  }
+
+  /** Reads the embedded coordinates payload, with nothing active. */
+  #read() {
     const payload = JSON.parse(this.dataTarget.textContent)
     this.layout = payload.layout
     this.centers = (this.layout === "horizontal" ? payload.y : payload.x) ?? []
@@ -51,17 +65,21 @@ export default class ChartTooltipController extends Controller {
     // Band geometry (band-scale charts) for the hover cursor rect.
     this.band = payload.band ?? null
     this.activeIndex = null
-
-    // Synced charts: same-group tooltips follow each other's active
-    // index over a window event.
-    if (this.syncValue && !this.onSync) {
-      this.onSync = (event) => this.#applySync(event)
-      window.addEventListener("poetry-chart:sync", this.onSync)
-    }
   }
 
-  /** Unwires the sync listener. */
+  /** Shows the open box again as a morph left the chart, and tells no one. */
+  #settle() {
+    const index = this.activeIndex
+    this.#read()
+    if (index == null) return
+
+    if (index < this.count) this.#draw(index)
+    else this.#clear()
+  }
+
+  /** Unwires the morph and sync listeners. */
   disconnect() {
+    this.stopMorphs?.()
     if (this.onSync) {
       window.removeEventListener("poetry-chart:sync", this.onSync)
       this.onSync = null
@@ -151,7 +169,7 @@ export default class ChartTooltipController extends Controller {
    */
   refresh() {
     const index = this.activeIndex
-    this.connect()
+    this.#read()
     if (index != null && index < this.count) this.show(index)
     else if (index != null) this.leave()
   }
@@ -173,13 +191,18 @@ export default class ChartTooltipController extends Controller {
    * pointerleave action and Escape's landing).
    */
   leave() {
+    this.#clear()
+    this.dispatch("hide")
+    this.#broadcastSync(null)
+  }
+
+  /** Hides the box and every active mark. */
+  #clear() {
     this.activeIndex = null
     this.pointer = null
     this.tooltipTarget.hidden = true
     this.#reflect(null)
     this.#cursor(null)
-    this.dispatch("hide")
-    this.#broadcastSync(null)
   }
 
   /**
@@ -192,6 +215,17 @@ export default class ChartTooltipController extends Controller {
   show(index) {
     if (index == null || index < 0 || index >= this.count) return
 
+    this.#draw(index)
+    this.dispatch("show", { detail: { index } })
+    this.#broadcastSync(index)
+  }
+
+  /**
+   * Fills and places the box for an index, and marks what is active.
+   *
+   * @param {number} index
+   */
+  #draw(index) {
     this.activeIndex = index
     const tooltip = this.tooltipTarget
     tooltip.hidden = false
@@ -223,8 +257,6 @@ export default class ChartTooltipController extends Controller {
     this.#position(index)
     this.#reflect(index)
     this.#cursor(index)
-    this.dispatch("show", { detail: { index } })
-    this.#broadcastSync(index)
   }
 
   // The hover cursor: the server pre-renders a

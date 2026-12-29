@@ -327,6 +327,7 @@ export default class TreeController extends Controller {
       if (this.#left) this.#putBack(this.#left)
       else this.#applyVisibility()
       this.#left = null
+      this.#markDragged()
       for (const row of this.#rows()) {
         if (this.#expandable(row)) this.#markFolder(row)
       }
@@ -359,8 +360,13 @@ export default class TreeController extends Controller {
       stopKeys: useListen(this, document, "keydown", (keyEvent) => this.#dragKey(keyEvent))
     }
     this.#edges.hold()
-    row.setAttribute("data-dragging", "")
-    this.element.setAttribute("data-dragging", "")
+    this.#markDragged()
+  }
+
+  /** Marks the row held and the tree as dragging. */
+  #markDragged() {
+    this.#drag?.row.setAttribute("data-dragging", "")
+    if (this.#drag) this.element.setAttribute("data-dragging", "")
   }
 
   /**

@@ -8,6 +8,7 @@
 - A chart drawn by Chart.js (`engine: "chartjs"`) follows the motion setting as the others do: `data-motion` on `<html>`, then the system's. It animated whatever either said, since no stylesheet reaches a canvas. Where motion is reduced its entrance, its updates, its hover and its tooltip are drawn at once; a setting that changes while the page is open is followed from then on, and an entrance under way ends where it was going. Elsewhere it moves as before, by Chart.js's own defaults. An adapter of your own can do the same: `render` is given `prefersReducedMotion()` beside `resolveColor`, and an optional `motionChanged(instance, spec, helpers)` is called when the answer changes.
 - A chart drawn by another engine (`poetry_adapter_chart`, or whatever mounts the `adapter` controller) stays through a live update (a Turbo morph), and is drawn again when the update brings another spec or engine. Any live update took the drawing away and left an empty box.
 - A vertical bar chart cuts each category label with an ellipsis to the band under its bar, so long names no longer run into each other or past the edges of the chart. The tooltip still names the category in full. A chart laid out again in the browser (`fit: true`, or a live update) cuts at the size it draws.
+- A live update (a Turbo morph) keeps what a person did to a chart: the window they zoomed to and the series they hid stay, over the data the update brings. An open tooltip was emptied and hidden, and the window's sliders lost the words a screen reader says; both now stand.
 
 ## [0.2.0] - 2026-12-15
 

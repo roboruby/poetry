@@ -102,6 +102,11 @@ class MorphStateGateController < ApplicationController
     panel_cookies
   end
 
+  # What controllers mark on their own elements, by the marks cookie.
+  def marks
+    @marks = cookies[:marks].presence || "a"
+  end
+
   def save
     cookies[:details] = params[:details].presence || "1"
     redirect_to "/mgate", status: :see_other

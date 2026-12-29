@@ -2,6 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 import { teardown, scopeOf } from "@poetry/controllers/helpers/scope"
 import { useInterval, useTimeout } from "@poetry/controllers/behaviors/interval"
 import { useBeforeCache } from "@poetry/controllers/behaviors/before_cache"
+import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
 import { presenceMotionMs } from "@poetry/controllers/helpers/presence"
 import { prefersReducedMotion } from "@poetry/motion/policy"
 
@@ -65,6 +66,10 @@ export default class WordRotateController extends Controller {
     const reset = () => show(0, { turn: false })
     scope.defer(reset)
     useBeforeCache(this, reset)
+    // The word on its way out goes on leaving through a morph.
+    useMorphSettle(this, (leaving) => leaving?.setAttribute("data-ending-style", ""), {
+      note: () => words.find((word) => word.hasAttribute("data-ending-style"))
+    })
     for (const type of ["pointerenter", "focusin"]) scope.listen(this.element, type, () => { paused = true })
     for (const type of ["pointerleave", "focusout"]) scope.listen(this.element, type, () => { paused = false })
 

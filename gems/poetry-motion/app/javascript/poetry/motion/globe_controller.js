@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { teardown, scopeOf } from "@poetry/controllers/helpers/scope"
 import { useMeasure } from "@poetry/controllers/behaviors/measure"
+import { useCanvasThroughMorphs } from "@poetry/motion/behaviors/canvas"
 import { useFrame } from "@poetry/motion/behaviors/frame"
 import { loadGlobe } from "@poetry/motion/load_engine"
 import { prefersReducedMotion } from "@poetry/motion/policy"
@@ -34,6 +35,7 @@ export default class GlobeController extends Controller {
 
     const canvas = this.canvasTarget
     const scope = scopeOf(this)
+    useCanvasThroughMorphs(this, canvas)
     let globe = null
     let stopped = false
     let phi = 0

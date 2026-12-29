@@ -1,5 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
-import { setState, stateOf } from "@poetry/controllers/helpers/state"
+import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
+import { teardown } from "@poetry/controllers/helpers/scope"
+import { markState, setState, stateOf } from "@poetry/controllers/helpers/state"
 import { enterPresence, exitPresence, presenceMotionMs } from "@poetry/controllers/helpers/presence"
 
 // Base UI's Collapsible.Panel size vars. A CSS transition cannot run to or
@@ -32,18 +34,64 @@ export default class extends Controller {
 
   /**
    * Seeds the pair from the Value default when no other layer wrote it,
-   * then reflects the current state onto the optional targets.
+   * then reflects the current state onto the optional targets, now and
+   * after a Turbo morph.
    */
   connect() {
     if (!stateOf(this.element)) setState(this.element, this.stateValue)
     if (this.hasContentTarget) this.#rest(this.contentTarget) // a restored snapshot may carry a mid-flight size
     this.#reflect(stateOf(this.element))
+    useMorphSettle(this, (moving) => this.#settle(moving), { note: () => this.#movingBy() })
   }
 
   /** Abandons any exit animation still holding the content. */
   disconnect() {
     this.#cancelExit?.()
     this.#cancelRest?.()
+    teardown(this)
+  }
+
+  /**
+   * Makes the trigger and the content say what the element says once a
+   * morph has passed: open or closed as the person left it, or the
+   * server's. Content on its way open or shut goes on, with the size it
+   * moves by.
+   *
+   * @param {{ content: HTMLElement, sizes: string[] } | null} moving - as
+   *   #movingBy said before the morph
+   */
+  #settle(moving) {
+    if (!stateOf(this.element)) markState(this.element, this.stateValue)
+
+    const open = stateOf(this.element) === "open"
+
+    if (this.hasTriggerTarget) {
+      this.triggerTarget.setAttribute("aria-expanded", String(open))
+      markState(this.triggerTarget, open ? "panel-open" : "panel-closed")
+    }
+    if (!this.hasContentTarget) return
+    if (moving?.content === this.contentTarget) {
+      if (this.#leaving) this.contentTarget.setAttribute("data-ending-style", "")
+      ;[PANEL_HEIGHT, PANEL_WIDTH].forEach((name, index) => this.contentTarget.style.setProperty(name, moving.sizes[index]))
+      return
+    }
+
+    markState(this.contentTarget, open ? "open" : "closed")
+    if (this.contentTarget.hasAttribute("hidden") === open) this.contentTarget.hidden = !open
+    this.#rest(this.contentTarget)
+  }
+
+  /**
+   * The content on its way open or shut with the sizes it moves by.
+   *
+   * @returns {{ content: HTMLElement, sizes: string[] } | null} null at rest
+   */
+  #movingBy() {
+    if (!this.hasContentTarget || !(this.#leaving || this.#cancelRest)) return null
+
+    const content = this.contentTarget
+
+    return { content, sizes: [PANEL_HEIGHT, PANEL_WIDTH].map((name) => content.style.getPropertyValue(name)) }
   }
 
   /** The toggle action: open when closed, close when open. */
@@ -61,6 +109,7 @@ export default class extends Controller {
     setState(this.element, "open")
     this.#cancelExit?.()
     this.#cancelExit = null
+    this.#leaving = null
     if (this.hasContentTarget) {
       const content = this.contentTarget
       const fresh = content.hidden
@@ -94,9 +143,11 @@ export default class extends Controller {
       // Flush the measured size into the computed style first: otherwise
       // the transition starts from auto and the panel snaps shut.
       void content.offsetHeight
+      this.#leaving = content
       this.#cancelExit = exitPresence(content, {
         onRemove: () => {
           content.hidden = true
+          this.#leaving = null
           this.#cancelExit = null
           this.#rest(content)
         }
@@ -107,6 +158,7 @@ export default class extends Controller {
 
   #cancelExit
   #cancelRest
+  #leaving = null // the content whose exit is running
 
   /**
    * Writes the panel's scroll size into the size vars, unhiding it for

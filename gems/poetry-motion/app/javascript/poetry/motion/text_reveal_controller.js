@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { teardown, scopeOf } from "@poetry/controllers/helpers/scope"
 import { useBeforeCache } from "@poetry/controllers/behaviors/before_cache"
+import { useMorphStyle } from "@poetry/controllers/behaviors/morph_settle"
 import { useScrollValue } from "@poetry/motion/behaviors/scroll_value"
 
 /**
@@ -22,6 +23,7 @@ export default class TextRevealController extends Controller {
       target: this.element, offset: ["start end", "center center"]
     })
     useBeforeCache(this, clear)
+    useMorphStyle(this, this.element, ["--reveal-progress"])
     scopeOf(this).defer(clear)
   }
 

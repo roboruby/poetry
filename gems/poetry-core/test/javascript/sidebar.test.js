@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
 import { prepareMorph } from "@poetry/controllers/helpers/morph_panels"
+import { morphChildren } from "./support/morph"
 /* eslint-disable no-unused-vars */
 
 // poetry--core--sidebar JS-unit: the collapse state machine. What this
@@ -281,5 +282,24 @@ describe("poetry--core--sidebar mobile", () => {
     el("trigger").click()
     expect(el("sidebar").getAttribute("data-state")).toBe("collapsed")
     expect(readCookie()).toBe("false")
+  })
+
+  it("a morph leaves the column as a person set it until the server renders another", async () => {
+    application = await mount({ open: true, collapsible: "icon" })
+    const toggles = []
+
+    el("trigger").click()
+    document.addEventListener("poetry:sidebar:toggle", (event) => toggles.push(event.detail.open))
+    await nextFrame()
+    await morphChildren(document.body, markup({ open: true, collapsible: "icon" }))
+    expect(state()).toEqual({ state: "collapsed", collapsible: "icon" })
+    expect(el("wrapper").getAttribute("data-poetry--core--sidebar-open-value")).toBe("false")
+
+    // A server that reads the cookie says what the person did; then it opens the column itself.
+    await morphChildren(document.body, markup({ open: false, collapsible: "icon" }))
+    expect(state().state).toBe("collapsed")
+    await morphChildren(document.body, markup({ open: true, collapsible: "icon" }))
+    expect(state()).toEqual({ state: "expanded", collapsible: "" })
+    expect(toggles).toEqual([])
   })
 })

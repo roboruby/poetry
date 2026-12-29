@@ -225,7 +225,7 @@
     }
   },
   "poetry--motion--marquee": {
-    "doc": "Marquee: the loop itself is CSS (the motion stylesheet), so this controller never loads the engine. It owns the pause control: a toggle that holds the loop still, mirrored to data-paused on the marquee and aria-pressed on the button. Hover and focus inside pause it too, in CSS.",
+    "doc": "Marquee: the loop itself is CSS (the motion stylesheet), so this controller never loads the engine. It owns the pause control: a toggle that holds the loop still, mirrored to data-paused on the marquee and aria-pressed on the button. Hover and focus inside pause it too, in CSS. Under a Turbo morph a loop a person held or let go stays so until the server renders it another way than it did last.",
     "targets": [
       "pause"
     ],
@@ -237,11 +237,15 @@
       }
     },
     "methods": [
+      "connect",
+      "disconnect",
       "pausedValueChanged",
       "toggle"
     ],
     "events": [],
     "method_docs": {
+      "connect": "Keeps the pause through morphs.",
+      "disconnect": "Lets go of the morph.",
       "pausedValueChanged": "Mirrors the paused state to the marquee and the control.",
       "toggle": "Pauses a running loop or resumes a paused one."
     }
@@ -434,7 +438,7 @@
     }
   },
   "poetry--motion--swipe-cards": {
-    "doc": "Swipe cards: a stack whose top card drags sideways. Past the threshold it flies off that way, is hidden, and the stack dispatches poetry--motion--swipe-cards:swipe with { direction, card, index } so the host can record the choice; short of it, the card springs back. The arrow keys on the focused stack and the swipeLeft and swipeRight actions do the same without a pointer. When the last card goes, the stack is marked data-empty and dispatches :empty. Reduced motion still drags and dismisses, without the flight.",
+    "doc": "Swipe cards: a stack whose top card drags sideways. Past the threshold it flies off that way, is hidden, and the stack dispatches poetry--motion--swipe-cards:swipe with { direction, card, index } so the host can record the choice; short of it, the card springs back. The arrow keys on the focused stack and the swipeLeft and swipeRight actions do the same without a pointer. When the last card goes, the stack is marked data-empty and dispatches :empty. Reduced motion still drags and dismisses, without the flight. Under a Turbo morph a card swiped away stays away for as long as the server renders that card.",
     "targets": [
       "card"
     ],

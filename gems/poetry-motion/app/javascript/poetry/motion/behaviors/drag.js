@@ -3,6 +3,7 @@
 // to its own style unless onEnd keeps it (returns true). Dragging is
 // direct manipulation, so it works under reduced motion; only the spring
 // back is skipped there.
+import { useMorphSettle, useMorphStyle } from "@poetry/controllers/behaviors/morph_settle"
 import { scopeOf } from "@poetry/controllers/helpers/scope"
 import { useSpring } from "@poetry/motion/behaviors/spring"
 import { prefersReducedMotion } from "@poetry/motion/policy"
@@ -81,6 +82,9 @@ export function useDrag(controller, element, options = {}) {
     element.style.removeProperty("--motion-drag-y")
     element.style.removeProperty("translate")
   }
+  // What was dropped here stays here, and a drag goes on, through a morph.
+  useMorphStyle(controller, element, ["translate"])
+  useMorphSettle(controller, () => { if (start) element.dataset.dragging = "" })
   const undo = scope.defer(() => {
     delete element.dataset.dragging
     settle()

@@ -131,6 +131,9 @@
 - The `questionnaire` controller's left and right arrow keys follow the reading direction. Under `dir="rtl"` the right arrow goes back, as the Previous button on that side does, and the left arrow goes on.
 - The `resizable` controller sends a horizontal group's handle to the side of the arrow key pressed, and with the pointer that drags it, where text runs right to left. Both went the other way.
 - The `combobox` controller's left and right arrow keys go to the chip on their side where text runs right to left. From the start of the input ArrowRight goes to the last chip there, and ArrowLeft is left to the text.
+- A live update (a Turbo morph of the page, a frame or a stream) no longer strips what a controller wrote on its own elements. The server cannot render those marks, so an update that changed nothing took them away, and nothing put them back until a person next pressed something. The `accordion`, `state`, `carousel`, `message-scroller`, `roving-focus`, `tabs`, `resizable`, `command`, `search-field`, `sensitive-input`, `sidebar`, `file-input`, `scroll-spy`, `tag-group`, `clipboard-text`, `dictation`, `reorderable-list` and `tree` controllers now say after any update what is true of the state that stands. They send no event for it.
+- `behaviors/morph_settle.js`, for a controller of your own that marks its elements: `useMorphSettle(controller, settle, { note })` calls `settle` once after each morph that touched the controller's element, with what `note` read just before it. `useMorphStyle(controller, element, properties)` keeps inline style properties a script set.
+- The `sidebar` controller sends its `toggle` event when a person or a script opens or closes the column, and no longer when a live update brings another state.
 
 ## [0.2.0] - 2026-12-15
 

@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { useAnnounce } from "@poetry/controllers/behaviors/announce"
 import { useListen } from "@poetry/controllers/behaviors/listen"
+import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
 import { claimAttributes, releaseAttributes } from "@poetry/controllers/helpers/morph_guard"
 import { teardown } from "@poetry/controllers/helpers/scope"
 import { setState } from "@poetry/controllers/helpers/state"
@@ -105,6 +106,7 @@ export default class TagGroupController extends Controller {
     useListen(this, this.element, "focusin", this.#onFocusin)
     useListen(this, this.element, "focusout", this.#onFocusout)
     this.#reflectEmpty()
+    useMorphSettle(this, () => this.#reflectRoot())
 
     if (!this.#selects()) return
 
@@ -407,6 +409,15 @@ export default class TagGroupController extends Controller {
     return rows.slice(index + 1).find(enabled) ??
       rows.slice(0, index).reverse().find(enabled) ??
       null
+  }
+
+  /**
+   * Says again after a morph whether the group is empty, and that it
+   * speaks while focus is in it.
+   */
+  #reflectRoot() {
+    this.#reflectEmpty()
+    this.element.setAttribute("aria-live", this.element.contains(document.activeElement) ? "polite" : "off")
   }
 
   // An empty grid is a group, and a group takes no aria-multiselectable:

@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { useBeforeCache } from "@poetry/controllers/behaviors/before_cache"
 import { useListen } from "@poetry/controllers/behaviors/listen"
+import { useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
 import { useMobile } from "@poetry/controllers/behaviors/mobile"
 import { useScrollLock } from "@poetry/controllers/behaviors/scroll_lock"
 import { placeInMorphs } from "@poetry/controllers/helpers/morph_panels"
@@ -54,6 +55,8 @@ export default class SidebarController extends Controller {
   #mobileOpen = false
   #closingMobile = false
   #scrollLock = null
+  // The open value the server rendered last.
+  #served = null
 
   /**
    * Heals a restored zombie snapshot, reflects the server value once (the
@@ -69,6 +72,8 @@ export default class SidebarController extends Controller {
     // (MutationObserver), so a click's DOM update would lag a frame; the
     // mutators below reflect synchronously instead.
     this.#reflect()
+    this.dispatch("toggle", { prefix: EVENT_PREFIX, detail: { open: this.openValue } })
+    this.#keepThroughMorphs()
 
     useMobile(this, (mobile) => this.#mobileChanged(mobile))
 
@@ -237,6 +242,7 @@ export default class SidebarController extends Controller {
   #set(open) {
     this.openValue = open
     this.#reflect()
+    this.dispatch("toggle", { prefix: EVENT_PREFIX, detail: { open } })
     this.#persist()
   }
 
@@ -247,7 +253,28 @@ export default class SidebarController extends Controller {
       sidebar.setAttribute("data-state", collapsed ? "collapsed" : "expanded")
       sidebar.setAttribute("data-collapsible", collapsed ? this.collapsibleValue : "")
     }
-    this.dispatch("toggle", { prefix: EVENT_PREFIX, detail: { open: this.openValue } })
+  }
+
+  /**
+   * Under a Turbo morph the column stays open or collapsed as a person
+   * left it, until the server renders another than it did last: a server
+   * that reads the cookie then says the same, and one that does not has
+   * said nothing new.
+   */
+  #keepThroughMorphs() {
+    const name = `data-${this.identifier}-open-value`
+
+    this.#served ??= this.element.getAttribute(name)
+    useMorphChoice(this, {
+      choose: (served) => {
+        const next = served.getAttribute(name)
+        const kept = next === this.#served ? this.element.getAttribute(name) : next
+
+        this.#served = next
+        return { [name]: kept }
+      },
+      settle: () => this.#reflect()
+    })
   }
 
   #persist() {

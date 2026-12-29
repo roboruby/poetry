@@ -1,6 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
+import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
 import { collectionItems } from "@poetry/controllers/helpers/collection"
 import { normalize, scoreItem } from "@poetry/controllers/helpers/filter_rank"
+import { teardown } from "@poetry/controllers/helpers/scope"
 
 const INPUT_SELECTOR = '[data-slot="command-input"], [data-slot="combobox-input"], [data-slot="combobox-chip-input"]'
 const LIST_SELECTOR = '[data-slot="command-list"], [data-slot="combobox-list"]'
@@ -99,18 +101,11 @@ export default class CommandController extends Controller {
    * delegation on the list node (the body comments hold the rules).
    */
   connect() {
-    // Reconcile-on-connect (Turbo morph/stream safe): a non-empty input
-    // re-derives visibility + highlight silently (no events for state the
-    // server already declared); an empty input just seats the highlight
-    // (a server-rendered data-highlighted item wins, else first enabled,
-    // or none where autoHighlight seats nothing at rest).
-    if ((this.#input()?.value ?? "") !== "") {
-      this.#pass({ silent: true })
-    } else {
-      this.#seat({ silent: true })
-    }
-
-    this.#syncClear()
+    this.#reconcile()
+    // A morph writes the server's highlight and leaves the query: the
+    // options are filtered by it again, and the highlight goes back to
+    // the option that had it, where that one still shows.
+    useMorphSettle(this, (item) => this.#settle(item), { note: () => this.#highlighted() })
 
     // Portal delegation: Stimulus scopes
     // data-actions to the controller's subtree, so the per-item
@@ -151,6 +146,34 @@ export default class CommandController extends Controller {
 
     this.#listObserver?.disconnect()
     this.#listObserver = null
+    teardown(this)
+  }
+
+  /**
+   * Derives what the engine writes from the input's text, silently (no
+   * events for state the server already declared): a non-empty input
+   * re-derives visibility and highlight, an empty one just seats the
+   * highlight (a server-rendered data-highlighted item wins, else the
+   * first enabled, or none where autoHighlight seats nothing at rest).
+   */
+  #reconcile() {
+    if ((this.#input()?.value ?? "") !== "") this.#pass({ silent: true })
+    else this.#seat({ silent: true })
+
+    this.#syncClear()
+  }
+
+  /**
+   * Reconciles once a morph has passed, and keeps the highlight's place.
+   *
+   * @param {Element|null} item - the option highlighted before the morph
+   */
+  #settle(item) {
+    this.#reconcile()
+    if (!item || !this.#navigableItems().includes(item)) return
+
+    for (const other of this.#items()) if (other !== item) other.removeAttribute("data-highlighted")
+    this.#highlight(item, { silent: true, scroll: false, force: true })
   }
 
   // The list's children changed. A highlight that survived needs nothing;

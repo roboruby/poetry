@@ -1,4 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
+import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
+import { teardown } from "@poetry/controllers/helpers/scope"
 import { announce } from "@poetry/controllers/helpers/announce"
 
 const EVENT_PREFIX = "poetry:clipboard-text"
@@ -32,9 +34,15 @@ export default class ClipboardTextController extends Controller {
     message: String
   }
 
-  /** Clears the copied-beat timer. */
+  /** Keeps the copied beat through a Turbo morph. */
+  connect() {
+    useMorphSettle(this, () => this.element.toggleAttribute("data-copied", Boolean(this.#timer)))
+  }
+
+  /** Clears the copied-beat timer and unwires the morph listener. */
   disconnect() {
-    clearTimeout(this.#timer)
+    this.#rest()
+    teardown(this)
   }
 
   /**
@@ -51,10 +59,17 @@ export default class ClipboardTextController extends Controller {
 
     this.element.toggleAttribute("data-copied", true)
     clearTimeout(this.#timer)
-    this.#timer = setTimeout(() => this.element.removeAttribute("data-copied"), COPIED_MS)
+    this.#timer = setTimeout(() => this.#rest(), COPIED_MS)
 
     if (this.messageValue !== "") announce(this.messageValue)
     this.dispatch("copied", { prefix: EVENT_PREFIX, detail: { text } })
+  }
+
+  /** Ends the copied beat. */
+  #rest() {
+    clearTimeout(this.#timer)
+    this.#timer = null
+    this.element.removeAttribute("data-copied")
   }
 
   #timer

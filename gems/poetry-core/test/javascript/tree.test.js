@@ -2360,6 +2360,17 @@ describe("poetry--core--tree moving rows", () => {
 
   // -- the drag: a line in a gap -----------------------------------------------------------
 
+  it("a morph in the middle of a drag leaves the row and the tree marked", async () => {
+    await mount()
+    pointer("pointerdown", "alpha", middleOf("alpha"))
+    el("row-alpha").removeAttribute("data-dragging")
+    el("tree").removeAttribute("data-dragging")
+    el("tree").dispatchEvent(new CustomEvent("turbo:morph-element", { bubbles: true }))
+    await Promise.resolve()
+
+    expect([el("row-alpha"), el("tree")].map((held) => held.hasAttribute("data-dragging"))).toEqual([true, true])
+  })
+
   it("a held row is marked, with the tree, and nothing moves on the page", async () => {
     await mount()
 

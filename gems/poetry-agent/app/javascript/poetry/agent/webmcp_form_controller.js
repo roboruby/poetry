@@ -1,4 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
+import { teardown } from "@poetry/controllers/helpers/scope"
+import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
 import { acquire, release, announce } from "@poetry/controllers/helpers/announce"
 
 /**
@@ -30,7 +32,8 @@ import { acquire, release, announce } from "@poetry/controllers/helpers/announce
  * and poetry:webmcp:tool-cancelled on it, and announces the fill and the
  * cancel through the shared live region - the agent's fill is a change the
  * person did not make. The marker lasts until the cancel, the person's own
- * submit, or the delivered answer of an agent-invoked submit: Chrome 156
+ * submit, or the delivered answer of an agent-invoked submit, and a Turbo
+ * morph meanwhile leaves it there: Chrome 156
  * (measured 2026-10-30) fires toolactivated AFTER the submit of an
  * autosubmit form, so a submit alone cannot end it. An autosubmit form's
  * fill is announced by nothing here - its submit's answer, and the page
@@ -60,12 +63,15 @@ export default class extends Controller {
     acquire()
     context.addEventListener("toolactivated", this.activated)
     context.addEventListener("toolcancel", this.cancelled)
+    useMorphSettle(this, (marked) => { if (marked) this.element.setAttribute("data-webmcp-agent", "active") },
+                   { note: () => this.element.hasAttribute("data-webmcp-agent") })
   }
 
   /**
    * Stops listening, drops the agent marker and releases the live region.
    */
   disconnect() {
+    teardown(this)
     this.element.removeEventListener("submit", this.submit)
     if (!this.#context) return
     this.#context.removeEventListener("toolactivated", this.activated)

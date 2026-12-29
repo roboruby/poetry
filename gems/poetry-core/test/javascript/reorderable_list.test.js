@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { Application } from "@hotwired/stimulus"
 import { registerPoetryControllers } from "@poetry/controllers"
 import { hasScope } from "@poetry/controllers/helpers/scope"
+import { morphChildren } from "./support/morph"
 
 // poetry--core--reorderable-list JS-unit. What this file proves: a drag by
 // the grip moves the rows it passes around the held row and sends one move
@@ -559,5 +560,19 @@ describe("poetry--core--reorderable-list", () => {
     await frame()
 
     expect(hasScope(controller)).toBe(false)
+  })
+
+  it("a morph in the middle of a drag leaves the row held where the pointer has it", async () => {
+    await mount()
+    pointer("pointerdown", el("grip-a"), middle(0))
+    pointer("pointermove", el("grip-a"), middle(0) + 6)
+    expect(el("reorderable-list-item-a").style.transform).toBe("translateY(6px)")
+    await morphChildren({ children: [el("slides")] }, markup())
+
+    expect(el("reorderable-list-item-a").style.transform).toBe("translateY(6px)")
+    expect([el("reorderable-list-item-a"), el("slides")].map((held) => held.hasAttribute("data-dragging"))).toEqual([true, true])
+    pointer("pointercancel", el("grip-a"), middle(0))
+    await morphChildren({ children: [el("slides")] }, markup())
+    expect(document.querySelector("[data-dragging]")).toBeNull()
   })
 })

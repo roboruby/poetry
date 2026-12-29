@@ -1,5 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
-import { setState } from "@poetry/controllers/helpers/state"
+import { useMorphChoice } from "@poetry/controllers/behaviors/morph_choice"
+import { teardown } from "@poetry/controllers/helpers/scope"
+import { markState, setState } from "@poetry/controllers/helpers/state"
 
 const TRIGGER_SELECTOR = '[data-slot="tabs-trigger"]'
 const PANEL_SELECTOR = '[data-slot="tabs-content"]'
@@ -21,6 +23,10 @@ const EVENT_PREFIX = "poetry:tabs"
  * emitted - no shipped class consumes it (add it with the animated
  * indicator, when something does).
  *
+ * Under a Turbo morph the tab shown is one choice: the one a person went
+ * to stays until the server renders another tab active than it did last,
+ * and then the server's is shown. Triggers and panels agree either way.
+ *
  * Panels are scoped to THIS root (a nested Tabs inside a panel owns its own
  * triggers/panels - the DOM is the registry, same rule as roving-focus).
  */
@@ -35,6 +41,9 @@ export default class TabsController extends Controller {
     activateOnFocus: { type: Boolean, default: true }
   }
 
+  // The tab the server rendered active last.
+  #served = null
+
   /**
    * Reconcile-on-connect: derives the full vocabulary from the
    * server-rendered data-active truth (the body comment holds the rules).
@@ -44,11 +53,33 @@ export default class TabsController extends Controller {
     // truth; aria-selected/tabindex/hidden are (re)derived from it, so a
     // Turbo re-render can never leave mixed vocabularies. No data-active
     // anywhere -> the first enabled trigger becomes active.
-    const active = this.#triggers().find((trigger) => trigger.hasAttribute("data-active"))
-    const fallback = this.#triggers().find((trigger) => !this.#disabled(trigger))
-    const value = (active ?? fallback)?.dataset.value
+    const value = this.#activeIn(this.element)
 
     if (value !== undefined) this.#apply(value, { silent: true })
+    this.#served ??= value
+
+    let shown
+
+    useMorphChoice(this, {
+      choose: (served) => {
+        const next = this.#activeIn(served)
+
+        shown = next === this.#served ? this.#activeValue() : next
+        this.#served = next
+        return {}
+      },
+      settle: () => {
+        const known = this.#triggers().some((trigger) => trigger.dataset.value === shown)
+        const settled = known ? shown : this.#served
+
+        if (settled !== undefined) this.#apply(settled, { silent: true })
+      }
+    })
+  }
+
+  /** Unwires the morph listeners. */
+  disconnect() {
+    teardown(this)
   }
 
   /**
@@ -103,6 +134,21 @@ export default class TabsController extends Controller {
     return { value: known ? next : before, changed: known && next !== before }
   }
 
+  /**
+   * The value of the tab an element's markup has active, or of the first
+   * enabled one where none is.
+   *
+   * @param {Element} root - this tabs' element, or the one the server
+   *   rendered for it
+   * @returns {string | undefined}
+   */
+  #activeIn(root) {
+    const triggers = this.#triggers(root)
+    const active = triggers.find((trigger) => trigger.hasAttribute("data-active"))
+
+    return (active ?? triggers.find((trigger) => !this.#disabled(trigger)))?.dataset.value
+  }
+
   #activeValue() {
     return this.#triggers().find((trigger) => trigger.getAttribute("aria-selected") === "true")?.dataset.value ?? ""
   }
@@ -111,7 +157,8 @@ export default class TabsController extends Controller {
     for (const trigger of this.#triggers()) {
       const active = trigger.dataset.value === value
 
-      setState(trigger, active ? "active" : "inactive")
+      if (silent) markState(trigger, active ? "active" : "inactive")
+      else setState(trigger, active ? "active" : "inactive")
       trigger.setAttribute("aria-selected", active ? "true" : "false")
       // The active tab is the roving tab stop (re-entering the tablist
       // lands on the selection) - the stamp roving-focus adopts.
@@ -139,15 +186,15 @@ export default class TabsController extends Controller {
     return trigger.hasAttribute("disabled") || trigger.hasAttribute("data-disabled")
   }
 
-  #triggers() {
-    return [...this.element.querySelectorAll(TRIGGER_SELECTOR)].filter((el) => this.#owns(el))
+  #triggers(root = this.element) {
+    return [...root.querySelectorAll(TRIGGER_SELECTOR)].filter((el) => this.#owns(el, root))
   }
 
   #panels() {
     return [...this.element.querySelectorAll(PANEL_SELECTOR)].filter((el) => this.#owns(el))
   }
 
-  #owns(el) {
-    return el.closest(`[data-controller~="${this.identifier}"]`) === this.element
+  #owns(el, root = this.element) {
+    return el.closest(`[data-controller~="${this.identifier}"]`) === root
   }
 }
