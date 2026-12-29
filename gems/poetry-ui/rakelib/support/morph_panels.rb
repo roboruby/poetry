@@ -104,6 +104,7 @@ class PoetryMorphPanels
     %w[stable changing].product(KINDS).each { |ids, kind| stays_open(ids, kind) }
     KINDS.each { |kind| twins(kind) }
     KINDS.each { |kind| another_record(kind) }
+    KINDS.each { |kind| typed_beside(kind) }
     %w[popover menu select served].product(%w[stable changing]).each { |name, ids| the_servers_word(name, ids) }
     browser.resize(width: 500, height: 700)
     %w[stable changing].product(KINDS).each { |ids, kind| sheet(ids, kind) }
@@ -149,6 +150,32 @@ class PoetryMorphPanels
       expect("#{name} twins, #{kind}: closed by the morph", rest.except("focus"), read.except("focus"))
       focus = read["focus"]
       @failures << "panels path: #{name} twins, #{kind}: focus is on #{focus}" unless focus.end_with?(name)
+    end
+  end
+
+  # Text in the open dialog of a record, and in one of the rows beside it
+  # that no one can tell apart. With the same record again the dialog's
+  # stays; another's dialog never holds it. The render brings a row more,
+  # so the row's own is let go, whatever the open dialog had moved.
+  def typed_beside(kind)
+    { "1" => "typed", "2" => "" }.each do |record, title|
+      start("panels", kind, ids: "changing", record: "1")
+      @session.execute_script("document.querySelector('[name=\"rows[][note]\"]').focus()")
+      keyboard.type("noted")
+      press(@session.evaluate_script("(() => { #{MIDDLE} return middle([...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Rename')) })()"))
+      @session.execute_script("document.querySelector('dialog[open] [name=title]').focus()")
+      keyboard.type("typed")
+      settle
+      cookies(record: record)
+      serve(kind)
+      found = @session.evaluate_script(<<~JS)
+        ({ record: document.querySelector("form[action='/mgate/rename'] [name=record]").value,
+           open: document.querySelectorAll("dialog[open]").length,
+           title: document.querySelector("[name=title]").value,
+           rows: [...document.querySelectorAll('[name="rows[][note]"]')].map((row) => row.value) })
+      JS
+      wanted = { "record" => record, "open" => title.empty? ? 0 : 1, "title" => title, "rows" => ["", "", ""] }
+      @failures << "panels path: text in the dialog of a record, then of #{record}, #{kind}: #{found}, not #{wanted}" if found != wanted
     end
   end
 

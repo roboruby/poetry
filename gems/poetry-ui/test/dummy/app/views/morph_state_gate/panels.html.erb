@@ -3,14 +3,20 @@
     render makes new ones. The open cookie names what the server renders
     open. The twins cookie adds two popovers and
     two dialogs, neither to be told from the other. The record cookie names
-    the record a delete dialog and a menu are for. An even round has news above them all, so what
-    is open is not where it was. %>
+    the record a delete dialog, a menu and a dialog that renames it are for,
+    beside rows no one can tell apart. An even round has news above them
+    all, and a row more, so what is open is not where it was. %>
 <% named = ->(name) { @named ? { id: "gate-#{name}" } : {} } %>
 <turbo-frame id="gate-panels">
   <div id="gate-panels-body" class="mx-auto flex max-w-xl flex-col items-start gap-4 p-8" data-round="<%= @round %>">
     <% if @round.even? %>
       <p>News of round <%= @round %></p>
       <div>And more of it</div>
+    <% end %>
+    <% if @record %>
+      <% (@round.even? ? 3 : 2).times do %>
+        <div><input name="rows[][note]" aria-label="Note"></div>
+      <% end %>
     <% end %>
     <%= poetry_popover(open: @open == "popover", **named["popover"]) do |popover| %>
       <% popover.with_trigger { "Popover" } %>
@@ -121,6 +127,14 @@
         <form action="/mgate/records/<%= @record %>" method="post">
           <input type="hidden" name="record" value="<%= @record %>">
           <button>Delete it</button>
+        </form>
+      <% end %>
+      <%= poetry_dialog do |dialog| %>
+        <% dialog.with_trigger { "Rename" } %>
+        <% dialog.with_title { "Rename this record" } %>
+        <form action="/mgate/rename" method="post">
+          <input type="hidden" name="record" value="<%= @record %>">
+          <input name="title" aria-label="Title">
         </form>
       <% end %>
       <%= poetry_dropdown_menu do |menu| %>
