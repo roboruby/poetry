@@ -201,3 +201,60 @@ class PackageLockTest < Minitest::Test
     assert_equal Releaser::PACKAGES.size * 2, lock_lines, "two versions per lock disagree with the old number"
   end
 end
+
+# A package that imports another of the family names it as a peer, at the
+# version both are released at.
+class PeerRangeTest < Minitest::Test
+  include TreeHelper
+
+  PACKAGE = "gems/poetry-motion"
+
+  # The tree with one package whose peers are Stimulus and the family's
+  # controllers, linked by their folder as the real ones are.
+  def peered(range: "0.1.5")
+    build_tree(version: "0.1.5").tap do |root|
+      peers = { "@hotwired/stimulus" => ">= 3.2", "@poetry/controllers" => range }
+      package = { "name" => "@poetry/motion", "version" => "0.1.5", "peerDependencies" => peers,
+                  "devDependencies" => { "@poetry/controllers" => "file:../poetry-core", "motion" => "14.1.0" } }
+      File.write(File.join(root, PACKAGE, "package.json"), "#{JSON.pretty_generate(package)}\n")
+      lock = { "name" => "@poetry/motion", "version" => "0.1.5", "lockfileVersion" => 3,
+               "packages" => { "" => package, "../poetry-core" => { "name" => "@poetry/controllers", "version" => "0.1.5" },
+                               "../elsewhere" => { "name" => "elsewhere", "version" => "3.0.0" },
+                               "node_modules/@poetry/controllers" => { "resolved" => "../poetry-core", "link" => true } } }
+      File.write(File.join(root, PACKAGE, "package-lock.json"), "#{JSON.pretty_generate(lock)}\n")
+    end
+  end
+
+  def parsed(root, file) = JSON.parse(File.read(File.join(root, PACKAGE, file)))
+
+  def test_the_stamp_writes_the_version_into_the_range_and_leaves_the_other_dependencies
+    root = peered(range: ">= 0.1.2")
+    Releaser::Versions.stamp(root, "0.1.6")
+    package = parsed(root, "package.json")
+
+    assert_equal({ "@hotwired/stimulus" => ">= 3.2", "@poetry/controllers" => "0.1.6" }, package["peerDependencies"])
+    assert_equal({ "@poetry/controllers" => "file:../poetry-core", "motion" => "14.1.0" }, package["devDependencies"])
+    assert_equal "0.1.6", package["version"]
+  end
+
+  def test_the_stamp_writes_the_lock_as_npm_would_after_it
+    root = peered
+    Releaser::Versions.stamp(root, "0.1.6")
+    packages = parsed(root, "package-lock.json")["packages"]
+
+    assert_equal parsed(root, "package.json")["peerDependencies"], packages.dig("", "peerDependencies")
+    assert_equal "0.1.6", packages.dig("../poetry-core", "version")
+    assert_equal "3.0.0", packages.dig("../elsewhere", "version"), "a folder that is not the family's"
+    assert_empty Releaser::Versions.mismatches(root, "0.1.6").grep(/motion/)
+    assert_empty Releaser::Versions.stamp(root, "0.1.6"), "a second stamp changes nothing"
+  end
+
+  def test_a_range_alone_that_disagrees_is_a_mismatch_and_is_stamped
+    root = peered(range: ">= 0.1.2")
+    files = %w[package.json package-lock.json].map { |file| File.join(root, PACKAGE, file) }
+
+    assert_equal files.map { |file| "#{file}: \">= 0.1.2\"" }, Releaser::Versions.mismatches(root, "0.1.5")
+    assert_equal files, Releaser::Versions.stamp(root, "0.1.5")
+    assert_empty Releaser::Versions.mismatches(root, "0.1.5")
+  end
+end

@@ -40,8 +40,16 @@ module Releaser
   def self.gem_dir(name, root = ROOT) = name == "poetry" ? root : File.join(root, "gems", name)
   def self.gem_file(name, version) = "#{name}-#{version}.gem"
 
-  # VERSION into every version.rb and package.json.
+  # VERSION into every version.rb and package.json. A package that imports
+  # another of the family names it as a peer at exactly the family's
+  # version, as the gemspecs do: the two are released together, and a
+  # module new in one is not in the other's last release.
   module Versions
+    # A family package's peer range in a package.json, one a line. The dev
+    # dependency on the same package is the folder beside it (file:) and
+    # has no version to stamp.
+    PEER = %r{^(\s*"@poetry/[^"]+":\s*")(?!file:)[^"]+(")}
+
     def self.version_file(root, name)
       Dir.glob(File.join(Releaser.gem_dir(name, root), "lib/**/version.rb")).min_by(&:length) or
         raise Error, "no version.rb under #{Releaser.gem_dir(name, root)}"
@@ -65,6 +73,7 @@ module Releaser
         path = File.join(root, dir, "package.json")
         text = File.read(path)
         updated = text.sub(/^(\s*"version":\s*")[^"]+(")/) { "#{Regexp.last_match(1)}#{version}#{Regexp.last_match(2)}" }
+                      .gsub(PEER) { "#{Regexp.last_match(1)}#{version}#{Regexp.last_match(2)}" }
         unless updated == text
           File.write(path, updated)
           changed << path
@@ -76,17 +85,38 @@ module Releaser
     end
 
     # npm's lock names the package's version twice (the root and the ""
-    # package); npm writes it as JSON.stringify(obj, null, 2), which a Ruby
-    # round trip reproduces byte for byte.
+    # package), its peers' ranges once more, and the version of a family
+    # package it links to; npm writes it as JSON.stringify(obj, null, 2),
+    # which a Ruby round trip reproduces byte for byte.
     def self.stamp_lock(path, version)
       lock = JSON.parse(File.read(path))
-      before = [lock["version"], lock.dig("packages", "", "version")]
-      lock["version"] = version
-      lock["packages"][""]["version"] = version if lock.dig("packages", "")
-      return false if before.uniq == [version]
+      return false if lock_versions(lock).uniq == [version]
 
+      lock["version"] = version
+      own = lock.dig("packages", "")
+      own["version"] = version if own
+      family_peers(own).each_key { |name| own["peerDependencies"][name] = version }
+      linked(lock).each { |package| package["version"] = version }
       File.write(path, "#{JSON.pretty_generate(lock)}\n")
       true
+    end
+
+    # Every place a parsed lock says the family's version.
+    def self.lock_versions(lock)
+      own = lock.dig("packages", "")
+      [lock["version"], own&.fetch("version", nil), *family_peers(own).values, *linked(lock).map { |package| package["version"] }]
+    end
+
+    # The peers of a parsed package.json, or of a lock's own entry, that are
+    # packages of the family: name => range.
+    def self.family_peers(package)
+      (package || {}).fetch("peerDependencies", {}).select { |name, _| name.start_with?("@poetry/") }
+    end
+
+    # The family packages a parsed lock links to by their folder.
+    def self.linked(lock)
+      lock.fetch("packages", {}).select { |folder, _| folder.start_with?("../") }.values
+          .select { |package| package["name"].to_s.start_with?("@poetry/") }
     end
 
     # Every file that disagrees with the version, as "path: found".
@@ -99,13 +129,14 @@ module Releaser
       end
       PACKAGES.each do |dir|
         path = File.join(root, dir, "package.json")
-        found = JSON.parse(File.read(path))["version"]
-        out << "#{path}: #{found.inspect}" unless found == version
+        package = JSON.parse(File.read(path))
+        [package["version"], *family_peers(package).values].each do |found|
+          out << "#{path}: #{found.inspect}" unless found == version
+        end
         lock = File.join(root, dir, "package-lock.json")
         next unless File.exist?(lock)
 
-        parsed = JSON.parse(File.read(lock))
-        [parsed["version"], parsed.dig("packages", "", "version")].each do |found_in_lock|
+        lock_versions(JSON.parse(File.read(lock))).each do |found_in_lock|
           out << "#{lock}: #{found_in_lock.inspect}" unless found_in_lock == version
         end
       end

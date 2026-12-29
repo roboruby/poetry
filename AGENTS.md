@@ -277,7 +277,9 @@ tests and gates; read the gem's file before working in it.
 ## Releases
 
 - `VERSION` at the root. `tools/releaser`'s `versions` task stamps every
-  `version.rb`, `package.json` and `package-lock.json`. `changelog:date`
+  `version.rb`, `package.json` and `package-lock.json`, and the exact
+  range a package asks for of another in the family
+  (`test/package_peers_test.rb` holds the two together). `changelog:date`
   dates each gem's `## [X]` heading or inserts a no-changes section. The
   bump then runs the docs engine's `poetry_docs:refresh`, after the dating:
   the reference data carries the version, and the docs' changelog

@@ -24,6 +24,7 @@
 - `poetry_typewriter` and `poetry_scramble` keep the text a live update (a Turbo morph) brings. When the server changed the text while the page was open, a screen reader heard the new text and the page went back to drawing the old one: at the end of the effect, and again as the page was left. The effect now plays the new text and ends on it. An update that repeats the text does not start the effect over, and under reduced motion the new text shows at once.
 - Effects keep what they drew through a live update (a Turbo morph). An update that changed nothing blanked `poetry_particles`, `poetry_globe` and `poetry_confetti` or drew them at the wrong size, set `poetry_scroll_progress`, `poetry_text_reveal`, `poetry_parallax` and `poetry_spotlight_card` back to their start until the next scroll or move, and dropped a tilt, a magnet's pull, a dock's swell or a dragged element's place.
 - `poetry_marquee` stays paused, or running, as a person left it through a live update, and `poetry_swipe_cards` does not bring back a card a person swiped away.
+- `@poetry/motion`, the package an app with a bundler takes, asks for `@poetry/controllers` at exactly its own version, as the gem does of poetry-core. It asked for `>= 0.1.13` while it imports modules only this version has, so a bundler could be given a pair that does not build.
 
 ## [0.2.0] - 2026-12-15
 
