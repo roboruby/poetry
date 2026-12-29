@@ -23,13 +23,20 @@ import {
 } from "@poetry/controllers/helpers/scroller_geometry"
 import { useBeforeCache } from "@poetry/controllers/behaviors/before_cache"
 import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
-import { teardown } from "@poetry/controllers/helpers/scope"
+import { HOLD_ATTRIBUTE, answerForPlace, markForReturn, placeBefore } from "@poetry/controllers/helpers/reading_place"
+import { scopeOf, teardown } from "@poetry/controllers/helpers/scope"
 import { prefersReducedMotion } from "@poetry/controllers/helpers/motion"
 
 // How long (ms) data-autoscrolling stays set during a programmatic scroll
 // before clearing. While set, the follow-bottom RELEASE is suppressed so the
 // auto-scroll animation cannot release itself.
 const AUTOSCROLLING_CLEAR_DELAY = 180
+
+// How long (ms) a place the reader had before the page came back is gone
+// to again as the rows are laid out: the ones out of sight take their real
+// heights a frame or more after the scroll, and would carry the reader off.
+// A reader who scrolls ends it at once.
+const PLACE_SETTLE_DELAY = 1000
 
 // The opening-position hold: data-pending-scroll sits on the root and the
 // viewport until defaultScrollPosition end / last-anchor is applied (or
@@ -39,12 +46,7 @@ const AUTOSCROLLING_CLEAR_DELAY = 180
 // opens at the top, and the first paint must not wait for this controller);
 // from connect on the controller owns it. Mount-only: a live value change
 // re-applies the position without hiding the viewport again.
-const PENDING_SCROLL_ATTRIBUTE = "data-pending-scroll"
 const HELD_SCROLL_POSITIONS = new Set(["end", "last-anchor"])
-// A held scroller's root and viewport carry this mark into Turbo's cached
-// snapshot; a render that restores the snapshot turns it into the hold
-// (see the static block and #markForRestore). Nothing styles it.
-const RESTORE_MARK_ATTRIBUTE = "data-pending-scroll-restore"
 
 // Viewport keys that count as deliberate scroll intent and release follow.
 const USER_SCROLL_KEYS = new Set([
@@ -122,26 +124,6 @@ export default class extends Controller {
     scrollMargin: { type: Number, default: 0 }
   }
 
-  // A cached snapshot is a clone of the page with no scroll position, so a
-  // restore (or a preview) would paint the top of the thread until the
-  // controller connects and applies the opening position. Hold it while
-  // it is still off the page: in the body Turbo is about to render, every
-  // element marked at before-cache gets the hold. Listened for once, at the
-  // document, since the page being left may hold no scroller.
-  static {
-    if (typeof document !== "undefined") {
-      document.addEventListener("turbo:before-render", (event) => {
-        const body = event.detail?.newBody
-        if (!body) return
-
-        for (const element of body.querySelectorAll(`[${RESTORE_MARK_ATTRIBUTE}]`)) {
-          element.removeAttribute(RESTORE_MARK_ATTRIBUTE)
-          element.setAttribute(PENDING_SCROLL_ATTRIBUTE, "")
-        }
-      })
-    }
-  }
-
   /**
    * Builds the ref bag, wires the viewport listeners and the three
    * observers, runs the mount pass (rows counted, defaultScrollPosition
@@ -160,7 +142,10 @@ export default class extends Controller {
     this.prependRestore = null
     this.pendingScrollToMessage = null
     this.defaultScrollPositionApplied = false
-    this.pendingScroll = HELD_SCROLL_POSITIONS.has(this.defaultScrollPositionValue)
+    // Where the reader was before the page came back, until they are there.
+    this.place = placeBefore(this.element)
+    this.placeTimeout = null
+    this.pendingScroll = HELD_SCROLL_POSITIONS.has(this.defaultScrollPositionValue) || this.place !== null
     // Layout is known once a resize observation has run (or right away
     // where there is no observer to wait for).
     this.layoutObserved = typeof ResizeObserver === "undefined"
@@ -187,6 +172,9 @@ export default class extends Controller {
     viewport.addEventListener("wheel", this.onWheel, { passive: true })
     viewport.addEventListener("touchmove", this.onTouchMove, { passive: true })
     viewport.addEventListener("keydown", this.onKeydown)
+    // A press on the scrollbar, before it is dragged.
+    this.onPointerdown = () => this.#releasePlace()
+    viewport.addEventListener("pointerdown", this.onPointerdown)
 
     const content = this.#content()
     this.contentObserver = null
@@ -224,11 +212,14 @@ export default class extends Controller {
     // The hold releases with the opening position (inside the mount pass),
     // or right away when there is nothing to scroll. A Turbo morph that
     // re-stamps the server's attribute afterwards is stripped by the
-    // observer; a restored cache snapshot is held again (see #markForRestore).
+    // observer; a restored cache snapshot is held again (helpers/reading_place).
     if (this.itemCount === 0) this.pendingScroll = false
     this.#writePendingScroll()
     this.#observePendingScroll(viewport)
-    useBeforeCache(this, () => this.#markForRestore())
+    scopeOf(this).defer(answerForPlace(this.element, () => this.#readingPlace()))
+    useBeforeCache(this, () => {
+      markForReturn(this.element, viewport, HELD_SCROLL_POSITIONS.has(this.defaultScrollPositionValue))
+    })
 
     if (this.trackVisibilityValue) this.#observeVisibility()
 
@@ -267,6 +258,7 @@ export default class extends Controller {
       this.autoscrollingTimeout = null
     }
 
+    this.#releasePlace()
     this.contentObserver?.disconnect()
     this.contentObserver = null
     this.viewportResizeObserver?.disconnect()
@@ -285,6 +277,7 @@ export default class extends Controller {
     viewport.removeEventListener("wheel", this.onWheel)
     viewport.removeEventListener("touchmove", this.onTouchMove)
     viewport.removeEventListener("keydown", this.onKeydown)
+    viewport.removeEventListener("pointerdown", this.onPointerdown)
     teardown(this)
   }
 
@@ -294,6 +287,7 @@ export default class extends Controller {
    */
   defaultScrollPositionValueChanged() {
     if (!this.started) return
+    this.#releasePlace()
     this.defaultScrollPositionApplied = false
   }
 
@@ -329,6 +323,7 @@ export default class extends Controller {
    * re-pinning never fights the reader.
    */
   userScrollIntent() {
+    this.#releasePlace()
     if (
       this.mode === "following-bottom" ||
       this.mode === "anchored-to-message" ||
@@ -363,6 +358,7 @@ export default class extends Controller {
     if (button.dataset.active !== "true") return
 
     button.blur()
+    this.#releasePlace()
 
     const behavior = button.dataset.behavior === "auto" ? "auto" : "smooth"
 
@@ -378,6 +374,7 @@ export default class extends Controller {
    * @returns {boolean} whether a scroll was issued
    */
   scrollToEnd(eventOrOptions = {}) {
+    this.#releasePlace()
     return this.#scrollToEnd(this.#optionsFrom(eventOrOptions))
   }
 
@@ -388,6 +385,7 @@ export default class extends Controller {
    * @returns {boolean} whether a scroll was issued
    */
   scrollToStart(eventOrOptions = {}) {
+    this.#releasePlace()
     return this.#scrollToStart(this.#optionsFrom(eventOrOptions))
   }
 
@@ -486,6 +484,7 @@ export default class extends Controller {
     if (
       this.autoScrollValue &&
       !scrollable.end &&
+      !this.place?.id &&
       this.mode !== "settling-jump" &&
       this.mode !== "anchored-to-message"
     ) {
@@ -747,6 +746,7 @@ export default class extends Controller {
   #handleResize() {
     this.layoutObserved = true
     if (!this.defaultScrollPositionApplied && this.#applyDefaultScrollPosition()) return
+    if (this.place?.id && this.#goToPlace()) return
 
     if (this.mode === "following-bottom" && this.autoScrollValue) {
       this.#scrollToEnd({ behavior: "auto" })
@@ -800,9 +800,11 @@ export default class extends Controller {
       return false
     }
 
-    let handled
+    let handled = this.#goToPlace()
 
-    if (this.defaultScrollPositionValue === "last-anchor") {
+    if (handled) {
+      // The reader is where they were.
+    } else if (this.defaultScrollPositionValue === "last-anchor") {
       const content = this.#content()
       const viewport = this.#viewport()
       const anchor = content && viewport
@@ -839,6 +841,71 @@ export default class extends Controller {
     if (laidOut) this.#markDefaultScrollPositionApplied()
 
     return true
+  }
+
+  // --- the reader's place, through a page that comes back ---
+
+  /**
+   * Where the reader is, when the opening position would lose it. A turn
+   * held at the reading line, and a jump under way, are the scroller's
+   * places and not the reader's.
+   *
+   * @returns {import("@poetry/controllers/helpers/reading_place").ReadingPlace | null}
+   */
+  #readingPlace() {
+    if (this.place) return this.place
+
+    const content = this.#content()
+    const viewport = this.#viewport()
+    const room = content ? getMaxScrollTop(viewport) : 0
+
+    if (room <= SCROLL_POSITION_EPSILON || this.mode === "anchored-to-message" || this.mode === "settling-jump") return null
+    if (this.mode === "following-bottom" || room - viewport.scrollTop <= this.scrollEdgeThresholdValue) {
+      return this.defaultScrollPositionValue === "end" ? null : { end: true }
+    }
+    if (this.defaultScrollPositionValue === "start" && viewport.scrollTop <= SCROLL_POSITION_EPSILON) return null
+
+    const row = getFirstVisibleMessageItem({ content, spacer: this.#spacer(), viewport })
+
+    return row && {
+      id: row.dataset.messageId, top: getElementViewportTop(row, viewport),
+      last: getMessageScrollerItems(content, this.#spacer()).at(-1).dataset.messageId
+    }
+  }
+
+  /**
+   * Goes to where the reader was before the page came back.
+   *
+   * @returns {boolean} false with no such place, or its message gone
+   */
+  #goToPlace() {
+    if (!this.place) return false
+
+    this.placeTimeout ??= window.setTimeout(() => this.#releasePlace(), PLACE_SETTLE_DELAY)
+    if (this.place.end) return this.#scrollToEnd({ behavior: "auto" })
+
+    const row = this.#findMessageElement(this.place.id)
+    const viewport = this.#viewport()
+
+    if (!row) {
+      this.#releasePlace()
+      return false
+    }
+
+    this.#setTailSpacerHeight(0)
+    this.streamingTurn = null
+    this.#setMode("free-scrolling", { reason: "user-intent" })
+    this.#scrollToPosition(viewport.scrollTop + getElementViewportTop(row, viewport) - this.place.top)
+    this.#scheduleVisibilitySync()
+
+    return true
+  }
+
+  /** Lets go of the place: the reader is there, or on their way elsewhere. */
+  #releasePlace() {
+    if (this.placeTimeout !== null) window.clearTimeout(this.placeTimeout)
+    this.placeTimeout = null
+    this.place = null
   }
 
   // --- prepend preservation ---
@@ -898,8 +965,8 @@ export default class extends Controller {
     for (const element of [this.element, this.#viewport()]) {
       if (!element) continue
 
-      if (this.pendingScroll) element.setAttribute(PENDING_SCROLL_ATTRIBUTE, "")
-      else element.removeAttribute(PENDING_SCROLL_ATTRIBUTE)
+      if (this.pendingScroll) element.setAttribute(HOLD_ATTRIBUTE, "")
+      else element.removeAttribute(HOLD_ATTRIBUTE)
     }
   }
 
@@ -917,22 +984,8 @@ export default class extends Controller {
     for (const element of [this.element, viewport]) {
       this.pendingScrollObserver.observe(element, {
         attributes: true,
-        attributeFilter: [PENDING_SCROLL_ATTRIBUTE]
+        attributeFilter: [HOLD_ATTRIBUTE]
       })
-    }
-  }
-
-  // Mark the root and the viewport for the snapshot Turbo is about to take;
-  // the hold itself is set only where the snapshot is rendered again (the
-  // static block). The live page is never held here: Turbo also caches a
-  // page it stays on (a history entry with no Turbo state, such as a
-  // #fragment typed into the address bar), and nothing would release a
-  // hold set on it.
-  #markForRestore() {
-    const held = HELD_SCROLL_POSITIONS.has(this.defaultScrollPositionValue)
-
-    for (const element of [this.element, this.#viewport()]) {
-      element?.toggleAttribute(RESTORE_MARK_ATTRIBUTE, held)
     }
   }
 
@@ -1050,6 +1103,7 @@ export default class extends Controller {
 
     if (!content || !viewport || !content.contains(element)) return false
 
+    this.#releasePlace()
     const scrollTop = getElementScrollTop({
       align,
       element,

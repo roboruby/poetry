@@ -107,6 +107,14 @@ class MorphStateGateController < ApplicationController
     @marks = cookies[:marks].presence || "a"
   end
 
+  # A transcript, by the thread cookie: where it opens and how many
+  # messages it has.
+  def thread
+    opens, messages = cookies[:thread].to_s.split(".")
+    @opens = (opens.presence || "end").to_sym
+    @messages = (messages || 30).to_i
+  end
+
   def save
     cookies[:details] = params[:details].presence || "1"
     redirect_to "/mgate", status: :see_other

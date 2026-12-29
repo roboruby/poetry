@@ -30,7 +30,10 @@
 # where it is, with the server's content in it, on two pages more
 # (support/morph_panels.rb). What controllers mark on their own elements,
 # which the server cannot render, says the same after a render that
-# changes nothing, on a page of its own (support/morph_marks.rb).
+# changes nothing, on a page of its own (support/morph_marks.rb). What is
+# typed and ticked in rows that post under one name goes with its row
+# (support/morph_rows.rb), and the reader of a transcript is where they
+# were when the page comes back (support/morph_thread.rb).
 # Browser-gated like morph_identity.
 
 require_relative "support/morph_calls"
@@ -41,6 +44,8 @@ require_relative "support/morph_moves"
 require_relative "support/morph_orders"
 require_relative "support/morph_panels"
 require_relative "support/morph_marks"
+require_relative "support/morph_rows"
+require_relative "support/morph_thread"
 
 namespace :test do
   desc "Morph state gate: client-changed state survives a Turbo morph, server changes still land"
@@ -571,6 +576,8 @@ namespace :test do
     failures.concat(PoetryMorphCalls.new(session).failures)
     failures.concat(PoetryMorphPanels.new(session).failures)
     failures.concat(PoetryMorphMarks.new(session).failures)
+    failures.concat(PoetryMorphRows.new(session).failures)
+    failures.concat(PoetryMorphThread.new(session).failures)
 
     if failures.any?
       abort "Morph state gate FAILED:\n  #{failures.join("\n  ")}\n  after: #{after.inspect}\n  " \

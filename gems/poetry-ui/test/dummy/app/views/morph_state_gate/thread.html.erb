@@ -1,0 +1,10 @@
+<%# A transcript of a set height, by the thread cookie: where it opens, and
+    how many messages it has. %>
+<style>#gate-thread-box [data-slot="message-scroller"] { height: 200px }</style>
+<div id="gate-thread-box">
+  <%= poetry_message_scroller(id: "gate-thread", default_scroll_position: @opens) do %>
+    <% @messages.times do |n| %>
+      <%= poetry_message_scroller_item(id: "message-#{n}") { tag.p("Message #{n}", style: "height: #{60 + (n % 3 * 25)}px") } %>
+    <% end %>
+  <% end %>
+</div>

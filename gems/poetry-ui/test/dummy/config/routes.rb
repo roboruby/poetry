@@ -42,6 +42,7 @@ Rails.application.routes.draw do
   get "/mgate/panels" => "morph_state_gate#panels"
   get "/mgate/shell" => "morph_state_gate#shell"
   get "/mgate/marks" => "morph_state_gate#marks"
+  get "/mgate/thread" => "morph_state_gate#thread"
   get "/mgate/framed" => "morph_state_gate#framed"
   get "/mgate/streamed" => "morph_state_gate#streamed"
   get "/mgate/region" => "morph_state_gate#region"

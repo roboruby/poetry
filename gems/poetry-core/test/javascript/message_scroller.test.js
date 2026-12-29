@@ -1106,6 +1106,125 @@ describe("poetry--core--message-scroller", () => {
     })
   })
 
+  describe("the reader's place, on a page that comes back", () => {
+    const rows = [{ id: "m1", top: -150, height: 100 }, { id: "m2", top: -30, height: 100 }, { id: "m3", top: 90, height: 100 }, { id: "m4", top: 800, height: 100 }]
+    const up = { scrollTop: 150, scrollHeight: 900 }
+    const wheel = (viewport) => viewport.dispatchEvent(new Event("wheel"))
+    // A reader who has scrolled up, 30 pixels into the second message.
+    const reading = async (values = {}) => {
+      const mounted = await mount({ rows, values, metrics: { ...up } })
+      wheel(mounted.viewport)
+      mounted.metrics.scrollTop = 150
+      mounted.root.id = "thread"
+      return mounted
+    }
+    const keep = () => {
+      document.dispatchEvent(new Event("turbo:before-cache"))
+      return document.body.cloneNode(true)
+    }
+    const visit = (action, url = window.location.href) => document.dispatchEvent(new CustomEvent("turbo:visit", { detail: { action, url } }))
+    // Renders the page, whose layout is that of a list opened at its top.
+    const render = async (newBody, { renderMethod = "replace", laidOut = {} } = {}) => {
+      document.dispatchEvent(new CustomEvent("turbo:before-render", { detail: { newBody, renderMethod } }))
+      const root = newBody.querySelector(`[data-controller="${ID}"]`)
+      const viewport = root.querySelector(`[data-${ID}-target="viewport"]`)
+      const metrics = stubViewport(viewport, { top: 0, height: 200, scrollTop: 0, scrollHeight: 900, ...laidOut })
+      ;[...root.querySelectorAll("[data-message-id]")].forEach((element, index) => {
+        const top = [0, 120, 240, 800][index] ?? 0
+        element.getBoundingClientRect = () => ({ top: top - metrics.scrollTop, bottom: top + 100 - metrics.scrollTop, height: 100 })
+      })
+      const held = root.hasAttribute("data-pending-scroll") && viewport.hasAttribute("data-pending-scroll")
+      document.documentElement.replaceChild(newBody, document.body)
+      await nextFrame()
+      return { root, viewport, metrics, held }
+    }
+    const served = (last = "m4") => {
+      const body = document.body.cloneNode(true)
+      body.querySelector("[data-message-id=m4]").dataset.messageId = last
+      return body
+    }
+
+    it("is where it was after Back, held until it is", async () => {
+      await reading()
+      const back = await render(keep())
+
+      expect(back.held).toBe(true)
+      expect(back.metrics.scrollTop).toBe(150)
+      expect(back.root.dataset.mode).toBe("free-scrolling")
+      expect(back.root.hasAttribute("data-pending-scroll")).toBe(false)
+      expect(back.root.outerHTML).not.toContain("data-pending-scroll-restore")
+    })
+
+    it("is not in the preview Turbo shows during a visit", async () => {
+      await reading()
+      document.documentElement.setAttribute("data-turbo-preview", "")
+      const preview = await render(keep())
+      document.documentElement.removeAttribute("data-turbo-preview")
+
+      expect(preview.metrics.scrollTop).toBe(700)
+    })
+
+    it("is the end, for a list that opens at its start, and its start when it is there", async () => {
+      const start = { "default-scroll-position": "start" }
+      const { root } = await mount({ rows, values: start, metrics: { scrollTop: 700, scrollHeight: 900 } })
+      root.id = "thread"
+      document.querySelector(`[data-${ID}-target=viewport]`).scrollTop = 700
+      expect((await render(keep())).metrics.scrollTop).toBe(700)
+
+      const { metrics } = await reading(start)
+      metrics.scrollTop = 0
+      expect((await render(keep())).metrics.scrollTop).toBe(0)
+    })
+
+    it("stays through a refresh that replaces the page, until the list ends with another message", async () => {
+      await reading()
+      visit("replace")
+      expect((await render(served())).metrics.scrollTop).toBe(150)
+
+      await reading()
+      visit("replace")
+      expect((await render(served("m5"))).metrics.scrollTop).toBe(700)
+    })
+
+    it("is not kept by a visit, nor by a refresh of another page", async () => {
+      for (const args of [["advance"], ["replace", "/elsewhere"]]) {
+        await reading()
+        visit(...args)
+        expect((await render(served())).metrics.scrollTop).toBe(700)
+      }
+    })
+
+    it("opens as asked when its message is gone", async () => {
+      await reading()
+      const body = keep()
+      body.querySelector("[data-message-id=m2]").remove()
+      expect((await render(body)).metrics.scrollTop).toBe(700)
+    })
+
+    it("is gone to again as the rows take their heights, until the reader scrolls", async () => {
+      await reading()
+      const { root, viewport, metrics } = await render(keep())
+      const resize = () => {
+        ResizeObserverStub.instances.filter((observer) => !observer.disconnected).forEach((observer) => observer.callback())
+        runFrame()
+      }
+
+      metrics.scrollTop = 700 // The rows shrank, and the browser held the scroll to its range.
+      viewport.dispatchEvent(new Event("scroll"))
+      expect(root.dataset.mode).toBe("free-scrolling")
+      resize()
+      expect(metrics.scrollTop).toBe(150)
+
+      for (const intent of ["wheel", "pointerdown"]) {
+        viewport.dispatchEvent(new Event(intent))
+        metrics.scrollTop = 400
+        resize()
+        expect(metrics.scrollTop).toBe(400)
+      }
+    })
+
+  })
+
   describe("disconnect teardown (Turbo cache / morph safety)", () => {
     it("cancels pending frames, clears the timeout, and disconnects every observer", async () => {
       const { root, viewport, content, spacer, metrics, controller } = await mount({
