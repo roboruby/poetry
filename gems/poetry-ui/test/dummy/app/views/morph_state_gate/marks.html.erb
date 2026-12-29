@@ -1,6 +1,7 @@
 <%# What a controller marks on its own elements, a section each. The marks
     cookie (a or b) is what the server renders: in b the accordion, the
-    tabs, the panels' sizes, the disclosure and the sidebar are others. %>
+    tabs, the panels' sizes, the disclosure, the secret and the sidebar are
+    others. %>
 <% other = @marks == "b" %>
 <div class="mx-auto flex max-w-xl flex-col gap-6 p-8">
   <section id="mark-accordion">
@@ -60,7 +61,7 @@
 
   <section id="mark-search"><%= poetry_search_field(name: "q", label: "Search", id: "gate-search") %></section>
 
-  <section id="mark-secret"><%= poetry_sensitive_input(name: "key", label: "Key", value: "s3cret", id: "gate-secret") %></section>
+  <section id="mark-secret"><%= poetry_sensitive_input(name: "key", label: "Key", value: other ? "rotated" : "s3cret", id: "gate-secret") %></section>
 
   <section id="mark-tags">
     <%= poetry_tag_group(label: "Topics", id: "gate-tags") { |group| group.with_tag(value: "ruby") { "Ruby" } } %>

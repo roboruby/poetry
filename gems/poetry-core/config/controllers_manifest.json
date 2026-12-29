@@ -2094,7 +2094,7 @@
     }
   },
   "poetry--core--sensitive-input": {
-    "doc": "The SensitiveInput machine, adapted from an MIT-licensed source (source and license in THIRD_PARTY_NOTICES.md): a secret field in three states - masked | revealed | empty - where data-state on the root carries the truth and CSS renders it. Masked-with-value turns the MASK OVERLAY into the reveal affordance (role=button + label + sr-hint; only text spans inside - a role on the surrounding group would trip axe nested-interactive around the inert input) while the real input stays rendered for layout but goes inert (aria-hidden, tabindex -1, readonly, transparent). Reveal: click anywhere on the group (mask clicks bubble) or Enter/Space on the mask, focus moves into the input. Re-mask: Escape (focus returns to the mask - the input just lost its tab stop), leaving the component, or the eye. Typing into an empty field auto-reveals so composition happens in type=text. The no-JS story is a plain password input.",
+    "doc": "The SensitiveInput machine, adapted from an MIT-licensed source (source and license in THIRD_PARTY_NOTICES.md): a secret field in three states - masked | revealed | empty - where data-state on the root carries the truth and CSS renders it. Masked-with-value turns the MASK OVERLAY into the reveal affordance (role=button + label + sr-hint; only text spans inside - a role on the surrounding group would trip axe nested-interactive around the inert input) while the real input stays rendered for layout but goes inert (aria-hidden, tabindex -1, readonly, transparent). Reveal: click anywhere on the group (mask clicks bubble) or Enter/Space on the mask, focus moves into the input. Re-mask: Escape (focus returns to the mask - the input just lost its tab stop), leaving the component, or the eye. Typing into an empty field auto-reveals so composition happens in type=text. A Turbo morph that leaves the value leaves it revealed, and one that brings another masks it. The no-JS story is a plain password input.",
     "targets": [
       "hint",
       "input",
@@ -2133,7 +2133,7 @@
     "method_docs": {
       "blurred": "The root's focusout action: leaving the component with a value re-masks.",
       "changed": "The input action: emptiness drives the state; the first character typed into an empty field reveals (composition belongs in type=text).",
-      "connect": "Adopts the server-rendered data-state and re-derives the reflection, now and after a Turbo morph: a value a person revealed stays shown.",
+      "connect": "Adopts the server-rendered data-state and re-derives the reflection, now and after a Turbo morph.",
       "disconnect": "Unwires the morph listener.",
       "inputKeydown": "The input's keydown action: Escape re-masks and is consumed - the NEXT press reaches the dismissal layer.",
       "maskKeydown": "The mask overlay's keydown action: Enter/Space reveals (the overlay is the reveal affordance while masked).",

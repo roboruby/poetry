@@ -20,7 +20,8 @@ const EVENT_PREFIX = "poetry:sensitive-input"
  * focus moves into the input. Re-mask: Escape (focus returns to the mask
  * - the input just lost its tab stop), leaving the component, or the eye.
  * Typing into an empty field auto-reveals so composition happens in
- * type=text. The no-JS story is a plain password input.
+ * type=text. A Turbo morph that leaves the value leaves it revealed, and
+ * one that brings another masks it. The no-JS story is a plain password input.
  */
 export default class SensitiveInputController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -41,12 +42,12 @@ export default class SensitiveInputController extends Controller {
 
   /**
    * Adopts the server-rendered data-state and re-derives the reflection,
-   * now and after a Turbo morph: a value a person revealed stays shown.
+   * now and after a Turbo morph.
    */
   connect() {
     this.#visible = this.element.getAttribute("data-state") === "revealed"
     this.#reflect()
-    useMorphSettle(this, () => this.#reflect())
+    useMorphSettle(this, (value) => this.#settle(value), { note: () => this.inputTarget.value })
   }
 
   /** Unwires the morph listener. */
@@ -170,6 +171,24 @@ export default class SensitiveInputController extends Controller {
     if (this.hiddenMessageValue !== "") announce(this.hiddenMessageValue)
     if (focusMask) this.maskTarget.focus()
     this.dispatch("mask", { prefix: EVENT_PREFIX })
+  }
+
+  /**
+   * Says after a Turbo morph what is true of the value it left. A reveal
+   * is of the value that was revealed: the same one stays shown, text a
+   * person typed among them, and another the server put there is masked,
+   * since nobody asked to see it. Focus in what that hides goes to the
+   * mask, and no event says a person did it.
+   *
+   * @param {string} value - the input's before the morph
+   */
+  #settle(value) {
+    const another = this.inputTarget.value !== value
+    const inside = [this.inputTarget, ...this.toggleTargets].includes(document.activeElement)
+
+    if (another) this.#visible = false
+    this.#reflect()
+    if (another && inside) (this.#state === "masked" ? this.maskTarget : this.inputTarget).focus()
   }
 
   #reflect() {

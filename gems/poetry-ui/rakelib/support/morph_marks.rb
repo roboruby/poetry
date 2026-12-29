@@ -35,7 +35,8 @@ class PoetryMorphMarks
     document.addEventListener("turbo:morph", () => { window.__mgateMorphs += 1 })
     for (const type of ["input", "change", "poetry:accordion:open", "poetry:accordion:close", "poetry:tabs:change",
                         "poetry:carousel:select", "poetry:resizable:resize", "poetry:sidebar:toggle", "poetry:command:highlight",
-                        "poetry:message-scroller:mode", "poetry:message-scroller:scrollable"]) {
+                        "poetry:message-scroller:mode", "poetry:message-scroller:scrollable",
+                        "poetry:sensitive-input:reveal", "poetry:sensitive-input:mask"]) {
       document.addEventListener(type, (event) => window.__mgateHeard.push(`${type} ${event.target.dataset?.slot}`))
     }
   JS
@@ -73,11 +74,24 @@ class PoetryMorphMarks
     within("sidebar", "[data-slot=sidebar-trigger]").click()
   JS
 
+  # A person shows the secret and writes their own over it.
+  TYPE_SECRET = <<~JS
+    const [mask, input] = ["[data-poetry--core--sensitive-input-target=mask]", "input"].map((part) => document.querySelector(`#mark-secret ${part}`))
+    mask.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }))
+    input.value = "my own"
+    input.dispatchEvent(new Event("input", { bubbles: true }))
+  JS
+
   # What stands open, chosen or sized, as the parts say it.
   CHOSEN = <<~JS
     (() => {
       const all = (name, selector) => [...document.querySelectorAll(`#mark-${name} ${selector}`)]
       const places = (elements, test) => elements.map((element, index) => test(element) ? index + 1 : 0).filter(Boolean).join()
+      const secret = () => {
+        const [field, input] = [all("secret", "[data-slot=sensitive-input]")[0], all("secret", "input")[0]]
+        const focus = field.contains(document.activeElement) ? document.activeElement.dataset.slot : "elsewhere"
+        return [field.dataset.state, input.type, input.value, focus].join(" ")
+      }
       return {
         accordion: [places(all("accordion", "[data-slot=accordion-trigger]"), (trigger) => trigger.hasAttribute("data-panel-open")),
                     places(all("accordion", "[data-slot=accordion-content]"), (panel) => !panel.hidden)].join(" "),
@@ -85,6 +99,7 @@ class PoetryMorphMarks
                places(all("tabs", "[role=tabpanel]"), (panel) => !panel.hidden)].join(" "),
         collapsible: String(!all("collapsible", "[data-slot=collapsible-content]")[0].hidden),
         resizable: all("resizable", "[data-slot=resizable-handle]")[0].getAttribute("aria-valuenow"),
+        secret: secret(),
         sidebar: all("sidebar", "[data-slot=sidebar]")[0].dataset.state
       }
     })()
@@ -106,11 +121,17 @@ class PoetryMorphMarks
     # The person's own accordion item is what the server would close; the
     # other choices are the server's new word.
     says("the server renders others", "accordion" => "2 2", "tabs" => "3 3", "collapsible" => "false",
-                                      "resizable" => "30", "sidebar" => "collapsed")
+                                      "resizable" => "30", "sidebar" => "collapsed",
+                                      "secret" => "masked password rotated sensitive-input-mask")
+    @session.execute_script(TYPE_SECRET)
+    serve("a", :refresh)
+    says("the server renders another secret under text of the person's own",
+         "secret" => "revealed text my own input-group-control")
     start
     serve("b", :refresh)
     says("no one had touched them, the server renders others",
-         "accordion" => "3 3", "tabs" => "3 3", "collapsible" => "false", "resizable" => "30", "sidebar" => "collapsed")
+         "accordion" => "3 3", "tabs" => "3 3", "collapsible" => "false", "resizable" => "30", "sidebar" => "collapsed",
+         "secret" => "masked password rotated elsewhere")
     @failures
   ensure
     @session.execute_script("document.cookie = 'marks=a; path=/'")

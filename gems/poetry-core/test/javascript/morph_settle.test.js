@@ -382,6 +382,90 @@ describe("a morph over what a controller wrote", () => {
     expect(drawn()).toEqual(revealed)
   })
 
+  describe("Sensitive input: a reveal is of the value that was revealed", () => {
+    const name = id("sensitive-input")
+    const secret = (value) => `<div id="root" data-controller="${name}" data-state="${value ? "masked" : "empty"}"
+      data-${name}-masked-label-value="Key, masked." data-${name}-hidden-message-value="Value hidden"
+      data-action="focusout->${name}#blurred">
+      <span id="mask" data-${name}-target="mask" data-action="keydown->${name}#maskKeydown">•••</span>
+      <input id="input" type="password" value="${value}" data-${name}-target="input" data-action="input->${name}#changed">
+      <button id="eye" type="button" data-${name}-target="toggle" hidden>eye</button></div>`
+    let heard
+
+    const field = async (value, beside = "") => {
+      heard = []
+      await mount(secret(value) + beside)
+      for (const act of ["reveal", "mask"]) el("root").addEventListener(`poetry:sensitive-input:${act}`, () => heard.push(act))
+    }
+
+    const expectMasked = () => {
+      expect(el("root").dataset.state).toBe("masked")
+      expect(el("input").type).toBe("password")
+      expect(el("input").getAttribute("aria-hidden")).toBe("true")
+      expect(el("eye").hidden).toBe(true)
+      expect(heard).toEqual([])
+    }
+
+    it.each(["input", "eye"])("another value from the server is masked, and focus on the %s goes to the mask", async (focused) => {
+      await field("s3cret")
+      key(el("mask"), "Enter")
+      el(focused).focus()
+      heard.length = 0
+      await morphChildren(el("page"), secret("rotated"))
+      await nextFrame()
+
+      expect(el("input").value).toBe("rotated")
+      expectMasked()
+      expect(document.activeElement).toBe(el("mask"))
+    })
+
+    it("leaves focus that was elsewhere where it was", async () => {
+      await field("s3cret", `<button id="other">Other</button>`)
+      key(el("mask"), "Enter")
+      heard.length = 0
+      // Where a script moved it, without the field hearing it go.
+      el("root").removeAttribute("data-action")
+      await nextFrame()
+      el("other").focus()
+      await morphChildren(el("page"), `${secret("rotated")}<button id="other">Other</button>`)
+
+      expectMasked()
+      expect(document.activeElement).toBe(el("other"))
+    })
+
+    it("a value from the server is masked in a field a person typed in and emptied", async () => {
+      await field("")
+      type(el("input"), "abc")
+      type(el("input"), "")
+      await morphChildren(el("page"), secret("rotated"))
+
+      expect(el("input").value).toBe("rotated")
+      expectMasked()
+    })
+
+    it("text a person typed over the server's stays shown", async () => {
+      await field("s3cret")
+      key(el("mask"), "Enter")
+      type(el("input"), "my own")
+      await morphChildren(el("page"), secret("rotated"))
+
+      expect(el("input").value).toBe("my own")
+      expect(el("root").dataset.state).toBe("revealed")
+      expect(el("input").type).toBe("text")
+      expect(el("eye").hidden).toBe(false)
+    })
+
+    it("a field the server empties is empty, and keeps focus in it", async () => {
+      await field("s3cret")
+      key(el("mask"), "Enter")
+      el("eye").focus()
+      await morphChildren(el("page"), secret(""))
+
+      expect(el("root").dataset.state).toBe("empty")
+      expect(document.activeElement).toBe(el("input"))
+    })
+  })
+
   it("Tag Group: an empty one is still a group that takes focus", async () => {
     await mount(`<div id="grid" data-controller="${id("tag-group")}" role="grid" aria-live="off"></div>`)
     expect(el("grid").getAttribute("role")).toBe("group")
