@@ -891,6 +891,69 @@ describe("poetry--core--message-scroller", () => {
     })
   })
 
+  describe("messages that come below the reader", () => {
+    const withWords = (button) => {
+      button.setAttribute("aria-label", "Scroll to latest")
+      button.innerHTML = '<span data-slot="message-scroller-new" data-one="1 new" data-other="%{count} new"></span>'
+    }
+    const says = ({ root, button }) => [root.dataset.newMessages, button.dataset.new, button.textContent, button.getAttribute("aria-label")]
+    const nothing = [undefined, undefined, "", "Scroll to latest"]
+    const arrive = async ({ content, spacer, metrics }, ...ids) => {
+      ids.forEach((id, index) => content.insertBefore(makeRow({ id, top: 700 + (index * 100) }), spacer))
+      metrics.scrollHeight += ids.length * 100
+      await flushMutations()
+    }
+    const up = async () => {
+      const mounted = await mount({ rows: [{ id: "m1", top: -100 }, { id: "m2", top: 100, height: 500 }], metrics: { scrollHeight: 600 } })
+      withWords(mounted.button)
+      mounted.viewport.dispatchEvent(new Event("wheel"))
+      mounted.metrics.scrollTop = 100
+      mounted.viewport.dispatchEvent(new Event("scroll"))
+      runFrame()
+      return mounted
+    }
+
+    it("are counted on the button, in words and in its name, and the reader stays", async () => {
+      const mounted = await up()
+      expect(says(mounted)).toEqual(nothing)
+
+      await arrive(mounted, "m3")
+      expect(says(mounted)).toEqual(["1", "1", "1 new", "1 new, Scroll to latest"])
+      await arrive(mounted, "m4", "m5")
+      expect(says(mounted)).toEqual(["3", "3", "3 new", "3 new, Scroll to latest"])
+      expect(mounted.metrics.scrollTop).toBe(100)
+      expect(mounted.button.dataset.active).toBe("true")
+    })
+
+    it("are not counted for a reader at the end, who is taken along", async () => {
+      const mounted = await mount({ rows: [{ id: "m1" }], metrics: { scrollHeight: 600 } })
+      withWords(mounted.button)
+      await arrive(mounted, "m2")
+      expect(says(mounted)).toEqual(nothing)
+      expect(mounted.metrics.scrollTop).toBe(500)
+    })
+
+    it("are counted down as they come in sight, and gone at a jump to the end", async () => {
+      const mounted = await up()
+      await arrive(mounted, "m3", "m4", "m5")
+      setRect(mounted.content.querySelector("[data-message-id=m3]"), { top: 150, height: 100 })
+      mounted.viewport.dispatchEvent(new Event("scroll"))
+      runFrame()
+      expect(says(mounted)).toEqual(["2", "2", "2 new", "2 new, Scroll to latest"])
+
+      mounted.button.click()
+      runFrame()
+      expect(says(mounted)).toEqual(nothing)
+    })
+
+    it("are said by a button with no words of its own only as a number on the root", async () => {
+      const mounted = await up()
+      mounted.button.textContent = "Latest"
+      await arrive(mounted, "m3")
+      expect(says(mounted)).toEqual(["1", undefined, "Latest", "Scroll to latest"])
+    })
+  })
+
   describe("visibility tracking (opt-in)", () => {
     it("builds the reading-line IntersectionObserver and emits visibility snapshots", async () => {
       const { root, viewport, rowElements } = await mount({
@@ -1130,7 +1193,7 @@ describe("poetry--core--message-scroller", () => {
       const viewport = root.querySelector(`[data-${ID}-target="viewport"]`)
       const metrics = stubViewport(viewport, { top: 0, height: 200, scrollTop: 0, scrollHeight: 900, ...laidOut })
       ;[...root.querySelectorAll("[data-message-id]")].forEach((element, index) => {
-        const top = [0, 120, 240, 800][index] ?? 0
+        const top = [0, 120, 240, 800][index] ?? 900
         element.getBoundingClientRect = () => ({ top: top - metrics.scrollTop, bottom: top + 100 - metrics.scrollTop, height: 100 })
       })
       const held = root.hasAttribute("data-pending-scroll") && viewport.hasAttribute("data-pending-scroll")
@@ -1150,6 +1213,7 @@ describe("poetry--core--message-scroller", () => {
 
       expect(back.held).toBe(true)
       expect(back.metrics.scrollTop).toBe(150)
+      expect(back.root.dataset.newMessages).toBe(undefined)
       expect(back.root.dataset.mode).toBe("free-scrolling")
       expect(back.root.hasAttribute("data-pending-scroll")).toBe(false)
       expect(back.root.outerHTML).not.toContain("data-pending-scroll-restore")
@@ -1176,14 +1240,31 @@ describe("poetry--core--message-scroller", () => {
       expect((await render(keep())).metrics.scrollTop).toBe(0)
     })
 
-    it("stays through a refresh that replaces the page, until the list ends with another message", async () => {
+    it("stays through a refresh that replaces the page, and says what came since", async () => {
       await reading()
       visit("replace")
-      expect((await render(served())).metrics.scrollTop).toBe(150)
+      const same = await render(served())
+      expect([same.metrics.scrollTop, same.root.dataset.newMessages]).toEqual([150, undefined])
 
       await reading()
       visit("replace")
-      expect((await render(served("m5"))).metrics.scrollTop).toBe(700)
+      const body = served()
+      const more = body.querySelector("[data-message-id=m4]").cloneNode(true)
+      more.dataset.messageId = "m5"
+      body.querySelector("[data-message-id=m4]").after(more)
+      const { metrics, root } = await render(body, { laidOut: { scrollHeight: 1000 } })
+      expect(metrics.scrollTop).toBe(150)
+      expect(root.dataset.newMessages).toBe("1")
+      // The page's cached copy brings it back too.
+      expect((await render(keep(), { laidOut: { scrollHeight: 1000 } })).root.dataset.newMessages).toBe("1")
+    })
+
+    it("is let go by a refresh whose list no longer has its message", async () => {
+      await reading()
+      visit("replace")
+      const body = served()
+      body.querySelector("[data-message-id=m2]").dataset.messageId = "other"
+      expect((await render(body)).metrics.scrollTop).toBe(700)
     })
 
     it("is not kept by a visit, nor by a refresh of another page", async () => {

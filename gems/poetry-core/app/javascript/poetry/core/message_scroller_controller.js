@@ -24,6 +24,7 @@ import {
 import { useBeforeCache } from "@poetry/controllers/behaviors/before_cache"
 import { useMorphSettle } from "@poetry/controllers/behaviors/morph_settle"
 import { HOLD_ATTRIBUTE, answerForPlace, markForReturn, placeBefore } from "@poetry/controllers/helpers/reading_place"
+import { UnseenMessages } from "@poetry/controllers/helpers/unseen_messages"
 import { scopeOf, teardown } from "@poetry/controllers/helpers/scope"
 import { prefersReducedMotion } from "@poetry/controllers/helpers/motion"
 
@@ -81,6 +82,10 @@ const USER_SCROLL_KEYS = new Set([
 // (which edges have room), data-autoscrolling (a programmatic scroll is
 // settling), data-pending-scroll (the opening-position hold, above).
 //
+// data-new-messages (root) and data-new (the end button) say how many
+// messages came below the reader and have not been in sight since; the button
+// says it in words too.
+//
 // Viewport scroll/wheel/touchmove/keydown listeners are wired here (passive
 // flags need addEventListener) - do NOT also declare them as data-actions.
 // The jump button IS a data-action: click->...#jump.
@@ -93,7 +98,8 @@ const EVENT_PREFIX = "poetry:message-scroller"
  * up, keeps the reader's place across new messages (the scroll anchor),
  * opens at the position the component asked for (the end, the last
  * anchor, or the top) without a visible jump, and offers a jump-to-latest
- * button while the follow is released. The geometry lives in the
+ * button while the follow is released, which says how many messages came
+ * since. The geometry lives in the
  * scroller_geometry helper; this controller owns the state and the timing.
  */
 export default class extends Controller {
@@ -145,6 +151,7 @@ export default class extends Controller {
     // Where the reader was before the page came back, until they are there.
     this.place = placeBefore(this.element)
     this.placeTimeout = null
+    this.unseen = new UnseenMessages(this.place?.last)
     this.pendingScroll = HELD_SCROLL_POSITIONS.has(this.defaultScrollPositionValue) || this.place !== null
     // Layout is known once a resize observation has run (or right away
     // where there is no observer to wait for).
@@ -359,6 +366,7 @@ export default class extends Controller {
 
     button.blur()
     this.#releasePlace()
+    if (button.dataset.direction !== "start") this.unseen.clear()
 
     const behavior = button.dataset.behavior === "auto" ? "auto" : "smooth"
 
@@ -512,6 +520,7 @@ export default class extends Controller {
     const publishedState = this.mode === "following-bottom" ? { ...nextState, end: false } : nextState
 
     this.#writeStateAttributes(publishedState)
+    this.#writeUnseen()
 
     if (!areScrollStatesEqual(this.scrollableState, publishedState)) {
       this.scrollableState = publishedState
@@ -549,6 +558,54 @@ export default class extends Controller {
 
       if (active) button.removeAttribute("tabindex")
       else button.setAttribute("tabindex", "-1")
+    }
+  }
+
+  // --- what is new to the reader ---
+
+  /**
+   * Says how many messages came below the reader. A place still being gone
+   * to is not a following end yet.
+   */
+  #writeUnseen() {
+    const content = this.#content()
+
+    if (this.mode === "following-bottom" && !this.place) this.unseen.clear()
+    else if (content) this.unseen.look(getMessageScrollerItems(content, this.#spacer()), this.#viewport())
+
+    const { count } = this.unseen
+
+    if (count > 0) this.element.dataset.newMessages = String(count)
+    else delete this.element.dataset.newMessages
+
+    for (const button of this.buttonTargets) {
+      if (button.dataset.direction !== "start") this.#writeUnseenOn(button, count)
+    }
+  }
+
+  /**
+   * The button's words for the count, seen and as its name. The name it had
+   * waits on it, so that a clone Turbo keeps has it too.
+   *
+   * @param {HTMLElement} button
+   * @param {number} count
+   */
+  #writeUnseenOn(button, count) {
+    const words = button.querySelector("[data-slot=message-scroller-new]")
+
+    if (!words) return
+    if (count > 0) {
+      const text = ((count === 1 && words.dataset.one) || words.dataset.other || "%{count}").replace("%{count}", String(count))
+
+      button.dataset.name ??= button.getAttribute("aria-label") ?? ""
+      button.dataset.new = String(count)
+      if (words.textContent !== text) words.textContent = text
+      button.setAttribute("aria-label", [text, button.dataset.name].filter(Boolean).join(", "))
+    } else if (button.dataset.new !== undefined) {
+      button.setAttribute("aria-label", button.dataset.name)
+      words.textContent = ""
+      delete button.dataset.new
+      delete button.dataset.name
     }
   }
 
@@ -664,6 +721,7 @@ export default class extends Controller {
 
     this.itemCount = items.length
     this.firstItem = items[0] ?? null
+    this.unseen.read(items)
 
     // Every path re-captures the prepend anchor afterward, so each branch
     // just returns. Branch order is LOAD-BEARING, ported verbatim:
@@ -869,7 +927,7 @@ export default class extends Controller {
 
     return row && {
       id: row.dataset.messageId, top: getElementViewportTop(row, viewport),
-      last: getMessageScrollerItems(content, this.#spacer()).at(-1).dataset.messageId
+      last: this.unseen.last
     }
   }
 

@@ -10,6 +10,7 @@
                                                  label: t("poetry.message_scroller.scroll_to_end"),
                                                  **button_attributes) do %>
       <%= render Poetry::Ui::Icon::Component.new(name: :"arrow-down") %>
+      <span <%= tag.attributes(new_messages_attributes) %>></span>
     <% end %>
   <% end %>
 <% end %>

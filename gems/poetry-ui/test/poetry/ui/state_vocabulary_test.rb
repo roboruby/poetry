@@ -74,6 +74,8 @@ module Poetry
         "pending-scroll" => "message-scroller opening-position hold (server-rendered for :end / " \
                             ":\"last-anchor\"; poetry--core--message-scroller clears it via " \
                             "removeAttribute once the position lands)",
+        "new" => "message-scroller count of the messages below the reader, on its jump button " \
+                 "(poetry--core--message-scroller via dataset)",
         "upload-state" => "attachment lifecycle (server-owned)",
         "mode" => "message-scroller scroll mode (JS)",
         "instant" => "tooltip instant-open reason (JS)",

@@ -140,6 +140,15 @@ module Poetry
           refute_includes render_scroller(jump_button: false) { "x" }, "message-scroller-button"
         end
 
+        def test_the_jump_button_carries_the_words_for_messages_that_come_below
+          button = Nokogiri::HTML5.fragment(render_scroller { "x" }).at_css("[data-slot='message-scroller-button']")
+          words = button.at_css("[data-slot='message-scroller-new']")
+
+          assert_equal ["1 new message", "%{count} new messages", ""], # rubocop:disable Style/FormatStringToken
+                       [words["data-one"], words["data-other"], words.text]
+          assert_includes words["class"], "empty:hidden"
+        end
+
         def test_all_values_flow_through_the_validated_builder
           html = render_scroller(default_scroll_position: :"last-anchor", track_visibility: true) { "x" }
 

@@ -6,8 +6,9 @@
 # a refresh that morphs the page or replaces it, after Back and after the
 # browser's reload, in a list that opens at its end and in one that opens
 # at its start. A reader at the end is at the end. A visit opens the
-# list where it asks to be opened, and so does a page that ends with
-# another message, put in place of this one.
+# list where it asks to be opened. Messages that came since leave the
+# reader where they were, and the jump button says how many until they
+# are in sight.
 class PoetryMorphThread
   # The first message in sight and where it is, once that stands still.
   PLACE = <<~JS
@@ -92,13 +93,48 @@ class PoetryMorphThread
     expect("a visit, a list that opens at its #{opens}", opens == "end" ? "end" : "message-0 0")
   end
 
-  # A message the page was replaced for is what it opens at.
+  # Two messages more, on a page that comes back: the reader stays, and is
+  # told of them; one at the end is taken to them.
   def replied
-    start("end")
-    scroll(700)
-    cookie("end.31")
-    refresh("replace")
-    expect("a refresh with a message more", "end")
+    RETURNS.each do |name, come_back|
+      next if name == "Back"
+
+      start("end")
+      scroll(700)
+      before = place
+      cookie("end.32")
+      come_back.call(self)
+      expect("#{name} with two messages more", before)
+      told("#{name} with two messages more", "2 new messages")
+      jump
+      expect("a jump to them", "end")
+      told("a jump to them", "")
+
+      start("end")
+      cookie("end.32")
+      come_back.call(self)
+      expect("#{name} with two messages more, at the end", "end")
+      told("#{name} with two messages more, at the end", "")
+    end
+  end
+
+  def jump = @session.find("[data-slot='message-scroller-button']").click
+
+  # The button's words, whether they are seen, and its name.
+  def told(step, words)
+    found, shown, name, width, height = @session.evaluate_script(<<~JS)
+      (() => {
+        const button = document.querySelector("[data-slot=message-scroller-button]")
+        const words = button.querySelector("[data-slot=message-scroller-new]")
+        return [words.textContent, getComputedStyle(words).display !== "none", button.getAttribute("aria-label"), button.offsetWidth, button.offsetHeight]
+      })()
+    JS
+    right = found == words && shown == !words.empty? && name.start_with?(words) &&
+            name.end_with?("Scroll to latest messages") && (words.empty? ? width == height : width > height)
+    return if right
+
+    said = [found, shown, name, width, height]
+    @failures << "thread path: #{step}: the button says #{said}, not #{words.inspect}"
   end
 
   def start(opens)

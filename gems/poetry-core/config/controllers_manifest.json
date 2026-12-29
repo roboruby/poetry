@@ -1396,7 +1396,7 @@
     }
   },
   "poetry--core--message-scroller": {
-    "doc": "The message scroller: a transcript viewport that follows the bottom while the reader is there, releases the follow the moment they scroll up, keeps the reader's place across new messages (the scroll anchor), opens at the position the component asked for (the end, the last anchor, or the top) without a visible jump, and offers a jump-to-latest button while the follow is released. The geometry lives in the scroller_geometry helper; this controller owns the state and the timing.",
+    "doc": "The message scroller: a transcript viewport that follows the bottom while the reader is there, releases the follow the moment they scroll up, keeps the reader's place across new messages (the scroll anchor), opens at the position the component asked for (the end, the last anchor, or the top) without a visible jump, and offers a jump-to-latest button while the follow is released, which says how many messages came since. The geometry lives in the scroller_geometry helper; this controller owns the state and the timing.",
     "targets": [
       "button",
       "content",

@@ -6,7 +6,8 @@ module Poetry
     module MessageScroller
       # A scrollable chat transcript that follows the newest message
       # while streaming, releases when the reader scrolls up, and offers
-      # a jump-to-latest button. Without JavaScript it is a plain
+      # a jump-to-latest button, which says how many messages came below
+      # the reader since. Without JavaScript it is a plain
       # scrollable region, fully readable.
       #
       # Opening position: a scroll container always opens at the top, so a
@@ -111,7 +112,8 @@ module Poetry
                                                  "visibility event as the visible set changes."
         option :jump_button, :boolean, default: true,
                                        doc: "Renders the floating jump-to-latest button (shown once the reader " \
-                                            "leaves the bottom)."
+                                            "leaves the bottom). It says how many messages came below the reader " \
+                                            "and have not been in sight (\"3 new messages\")."
 
         validates :default_scroll_position, inclusion: { in: SCROLL_POSITIONS }
 
@@ -125,6 +127,8 @@ module Poetry
                                     "(start, end, or both as a space-separated pair); end " \
                                     "stays off while following the bottom, which is already " \
                                     "closing the gap",
+               "data-new-messages" => "messages came below the reader and have not been in " \
+                                      "sight - carries how many",
                "data-autoscrolling" => "a programmatic scroll is settling - the " \
                                        "follow-bottom release is suppressed while set",
                "data-pending-scroll" => "the opening-position hold - rendered for " \
@@ -202,6 +206,14 @@ module Poetry
             .merge(stimulus_attributes_for(:spacer))
         end
 
+        # The words the controller writes on the jump button.
+        # @api private
+        def new_messages_attributes
+          { "data-slot" => "message-scroller-new", "class" => css(:new_messages),
+            "data-one" => t("poetry.message_scroller.new_messages", count: 1),
+            "data-other" => t("poetry.message_scroller.new_messages.other", count: "%{count}") } # rubocop:disable Style/FormatStringToken
+        end
+
         # The jump button's attributes with its wiring.
         # @api private
         def button_attributes
@@ -213,6 +225,7 @@ module Poetry
         end
 
         private :viewport_attributes, :content_attributes, :spacer_attributes, :button_attributes,
+                :new_messages_attributes,
                 :pending_scroll_attributes
       end
     end

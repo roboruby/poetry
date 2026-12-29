@@ -226,6 +226,9 @@ en:
     message_scroller:
       region: "Conversation"
       scroll_to_end: "Scroll to latest messages"
+      new_messages:
+        one: "1 new message"
+        other: "%{count} new messages"
       replying: "A reply is being written"
     webmcp:
       form:

@@ -34,6 +34,22 @@
   </p>
 </section>
 
+<section class="flex flex-col gap-3">
+  <h2 class="text-lg font-medium" id="new-messages">New messages</h2>
+  <p class="max-w-2xl text-muted-foreground">
+    A reader who has scrolled up stays where they are when messages arrive, and the jump
+    button says how many came: "3 new messages". The count goes down as they come in sight,
+    and a press on the button goes to the newest. It is the same after a refresh or a reload
+    that brings new messages. A reader at the end is taken along and sees no count.
+  </p>
+  <p class="max-w-2xl text-muted-foreground">
+    The words are <code class="text-foreground">poetry.message_scroller.new_messages</code> in
+    your locale file. To draw your own notice instead, pass
+    <code class="text-foreground">jump_button: false</code> and read the number from
+    <code class="text-foreground">data-new-messages</code> on the transcript's root.
+  </p>
+</section>
+
 <%
   # Heredocs live inside ONE scriptlet tag; ERB delimiters are interpolated.
   e = "%" + ">"

@@ -51,7 +51,10 @@ module Poetry
                          "data-[active=true]:opacity-100 data-[active=true]:ease-[cubic-bezier(0.23,1,0.32,1)] " \
                          "data-[direction=end]:bottom-4 data-[direction=end]:data-[active=false]:translate-y-full " \
                          "data-[direction=start]:top-4 data-[direction=start]:data-[active=false]:-translate-y-full " \
-                         "rtl:translate-x-1/2 data-[direction=start]:[&_svg]:rotate-180"
+                         "rtl:translate-x-1/2 data-[direction=start]:[&_svg]:rotate-180 " \
+                         "data-new:w-auto data-new:gap-1.5 data-new:px-3"
+
+        element :new_messages, "text-xs font-medium whitespace-nowrap empty:hidden"
       end
     end
   end

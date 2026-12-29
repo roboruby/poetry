@@ -5,8 +5,8 @@
 // - Back and forward: Turbo renders a clone it kept of the page. The place
 //   goes with the clone, in the mark the scroller leaves on it.
 // - A refresh that replaces the page: read from the page being left, and
-//   used while the transcript still ends with the message it ended with.
-//   One that ends with another has something new to open at.
+//   used while the message the reader was at is still there. What came
+//   below it since is new to them (helpers/unseen_messages.js).
 // - A reload by the browser, or a return from another site: a page has
 //   nothing of its own to keep it in, so the last page left says it in
 //   the tab's session storage, message ids and pixels alone.
@@ -20,7 +20,7 @@
  * @property {boolean} [end] - the end, wherever that is now
  * @property {string} [id] - the first message in sight
  * @property {number} [top] - how far under the viewport's top it is
- * @property {string} [last] - the last message there was
+ * @property {string} [last] - the last message that was not new to them
  */
 
 /**
@@ -158,13 +158,14 @@ function bringPlaces(body, replaces) {
   for (const root of body.querySelectorAll(SCROLLERS)) {
     const name = nameOf(root)
     const place = name && left.get(name)?.()
-    const last = [...root.querySelectorAll("[data-message-id]")].at(-1)?.dataset.messageId
 
-    if (!place || (!place.end && place.last !== last)) continue
+    if (!place || (!place.end && !hasMessage(root, place.id))) continue
     places.set(root, place)
     for (const element of [root, root.querySelector(VIEWPORT)]) element?.setAttribute(HOLD_ATTRIBUTE, "")
   }
 }
+
+const hasMessage = (root, id) => [...root.querySelectorAll("[data-message-id]")].some((row) => row.dataset.messageId === id)
 
 // Heard for once, at the document, since the page being left may hold no
 // scroller.
