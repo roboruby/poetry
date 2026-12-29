@@ -621,6 +621,35 @@ describe("poetry--core--date-field", () => {
       expect(el("native").value).toBe("2026-02-28T08:00") // blur clamps the day into the month
     })
 
+    it("keeps seconds it does not show while a part it shows is changed, until nothing is left in it", async () => {
+      await mount({ type: "time", value: "09:30:15" })
+      press(segment("hour"), "ArrowUp")
+      expect(el("native").value).toBe("10:30:15")
+
+      press(segment("hour"), "Backspace")
+      press(segment("hour"), "Backspace")
+      expect(el("native").value).toBe("")
+      type(segment("hour"), "8")
+      expect(el("native").value).toBe("08:30:15")
+
+      for (const name of ["hour", "minute", "dayPeriod"]) {
+        press(segment(name), "Backspace")
+        press(segment(name), "Backspace")
+      }
+      type(segment("hour"), "8")
+      type(segment("minute"), "05")
+      press(segment("dayPeriod"), "ArrowUp")
+      expect(el("native").value).toBe("20:05")
+
+      await mount({ type: "datetime-local", value: "2026-07-13T09:30:15" })
+      press(segment("day"), "ArrowUp")
+      expect(el("native").value).toBe("2026-07-14T09:30:15")
+
+      await mount({ type: "time", value: "09:30:00" })
+      press(segment("hour"), "ArrowUp")
+      expect(el("native").value).toBe("10:30") // a whole minute has none to keep
+    })
+
     it("reads a time given without its seconds as a whole minute", async () => {
       await mount({ type: "datetime-local", value: "2026-07-13T09:30", extra: `data-${IDENTIFIER}-seconds-value="true"` })
 
@@ -801,7 +830,7 @@ describe("poetry--core--date-field", () => {
       it("is back when a value is changed back, and each change is told", async () => {
         await start({ type: "time", value: "09:30:15" })
         press(segment("minute"), "ArrowUp")
-        expect(says()).toBe("9:31 AM = 09:31")
+        expect(says()).toBe("9:31 AM = 09:31:15")
         press(segment("minute"), "ArrowDown")
         expect(says()).toBe("9:30 AM = 09:30:15")
         expect(heard).toHaveLength(4)

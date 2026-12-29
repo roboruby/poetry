@@ -74,7 +74,9 @@ const carried = new WeakMap()
  * The input holds what the server wrote, to the letter, until a segment
  * says something else: seconds the segments do not show, or a whole
  * minute they show as 00, are no change, and a value changed back is the
- * server's again.
+ * server's again. Seconds they do not show stay while another part is
+ * changed, as they do in the browser's own time input, until every
+ * segment is empty.
  */
 export default class DateFieldController extends Controller {
   // The events this controller dispatches (manifest surface;
@@ -980,9 +982,11 @@ export default class DateFieldController extends Controller {
    */
   #iso() {
     if (this.#kind === "date") return this.#value.toISODate()
-    if (this.#kind === "time") return this.#value.toISOTime(this.secondsValue)
 
-    return this.#value.toISODateTime(this.secondsValue)
+    // Seconds the segments do not show stay, as a native input's do.
+    const seconds = this.secondsValue || this.#value.second > 0
+
+    return this.#kind === "time" ? this.#value.toISOTime(seconds) : this.#value.toISODateTime(seconds)
   }
 
   /**
@@ -1000,6 +1004,9 @@ export default class DateFieldController extends Controller {
   }
 
   #syncInput() {
+    // A field with nothing left in it has no seconds either.
+    if (this.#segments.every(({ type }) => this.#value[type] === null)) this.#value.second = null
+
     const next = this.#posted()
 
     if (this.inputTarget.value === next) return

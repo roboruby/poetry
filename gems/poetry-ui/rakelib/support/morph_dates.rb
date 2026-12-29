@@ -241,7 +241,7 @@ class PoetryMorphDates
     told("passed through", 0)
     focus("at", "minute")
     keys(:Up)
-    expect("a minute on", "at" => "9:31 AM = 09:31")
+    expect("a minute on", "at" => "9:31 AM = 09:31:15")
     keys(:Down)
     leave
     expect("a minute on and back", texts)

@@ -46,7 +46,8 @@ module Poetry
         end
 
         option :seconds, :boolean, default: false,
-                                   doc: "Adds the seconds segment; the wire format becomes YYYY-MM-DDTHH:MM:SS."
+                                   doc: "Adds the seconds segment; the wire format becomes YYYY-MM-DDTHH:MM:SS. " \
+                                        "Without it, seconds in the value are not shown and stay as they were."
         option :hour_cycle, :string, doc: "Pins the hour cycle (h12/h23/h11/h24) instead of the locale's."
 
         part "date-time-field", "Root - the controller and the enhanced/disabled surface ride " \

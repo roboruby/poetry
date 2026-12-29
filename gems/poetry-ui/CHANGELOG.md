@@ -53,6 +53,7 @@
 
 ### Fixed
 
+- `poetry_time_field` and `poetry_date_time_field` without `seconds:` keep the seconds of a value that has them when a person changes the hour or the minute. They were dropped, where the browser's own time input keeps them.
 - Undo in a masked `poetry_input` no longer brings back a value the server has replaced in a live update.
 - `poetry_questionnaire` stays on its question, and an indeterminate `poetry_checkbox` keeps a person's tick, when the app prevents the form's `reset`.
 - `poetry_resizable`: the handle stays under the pointer whatever `default_size:` the panels have, left to right, right to left and vertically; with sizes that do not add up to 100 (`default_size: 25` beside a panel with none) it ran ahead of it. The handle's `aria-valuenow` is the share its panel is drawn at, 33 for that one, where it said 25. Where the sizes add up to 100 the markup is the same.
