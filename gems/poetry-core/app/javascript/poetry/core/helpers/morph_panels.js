@@ -244,7 +244,7 @@ function around(render, prepare) {
 }
 
 /** One morph: what is open on the page, set against the server's tree. */
-class Arrangement {
+export class Arrangement {
   #target
   #served
   #boundary
