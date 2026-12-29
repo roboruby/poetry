@@ -504,56 +504,6 @@
       "constants": []
     },
     {
-      "path": "@poetry/motion/behaviors/served_text",
-      "type": "module",
-      "superclass": null,
-      "docstring": "useServedText: the text an effect plays over, through a Turbo morph.\nTypewriter and Scramble write over the server's text while they play\nand put it back at the end; a morph writes the server's text there in\nthe middle of that, or after it, and it may be another text by then.",
-      "examples": [],
-      "file": "app/javascript/poetry/motion/behaviors/served_text.js",
-      "methods": [
-        {
-          "name": "useServedText",
-          "scope": "class",
-          "group": null,
-          "signature": "useServedText(controller, display, onServed)",
-          "docstring": "Holds the text the server rendered last in `display`, until\nteardown(controller). It is read as the morph reaches the element, so\nan effect that ends in the middle of the morph puts the new one back.",
-          "params": [
-            {
-              "name": "controller",
-              "types": [
-                "Object"
-              ],
-              "text": "the Stimulus controller instance"
-            },
-            {
-              "name": "display",
-              "types": [
-                "HTMLElement"
-              ],
-              "text": "the element the effect writes to"
-            },
-            {
-              "name": "onServed",
-              "types": [
-                "(changed: boolean) => void"
-              ],
-              "text": "called each time a morph has written the server's text there, before the browser draws, with whether it is another than before"
-            }
-          ],
-          "return": {
-            "types": [
-              "{ text: string "
-            ],
-            "text": "} the server's text now"
-          },
-          "examples": [],
-          "file": "app/javascript/poetry/motion/behaviors/served_text.js",
-          "line": 20
-        }
-      ],
-      "constants": []
-    },
-    {
       "path": "@poetry/motion/behaviors/spring",
       "type": "module",
       "superclass": null,
@@ -1080,6 +1030,56 @@
           "examples": [],
           "file": "app/javascript/poetry/motion/policy.js",
           "line": 264
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "@poetry/motion/served_text",
+      "type": "module",
+      "superclass": null,
+      "docstring": "useServedText: the text an effect plays over, through a Turbo morph.\nTypewriter and Scramble write over the server's text while they play\nand put it back at the end; a morph writes the server's text there in\nthe middle of that, or after it, and it may be another text by then.",
+      "examples": [],
+      "file": "app/javascript/poetry/motion/served_text.js",
+      "methods": [
+        {
+          "name": "useServedText",
+          "scope": "class",
+          "group": null,
+          "signature": "useServedText(controller, display, onServed)",
+          "docstring": "Holds the text the server rendered last in `display`, until\nteardown(controller). It is read as the morph reaches the element, so\nan effect that ends in the middle of the morph puts the new one back.",
+          "params": [
+            {
+              "name": "controller",
+              "types": [
+                "Object"
+              ],
+              "text": "the Stimulus controller instance"
+            },
+            {
+              "name": "display",
+              "types": [
+                "HTMLElement"
+              ],
+              "text": "the element the effect writes to"
+            },
+            {
+              "name": "onServed",
+              "types": [
+                "(changed: boolean) => void"
+              ],
+              "text": "called each time a morph has written the server's text there, before the browser draws, with whether it is another than before"
+            }
+          ],
+          "return": {
+            "types": [
+              "{ text: string "
+            ],
+            "text": "} the server's text now"
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/motion/served_text.js",
+          "line": 20
         }
       ],
       "constants": []
