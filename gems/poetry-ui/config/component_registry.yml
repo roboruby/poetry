@@ -5566,8 +5566,10 @@ components:
     - name: seconds
       type: boolean
       default: false
-      description: Adds the seconds segment; the wire format becomes YYYY-MM-DDTHH:MM:SS.
-        Without it, seconds in the value are not shown and stay as they were.
+      description: 'Adds the seconds segment; the wire format becomes YYYY-MM-DDTHH:MM:SS.
+        Without it, seconds in the value are not shown and stay as they were. A Ruby
+        time is written as far as the field shows; a string keeps the parts of a second
+        too, posted and never shown (value: time.strftime("%FT%T.%L")).'
     - name: value
       type:
       description: Date, or an ISO yyyy-mm-dd string; nil renders empty.
@@ -9314,7 +9316,8 @@ components:
       type: boolean
       default: true
       description: Renders the floating jump-to-latest button (shown once the reader
-        leaves the bottom).
+        leaves the bottom). It says how many messages came below the reader and have
+        not been in sight ("3 new messages").
     - name: preserve_scroll_on_prepend
       type: boolean
       default: true
@@ -9333,7 +9336,8 @@ components:
     - content
     - item
     - button
-    capsule: e9c2b576d667
+    - new_messages
+    capsule: 575fc3d93f6e
     controllers:
     - identifier: poetry--core--message-scroller
       targets:
@@ -9405,6 +9409,9 @@ components:
         condition: overflow exists - carries which edges have room (start, end, or
           both as a space-separated pair); end stays off while following the bottom,
           which is already closing the gap
+      - attr: data-new-messages
+        condition: messages came below the reader and have not been in sight - carries
+          how many
       - attr: data-autoscrolling
         condition: a programmatic scroll is settling - the follow-bottom release is
           suppressed while set
@@ -13916,8 +13923,10 @@ components:
     - name: seconds
       type: boolean
       default: false
-      description: Adds the seconds segment; the wire format becomes HH:MM:SS. Without
-        it, seconds in the value are not shown and stay as they were.
+      description: 'Adds the seconds segment; the wire format becomes HH:MM:SS. Without
+        it, seconds in the value are not shown and stay as they were. A Ruby time
+        is written as far as the field shows; a string keeps the parts of a second
+        too, posted and never shown (value: time.strftime("%T.%L")).'
     - name: value
       type:
       description: Date, or an ISO yyyy-mm-dd string; nil renders empty.

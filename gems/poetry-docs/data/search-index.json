@@ -5298,6 +5298,12 @@
     "path": "/components/message-scroller#opening-position"
   },
   {
+    "title": "New messages",
+    "page": "Message Scroller",
+    "section": "components",
+    "path": "/components/message-scroller#new-messages"
+  },
+  {
     "title": "A reply being written",
     "page": "Message Scroller",
     "section": "components",
@@ -9142,6 +9148,12 @@
     "page": "@poetry/controllers",
     "section": "api",
     "path": "/api/poetry-controllers#incompletedate"
+  },
+  {
+    "title": "UnseenMessages",
+    "page": "@poetry/controllers",
+    "section": "api",
+    "path": "/api/poetry-controllers#unseenmessages"
   },
   {
     "title": "@poetry/agent",

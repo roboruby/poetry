@@ -905,6 +905,9 @@ data-horizontal:w-full
 data-instant:transition-none
 data-invalid:border-destructive
 data-invalid:ring-destructive/20
+data-new:gap-1.5
+data-new:px-3
+data-new:w-auto
 data-open:backdrop:[animation-name:enter]
 data-open:backdrop:fade-in-0
 data-open:opacity-100

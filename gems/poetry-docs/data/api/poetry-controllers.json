@@ -4284,7 +4284,7 @@
       "path": "@poetry/controllers/helpers/reading_place",
       "type": "module",
       "superclass": null,
-      "docstring": "Where a reader of a transcript is, through a page that comes back: a\nscroll container always opens at its top, and only the page's own\nscroll is the browser's to restore.\n\n- Back and forward: Turbo renders a clone it kept of the page. The place\n  goes with the clone, in the mark the scroller leaves on it.\n- A refresh that replaces the page: read from the page being left, and\n  used while the transcript still ends with the message it ended with.\n  One that ends with another has something new to open at.\n- A reload by the browser, or a return from another site: a page has\n  nothing of its own to keep it in, so the last page left says it in\n  the tab's session storage, message ids and pixels alone.\n\nAny other visit, and the preview Turbo shows during one, opens where\nthe transcript is asked to. A morph replaces nothing and needs none of\nthis.",
+      "docstring": "Where a reader of a transcript is, through a page that comes back: a\nscroll container always opens at its top, and only the page's own\nscroll is the browser's to restore.\n\n- Back and forward: Turbo renders a clone it kept of the page. The place\n  goes with the clone, in the mark the scroller leaves on it.\n- A refresh that replaces the page: read from the page being left, and\n  used while the message the reader was at is still there. What came\n  below it since is new to them (helpers/unseen_messages.js).\n- A reload by the browser, or a return from another site: a page has\n  nothing of its own to keep it in, so the last page left says it in\n  the tab's session storage, message ids and pixels alone.\n\nAny other visit, and the preview Turbo shows during one, opens where\nthe transcript is asked to. A morph replaces nothing and needs none of\nthis.",
       "examples": [],
       "file": "app/javascript/poetry/core/helpers/reading_place.js",
       "methods": [
@@ -5938,6 +5938,16 @@
       ]
     },
     {
+      "path": "@poetry/controllers/helpers/unseen_messages",
+      "type": "module",
+      "superclass": null,
+      "docstring": "The messages of a transcript that came below its reader and have not\nbeen in sight since.",
+      "examples": [],
+      "file": "app/javascript/poetry/core/helpers/unseen_messages.js",
+      "methods": [],
+      "constants": []
+    },
+    {
       "path": "Arrangement",
       "type": "class",
       "superclass": null,
@@ -6436,6 +6446,130 @@
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
           "line": 340
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "UnseenMessages",
+      "type": "class",
+      "superclass": null,
+      "docstring": "Which messages of a transcript are new to its reader. A message is new\nwhen it comes after the ones there were, and until any of it has been in\nthe viewport. One put before the others is history and is not.\n\nExported from `@poetry/controllers/helpers/unseen_messages`.",
+      "examples": [],
+      "file": "app/javascript/poetry/core/helpers/unseen_messages.js",
+      "methods": [
+        {
+          "name": "constructor",
+          "scope": "instance",
+          "group": null,
+          "signature": "constructor(after)",
+          "docstring": "",
+          "params": [
+            {
+              "name": "[after]",
+              "types": [
+                "string"
+              ],
+              "text": "the last message the reader knew of, on a page that comes back"
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/unseen_messages.js",
+          "line": 21
+        },
+        {
+          "name": "count",
+          "scope": "instance",
+          "group": null,
+          "signature": "count()",
+          "docstring": "",
+          "params": [],
+          "return": {
+            "types": [
+              "number"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/unseen_messages.js",
+          "line": 26
+        },
+        {
+          "name": "last",
+          "scope": "instance",
+          "group": null,
+          "signature": "last()",
+          "docstring": "",
+          "params": [],
+          "return": {
+            "types": [
+              "string | undefined"
+            ],
+            "text": "the last message that is not new"
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/unseen_messages.js",
+          "line": 31
+        },
+        {
+          "name": "read",
+          "scope": "instance",
+          "group": null,
+          "signature": "read(rows)",
+          "docstring": "Takes the rows there are now.",
+          "params": [
+            {
+              "name": "rows",
+              "types": [
+                "HTMLElement[]"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/unseen_messages.js",
+          "line": 40
+        },
+        {
+          "name": "look",
+          "scope": "instance",
+          "group": null,
+          "signature": "look(rows, viewport)",
+          "docstring": "Lets go of the ones that are in sight, or were passed.",
+          "params": [
+            {
+              "name": "rows",
+              "types": [
+                "HTMLElement[]"
+              ],
+              "text": ""
+            },
+            {
+              "name": "viewport",
+              "types": [
+                "HTMLElement"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/unseen_messages.js",
+          "line": 58
+        },
+        {
+          "name": "clear",
+          "scope": "instance",
+          "group": null,
+          "signature": "clear()",
+          "docstring": "The reader is at the end, or on their way there.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/unseen_messages.js",
+          "line": 69
         }
       ],
       "constants": []
@@ -9982,7 +10116,7 @@
       "path": "poetry--core--message-scroller",
       "type": "controller",
       "superclass": null,
-      "docstring": "The message scroller: a transcript viewport that follows the bottom\nwhile the reader is there, releases the follow the moment they scroll\nup, keeps the reader's place across new messages (the scroll anchor),\nopens at the position the component asked for (the end, the last\nanchor, or the top) without a visible jump, and offers a jump-to-latest\nbutton while the follow is released. The geometry lives in the\nscroller_geometry helper; this controller owns the state and the timing.\n\n**Targets**: `button`, `content`, `spacer`, `viewport`\n\n**Values**:\n- `autoScroll` (Boolean, default: false): Source-faithful default (the contract): the poetry ViewComponent wrapper opts INTO following by rendering the value true.\n- `defaultScrollPosition` (String, default: \"end\"): Where the transcript opens: end, last-anchor, or top.\n- `preserveScrollOnPrepend` (Boolean, default: true): start | end | last-anchor\n- `trackVisibility` (Boolean, default: false): Whether the controller observes which messages are visible and reports them.\n- `scrollEdgeThreshold` (Number, default: 8): How close to the bottom, in pixels, still counts as at the bottom.\n- `scrollPreviousItemPeek` (Number, default: 64): How much of the previous message, in pixels, stays visible above a scrolled-to message.\n- `scrollMargin` (Number, default: 0): The space, in pixels, kept between the viewport's top edge and a scrolled-to message.\n\n**Events**: `poetry:message-scroller:mode`, `poetry:message-scroller:pinned`, `poetry:message-scroller:scrollable`, `poetry:message-scroller:unpinned`, `poetry:message-scroller:visibility`",
+      "docstring": "The message scroller: a transcript viewport that follows the bottom\nwhile the reader is there, releases the follow the moment they scroll\nup, keeps the reader's place across new messages (the scroll anchor),\nopens at the position the component asked for (the end, the last\nanchor, or the top) without a visible jump, and offers a jump-to-latest\nbutton while the follow is released, which says how many messages came\nsince. The geometry lives in the\nscroller_geometry helper; this controller owns the state and the timing.\n\n**Targets**: `button`, `content`, `spacer`, `viewport`\n\n**Values**:\n- `autoScroll` (Boolean, default: false): Source-faithful default (the contract): the poetry ViewComponent wrapper opts INTO following by rendering the value true.\n- `defaultScrollPosition` (String, default: \"end\"): Where the transcript opens: end, last-anchor, or top.\n- `preserveScrollOnPrepend` (Boolean, default: true): start | end | last-anchor\n- `trackVisibility` (Boolean, default: false): Whether the controller observes which messages are visible and reports them.\n- `scrollEdgeThreshold` (Number, default: 8): How close to the bottom, in pixels, still counts as at the bottom.\n- `scrollPreviousItemPeek` (Number, default: 64): How much of the previous message, in pixels, stays visible above a scrolled-to message.\n- `scrollMargin` (Number, default: 0): The space, in pixels, kept between the viewport's top edge and a scrolled-to message.\n\n**Events**: `poetry:message-scroller:mode`, `poetry:message-scroller:pinned`, `poetry:message-scroller:scrollable`, `poetry:message-scroller:unpinned`, `poetry:message-scroller:visibility`",
       "examples": [],
       "file": "app/javascript/poetry/core/message_scroller_controller.js",
       "methods": [
@@ -9996,7 +10130,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 132
+          "line": 138
         },
         {
           "name": "disconnect",
@@ -10008,7 +10142,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 234
+          "line": 241
         },
         {
           "name": "defaultScrollPositionValueChanged",
@@ -10020,7 +10154,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 288
+          "line": 295
         },
         {
           "name": "autoScrollValueChanged",
@@ -10032,7 +10166,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 297
+          "line": 304
         },
         {
           "name": "syncAfterScroll",
@@ -10044,7 +10178,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 314
+          "line": 321
         },
         {
           "name": "userScrollIntent",
@@ -10056,7 +10190,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 325
+          "line": 332
         },
         {
           "name": "keydownIntent",
@@ -10076,7 +10210,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 343
+          "line": 350
         },
         {
           "name": "jump",
@@ -10096,7 +10230,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 355
+          "line": 362
         },
         {
           "name": "scrollToEnd",
@@ -10121,7 +10255,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 376
+          "line": 384
         },
         {
           "name": "scrollToStart",
@@ -10146,7 +10280,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 387
+          "line": 395
         },
         {
           "name": "scrollToMessage",
@@ -10178,7 +10312,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 402
+          "line": 410
         }
       ],
       "constants": []

@@ -13162,14 +13162,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/date_time_field/component.rb",
-          "line": 51
+          "line": 54
         },
         {
           "name": "seconds",
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "Adds the seconds segment; the wire format becomes YYYY-MM-DDTHH:MM:SS. Without it, seconds in the value are not shown and stay as they were.\n\nConstructor option `seconds:`.",
+          "docstring": "Adds the seconds segment; the wire format becomes YYYY-MM-DDTHH:MM:SS. Without it, seconds in the value are not shown and stay as they were. A Ruby time is written as far as the field shows; a string keeps the parts of a second too, posted and never shown (value: time.strftime(\"%FT%T.%L\")).\n\nConstructor option `seconds:`.",
           "params": [],
           "return": {
             "types": [
@@ -19371,7 +19371,7 @@
       "path": "Poetry::Ui::MessageScroller::Component",
       "type": "class",
       "superclass": "Poetry::Core::Component",
-      "docstring": "A scrollable chat transcript that follows the newest message\nwhile streaming, releases when the reader scrolls up, and offers\na jump-to-latest button. Without JavaScript it is a plain\nscrollable region, fully readable.\n\nOpening position: a scroll container always opens at the top, so a\ntranscript opening at the newest message would paint the oldest\nrows first and jump once the controller runs. For :end and\n:\"last-anchor\" the root and the viewport render\ndata-pending-scroll; the viewport's dictionary hides it while the\nattribute is present (visibility, so layout exists for the scroll)\nand the controller clears it once the position lands, or at once\nfor an empty transcript. Without JavaScript the hold is lifted\n(a scripting: none media rule), so the region stays readable.\n\nThe content element is the Turbo Stream append target (stable\ndom id \"<id>-messages\", or content_id:); rows are\npoetry_message_scroller_item wrappers keyed by message id (dom_id:\ngives a row its own DOM id for Streams). History prepends keep\nthe reading position; a row rendered with anchor: true becomes the\nheld reading line.\n\n**Anatomy** (`data-slot` parts):\n\n- `message-scroller` - The transcript root the controller drives - runtime scroll state is mirrored here\n- `message-scroller-viewport` - The native scroll region (role=region, focusable) - the controller mirrors the same runtime attributes here\n- `message-scroller-content` - The row container and Turbo Stream append target (stable dom id <id>-messages); role=log announces additions\n- `message-scroller-item` - One transcript row (poetry_message_scroller_item) - the id is how anchoring and Streams find it\n- `message-scroller-spacer` - Tail spacer faking scroll room below a short anchored turn - hidden at height 0",
+      "docstring": "A scrollable chat transcript that follows the newest message\nwhile streaming, releases when the reader scrolls up, and offers\na jump-to-latest button, which says how many messages came below\nthe reader since. Without JavaScript it is a plain\nscrollable region, fully readable.\n\nOpening position: a scroll container always opens at the top, so a\ntranscript opening at the newest message would paint the oldest\nrows first and jump once the controller runs. For :end and\n:\"last-anchor\" the root and the viewport render\ndata-pending-scroll; the viewport's dictionary hides it while the\nattribute is present (visibility, so layout exists for the scroll)\nand the controller clears it once the position lands, or at once\nfor an empty transcript. Without JavaScript the hold is lifted\n(a scripting: none media rule), so the region stays readable.\n\nThe content element is the Turbo Stream append target (stable\ndom id \"<id>-messages\", or content_id:); rows are\npoetry_message_scroller_item wrappers keyed by message id (dom_id:\ngives a row its own DOM id for Streams). History prepends keep\nthe reading position; a row rendered with anchor: true becomes the\nheld reading line.\n\n**Anatomy** (`data-slot` parts):\n\n- `message-scroller` - The transcript root the controller drives - runtime scroll state is mirrored here\n- `message-scroller-viewport` - The native scroll region (role=region, focusable) - the controller mirrors the same runtime attributes here\n- `message-scroller-content` - The row container and Turbo Stream append target (stable dom id <id>-messages); role=log announces additions\n- `message-scroller-item` - One transcript row (poetry_message_scroller_item) - the id is how anchoring and Streams find it\n- `message-scroller-spacer` - Tail spacer faking scroll room below a short anchored turn - hidden at height 0",
       "examples": [
         {
           "title": "A chat transcript",
@@ -19395,7 +19395,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 96
+          "line": 97
         },
         {
           "name": "content_id",
@@ -19412,7 +19412,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 93
+          "line": 94
         },
         {
           "name": "default_scroll_position",
@@ -19429,7 +19429,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 102
+          "line": 103
         },
         {
           "name": "id",
@@ -19446,14 +19446,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 90
+          "line": 91
         },
         {
           "name": "jump_button",
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "Renders the floating jump-to-latest button (shown once the reader leaves the bottom).\n\nConstructor option `jump_button:`.",
+          "docstring": "Renders the floating jump-to-latest button (shown once the reader leaves the bottom). It says how many messages came below the reader and have not been in sight (\"3 new messages\").\n\nConstructor option `jump_button:`.",
           "params": [],
           "return": {
             "types": [
@@ -19463,7 +19463,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 112
+          "line": 113
         },
         {
           "name": "preserve_scroll_on_prepend",
@@ -19480,7 +19480,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 106
+          "line": 107
         },
         {
           "name": "root_attributes",
@@ -19492,7 +19492,7 @@
           "return": null,
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 162
+          "line": 166
         },
         {
           "name": "track_visibility",
@@ -19509,7 +19509,7 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/message_scroller/component.rb",
-          "line": 109
+          "line": 110
         }
       ],
       "constants": [
@@ -29540,14 +29540,14 @@
           },
           "examples": [],
           "file": "app/components/poetry/ui/time_field/component.rb",
-          "line": 49
+          "line": 52
         },
         {
           "name": "seconds",
           "scope": "instance",
           "group": "Options",
           "signature": "",
-          "docstring": "Adds the seconds segment; the wire format becomes HH:MM:SS. Without it, seconds in the value are not shown and stay as they were.\n\nConstructor option `seconds:`.",
+          "docstring": "Adds the seconds segment; the wire format becomes HH:MM:SS. Without it, seconds in the value are not shown and stay as they were. A Ruby time is written as far as the field shows; a string keeps the parts of a second too, posted and never shown (value: time.strftime(\"%T.%L\")).\n\nConstructor option `seconds:`.",
           "params": [],
           "return": {
             "types": [
