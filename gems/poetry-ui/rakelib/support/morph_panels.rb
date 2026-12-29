@@ -23,7 +23,8 @@ class PoetryMorphPanels
     "select" => "[data-slot=select-trigger]", "combobox" => "[data-slot=combobox-trigger]",
     "date" => "[data-slot=date-picker] button", "autocomplete" => "[name=city]",
     "card" => "[data-slot=hover-card-trigger]", "tooltip" => "[data-slot=tooltip-trigger]",
-    "dialog" => "Dialog", "sheet" => "Sheet", "drawer" => "Drawer",
+    "dialog" => "Dialog", "alert" => "Alert", "command" => "Command", "contained" => "Contained",
+    "sheet" => "Sheet", "drawer" => "Drawer",
     "apart" => "[data-slot=navigation-menu][data-viewport=false] button",
     "shared" => "[data-slot=navigation-menu][data-viewport=true] button"
   }.freeze

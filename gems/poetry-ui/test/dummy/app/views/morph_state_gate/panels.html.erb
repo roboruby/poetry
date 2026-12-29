@@ -76,6 +76,23 @@
       <% dialog.with_title { "Served dialog" } %>
       Served round <%= @round %>
     <% end %>
+    <%= poetry_alert_dialog(**named["alert"]) do |dialog| %>
+      <% dialog.with_trigger { "Alert" } %>
+      <% dialog.with_title { "Alert round #{@round}" } %>
+      <% dialog.with_description { "It cannot be undone." } %>
+      <% dialog.with_cancel { "Cancel" } %>
+      <% dialog.with_action { "Go on" } %>
+    <% end %>
+    <%= poetry_command_dialog(**named["command"]) do |palette| %>
+      <% palette.with_trigger { "Command" } %>
+      <% palette.with_item(value: "calendar") { "Calendar round #{@round}" } %>
+      <% palette.with_item(value: "emoji") { "Emoji" } %>
+    <% end %>
+    <div id="gate-container"></div>
+    <%= poetry_popover("data-poetry-portal-container": "gate-container", **named["contained"]) do |popover| %>
+      <% popover.with_trigger { "Contained" } %>
+      Contained round <%= @round %>
+    <% end %>
     <%= poetry_sheet(**named["sheet"]) do |sheet| %>
       <% sheet.with_trigger { "Sheet" } %>
       <% sheet.with_title { "Sheet round #{@round}" } %>
