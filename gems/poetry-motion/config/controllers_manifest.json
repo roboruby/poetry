@@ -20,7 +20,7 @@
     }
   },
   "poetry--motion--confetti": {
-    "doc": "Confetti: a burst over the page from the server-rendered, full-viewport canvas - on a click inside the effect (from where the click landed), or once when it connects (trigger \"load\": a success message a Turbo Stream rendered). The canvas-confetti kernel loads on the first burst. Reduced motion, a cache preview and a restore visit burst nothing; teardown and the Turbo cache clear the canvas.",
+    "doc": "Confetti: a burst over the page from the server-rendered, full-viewport canvas - on a click inside the effect (from where the click landed), or once when it connects (trigger \"load\": a success message a Turbo Stream rendered; moved about the page, it does not burst again). The canvas-confetti kernel loads on the first burst. Reduced motion, a cache preview and a restore visit burst nothing; teardown and the Turbo cache clear the canvas.",
     "targets": [
       "canvas"
     ],
@@ -251,7 +251,7 @@
     }
   },
   "poetry--motion--number-ticker": {
-    "doc": "Number ticker: counts up to a number the server already rendered. The visible digits are aria-hidden; a screen reader reads the final number beside them. The count springs from `from` to `value`, formatted with Intl.NumberFormat, and the server's own text comes back when it lands, at teardown and before Turbo caches the page. When the value changes later, by a Turbo morph or by a script that sets it, the digits spring from the number they show to the new one, keeping their speed when they are still on the way. Reduced motion, a cache preview and a restore visit show the final number at once.",
+    "doc": "Number ticker: counts up to a number the server already rendered. The visible digits are aria-hidden; a screen reader reads the final number beside them. The count springs from `from` to `value`, formatted with Intl.NumberFormat, and the server's own text comes back when it lands, at teardown and before Turbo caches the page. When the value changes later, by a Turbo morph or by a script that sets it, the digits spring from the number they show to the new one, keeping their speed when they are still on the way. It counts up once: an element that is moved about the page, by a morph or a script, goes on from the number it showed, and does not start again. Reduced motion, a cache preview and a restore visit show the final number at once.",
     "targets": [
       "display",
       "reader"
@@ -302,7 +302,7 @@
     ],
     "events": [],
     "method_docs": {
-      "connect": "Starts the effect for this connect.",
+      "connect": "Starts the effect for this connect, or goes on with it.",
       "disconnect": "Undoes everything this connect started, leaving the finished state.",
       "valueValueChanged": "Springs the digits from the number they show to the new value. The first call comes before every connect and is not a change; one that comes while the count waits to be seen only changes where it will end."
     }
@@ -360,7 +360,7 @@
     }
   },
   "poetry--motion--scramble": {
-    "doc": "Scramble: the text decodes from random glyphs into itself, left to right, when it comes into view. The server renders the text, a screen reader reads it once, and the aria-hidden display scrambles; the text comes back when it lands, at teardown and before Turbo caches the page. Spaces stay spaces, so the line keeps its shape. A text the server changes later, by a Turbo morph, decodes in its place, and one it only repeats leaves the scramble where it is. Reduced motion, a cache preview and a restore visit show the text at once.",
+    "doc": "Scramble: the text decodes from random glyphs into itself, left to right, when it comes into view. The server renders the text, a screen reader reads it once, and the aria-hidden display scrambles; the text comes back when it lands, at teardown and before Turbo caches the page. Spaces stay spaces, so the line keeps its shape. A text the server changes later, by a Turbo morph, decodes in its place, and one it only repeats leaves the scramble where it is. A text decodes once: an element that is moved about the page, by a morph or a script, goes on decoding, and does not start again. Reduced motion, a cache preview and a restore visit show the text at once.",
     "targets": [
       "display"
     ],
@@ -392,7 +392,7 @@
     ],
     "events": [],
     "method_docs": {
-      "connect": "Scrambles the text when the trigger fires.",
+      "connect": "Scrambles the text when the trigger fires, or goes on decoding it.",
       "disconnect": "Stops scrambling and shows the text."
     }
   },
@@ -517,7 +517,7 @@
     }
   },
   "poetry--motion--typewriter": {
-    "doc": "Typewriter: the server renders the whole line, and a screen reader reads it once; the aria-hidden display types it out a character at a time when it comes into view. The full line comes back when it is done, at teardown and before Turbo caches the page. A line the server changes later, by a Turbo morph, is typed in its place, and one it only repeats leaves the typing where it is. No engine loads. Reduced motion, a cache preview and a restore visit show the line at once.",
+    "doc": "Typewriter: the server renders the whole line, and a screen reader reads it once; the aria-hidden display types it out a character at a time when it comes into view. The full line comes back when it is done, at teardown and before Turbo caches the page. A line the server changes later, by a Turbo morph, is typed in its place, and one it only repeats leaves the typing where it is. A line is typed once: an element that is moved about the page, by a morph or a script, goes on with the typing from where it was, and does not start it again. No engine loads. Reduced motion, a cache preview and a restore visit show the line at once.",
     "targets": [
       "display"
     ],
@@ -549,7 +549,7 @@
     ],
     "events": [],
     "method_docs": {
-      "connect": "Types the line when the trigger fires.",
+      "connect": "Types the line when the trigger fires, or goes on typing it.",
       "disconnect": "Stops typing and shows the whole line."
     }
   },

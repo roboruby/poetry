@@ -212,3 +212,106 @@ describe("word rotate", () => {
     expect(await shown()).toEqual(["a"])
   })
 })
+
+describe("an effect whose element moves", () => {
+  const text = (name, says, value = "") => `<span data-controller="${m(name)}" data-${m(name)}-trigger-value="load" ${value}>
+    <i aria-hidden="true" data-${m(name)}-target="display">${says}</i></span>`
+  const effects = [
+    ["typewriter", `data-${m("typewriter")}-speed-value="20"`], ["scramble", `data-${m("scramble")}-duration-value="300"`]
+  ]
+  const display = () => document.querySelector("i").textContent
+  // What the display shows until it stands on the text.
+  const watch = async (end) => {
+    const seen = []
+    await until(() => {
+      seen.push(display())
+      expect(display()).toBe(end)
+    })
+    return seen
+  }
+
+  it.each(effects)("%s does not play again, nor start again in the middle", async (name, value) => {
+    const root = await mount(text(name, "Hello there you", value), name)
+    await until(() => expect(display()).toMatch(/^Hello.*/))
+    expect(display()).not.toBe("Hello there you")
+    move(root)
+    await wait(0)
+    const seen = await watch("Hello there you")
+    expect(seen.length).toBeGreaterThan(1)
+    expect(seen.every((each) => each.startsWith("Hello"))).toBe(true)
+
+    move(root)
+    await wait(30)
+    expect(display()).toBe("Hello there you")
+  })
+
+  it.each(effects)("%s plays another text the morph that moved it brings", async (name, value) => {
+    const root = await mount(text(name, "Hello", value), name)
+    await watch("Hello")
+    const passed = morphChildren(document.body, text(name, "Good evening", value))
+    move(root)
+    await passed
+    await wait(5)
+    expect(display()).not.toBe("Good evening")
+    await watch("Good evening")
+  })
+
+  it.each(effects)("%s that showed its text at once does not play it later", async (name, value) => {
+    reduce = true
+    const root = await mount(text(name, "Hello", value), name)
+    reduce = false
+    move(root)
+    await wait(30)
+    expect(display()).toBe("Hello")
+  })
+
+  it.each(effects)("%s shows another text at once where motion is reduced since, and leaves it so", async (name, value) => {
+    const root = await mount(text(name, "Hello", value), name)
+    await watch("Hello")
+    reduce = true
+    await morphChildren(document.body, text(name, "Good evening", value))
+    expect(display()).toBe("Good evening")
+    reduce = false
+    move(root)
+    await wait(30)
+    expect(display()).toBe("Good evening")
+  })
+
+  describe("number ticker", () => {
+    const name = "number-ticker"
+    const ticker = `<span data-controller="${m(name)}" data-${m(name)}-value-value="1000" data-${m(name)}-trigger-value="load">
+      <i aria-hidden="true" data-${m(name)}-target="display">1,000</i></span>`
+    const number = () => Number(display().replace(",", ""))
+
+    it("goes on counting from the number it showed, and does not count again", async () => {
+      const root = await mount(ticker, name)
+      await until(() => {
+        expect(number()).toBeGreaterThan(200)
+        expect(number()).toBeLessThan(900)
+      })
+      const before = number()
+      move(root)
+      await wait(0)
+      const seen = (await watch("1,000")).map((each) => Number(each.replace(",", "")))
+      expect(seen[0]).toBeLessThan(1000)
+      expect(Math.min(...seen)).toBeGreaterThanOrEqual(before)
+
+      move(root)
+      await wait(50)
+      expect(display()).toBe("1,000")
+    })
+
+    it("counts on to a number that changed as it moved", async () => {
+      const root = await mount(ticker, name)
+      await until(() => expect(number()).toBeLessThan(900))
+      await watch("1,000")
+      root.setAttribute(`data-${m(name)}-value-value`, "2000")
+      root.querySelector("i").textContent = "2,000"
+      move(root)
+      await wait(0)
+      const seen = (await watch("2,000")).map((each) => Number(each.replace(",", "")))
+      expect(seen[0]).toBeLessThan(2000)
+      expect(Math.min(...seen)).toBeGreaterThanOrEqual(1000)
+    })
+  })
+})

@@ -70,6 +70,22 @@ describe("confetti", () => {
     await wait(30)
     expect(cannon).not.toHaveBeenCalled()
   })
+
+  it("does not burst on load again because its element moved", async () => {
+    const root = await mount(confetti("load"), "poetry--motion--confetti")
+    await wait(30)
+    document.body.append(document.createElement("p"), root)
+    await wait(30)
+    expect(cannon).toHaveBeenCalledOnce()
+
+    // Loaded where motion is reduced, it has had its turn.
+    reduce = true
+    const still = await mount(confetti("load"), "poetry--motion--confetti")
+    reduce = false
+    document.body.append(document.createElement("p"), still)
+    await wait(30)
+    expect(cannon).toHaveBeenCalledOnce()
+  })
 })
 
 describe("confetti's pieces and origin", () => {

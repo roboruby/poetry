@@ -12,8 +12,10 @@ import { prefersReducedMotion, entranceAllowed, spring, track, release } from "@
  * at teardown and before Turbo caches the page. When the value changes
  * later, by a Turbo morph or by a script that sets it, the digits spring
  * from the number they show to the new one, keeping their speed when they
- * are still on the way. Reduced motion, a cache preview and a restore
- * visit show the final number at once.
+ * are still on the way. It counts up once: an element that is moved about
+ * the page, by a morph or a script, goes on from the number it showed, and
+ * does not start again. Reduced motion, a cache preview and a restore visit
+ * show the final number at once.
  */
 export default class NumberTickerController extends Controller {
   static targets = ["display", "reader"]
@@ -37,8 +39,12 @@ export default class NumberTickerController extends Controller {
     animate: { type: Boolean, default: true }
   }
 
+  // The number shown when the element left the page, and its speed: an
+  // element that is moved connects again. Null until the count has begun.
+  #left = null
+
   /**
-   * Starts the effect for this connect.
+   * Starts the effect for this connect, or goes on with it.
    *
    * @returns {void}
    */
@@ -53,9 +59,19 @@ export default class NumberTickerController extends Controller {
     this.ready = true
     scopeOf(this).defer(() => {
       this.ready = false
+      if (!this.waiting) this.#left = { shown: this.shown, speed: this.speed }
       this.#land()
     })
     if (!this.animateValue || prefersReducedMotion() || !entranceAllowed()) return
+
+    if (this.#left) {
+      Object.assign(this, this.#left)
+      if (this.shown === this.valueValue && this.speed === 0) return
+
+      this.displayTarget.textContent = this.#formatter().format(this.shown)
+      this.#count()
+      return
+    }
 
     this.waiting = true
     const start = () => {

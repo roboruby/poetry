@@ -10,9 +10,10 @@ import { prefersReducedMotion, entranceAllowed } from "@poetry/motion/policy"
  * Confetti: a burst over the page from the server-rendered, full-viewport
  * canvas - on a click inside the effect (from where the click landed), or
  * once when it connects (trigger "load": a success message a Turbo Stream
- * rendered). The canvas-confetti kernel loads on the first burst. Reduced
- * motion, a cache preview and a restore visit burst nothing; teardown and
- * the Turbo cache clear the canvas.
+ * rendered; moved about the page, it does not burst again). The
+ * canvas-confetti kernel loads on the first burst. Reduced motion, a cache
+ * preview and a restore visit burst nothing; teardown and the Turbo cache
+ * clear the canvas.
  */
 export default class ConfettiController extends Controller {
   static targets = ["canvas"]
@@ -37,6 +38,10 @@ export default class ConfettiController extends Controller {
     // The canvas's z-index; the stylesheet's when 0.
     zIndex: Number
   }
+
+  // Whether a burst on load has had its turn: an element that is moved
+  // connects again.
+  #loaded = false
 
   /**
    * Arms the burst.
@@ -65,13 +70,15 @@ export default class ConfettiController extends Controller {
       if (prefersReducedMotion()) return
       const { create } = await loadConfetti()
       if (stopped) return
+      this.#loaded = true
       if (this.zIndexValue) this.canvasTarget.style.zIndex = String(this.zIndexValue)
       cannon ??= create(this.canvasTarget, { resize: true, useWorker: false, disableForReducedMotion: true })
       cannon({ ...this.#pieces(), origin })
     }
 
     if (this.triggerValue === "load") {
-      if (entranceAllowed()) burst(this.#origin() ?? { x: 0.5, y: 0.6 })
+      if (prefersReducedMotion() || !entranceAllowed()) this.#loaded = true
+      if (!this.#loaded) burst(this.#origin() ?? { x: 0.5, y: 0.6 })
       return
     }
     scope.listen(this.element, "click", (event) => {
