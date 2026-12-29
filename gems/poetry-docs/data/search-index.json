@@ -1284,6 +1284,12 @@
     "path": "/stable-ids#morph"
   },
   {
+    "title": "Typed text, and the fields that need an id",
+    "page": "Stable IDs",
+    "section": "docs",
+    "path": "/stable-ids#typed-text"
+  },
+  {
     "title": "The sequence mode (opt-in, experimental)",
     "page": "Stable IDs",
     "section": "docs",
@@ -9118,6 +9124,12 @@
     "page": "@poetry/controllers",
     "section": "api",
     "path": "/api/poetry-controllers"
+  },
+  {
+    "title": "Arrangement",
+    "page": "@poetry/controllers",
+    "section": "api",
+    "path": "/api/poetry-controllers#arrangement"
   },
   {
     "title": "IncompleteDate",

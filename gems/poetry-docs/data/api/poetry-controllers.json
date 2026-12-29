@@ -15,7 +15,7 @@
           "scope": "class",
           "group": null,
           "signature": "registerPoetryControllers(application)",
-          "docstring": "The bundler-host one-liner: registers every poetry controller on the\nhost's Stimulus application (importmap hosts get the same\nregistrations via the engine's pins + this same call in their\ncontrollers/index.js), arms the portal event bridge, and installs the\nunregistered-controller warning and the morph guard.",
+          "docstring": "The bundler-host one-liner: registers every poetry controller on the\nhost's Stimulus application (importmap hosts get the same\nregistrations via the engine's pins + this same call in their\ncontrollers/index.js), arms the portal event bridge, and installs the\nunregistered-controller warning, the morph guard and what keeps typed\ntext with its field.",
           "params": [
             {
               "name": "application",
@@ -33,7 +33,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/index.js",
-          "line": 233
+          "line": 235
         }
       ],
       "constants": [
@@ -980,6 +980,38 @@
           "examples": [],
           "file": "app/javascript/poetry/core/behaviors/listen.js",
           "line": 16
+        },
+        {
+          "name": "usePartListeners",
+          "scope": "class",
+          "group": null,
+          "signature": "usePartListeners(controller, listen)",
+          "docstring": "Listeners on a part that a live update may replace while the\ncontroller's root stays: a morph that finds a new id on a closed popup\nputs another in its place, and one nobody listens to would open and\nhear no key, no press and no Escape. What this returns is called with\nthe part whenever it is about to matter, and listens to each part once.",
+          "params": [
+            {
+              "name": "controller",
+              "types": [
+                "Object"
+              ],
+              "text": "the Stimulus controller instance"
+            },
+            {
+              "name": "listen",
+              "types": [
+                "(part: Element) => Array<() => void>"
+              ],
+              "text": "adds the listeners to a part; returns what removes them (useListen's)"
+            }
+          ],
+          "return": {
+            "types": [
+              "(part: Element) => void"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/behaviors/listen.js",
+          "line": 32
         }
       ],
       "constants": []
@@ -1150,6 +1182,92 @@
           "examples": [],
           "file": "app/javascript/poetry/core/behaviors/morph_choice.js",
           "line": 46
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "@poetry/controllers/behaviors/morph_settle",
+      "type": "module",
+      "superclass": null,
+      "docstring": "useMorphSettle and useMorphStyle: what a controller wrote on its own\nelements, through a Turbo morph. A morph makes every element it keeps\nsay what the server rendered, and the server cannot render what only\nthe browser knows: which button has nothing left to scroll to, how far\na page is scrolled, a mark set on connect. Those attributes are gone\nafterwards, no value has changed and connect does not run again, so\nnothing would write them until the next press.\n\nThe attributes are not kept from the morph: what the server changed\narrives, and then the controller derives its own again from the state\nthat stands, as it does on connect. A choice a person can make, which\nmay be theirs or the server's, is behaviors/morph_choice's instead.\n\nA morph is synchronous and tells of every element it reaches\n(turbo:before-morph-element, which bubbles), so the first one inside\nthe controller's element comes before anything there is written, and a\nmicrotask queued then runs once all of it is.",
+      "examples": [],
+      "file": "app/javascript/poetry/core/behaviors/morph_settle.js",
+      "methods": [
+        {
+          "name": "useMorphSettle",
+          "scope": "class",
+          "group": null,
+          "signature": "useMorphSettle(controller, settle, { note } = {})",
+          "docstring": "Calls `settle` after every Turbo morph that reached the controller's\nelement or anything in it, until teardown(controller).",
+          "params": [
+            {
+              "name": "controller",
+              "types": [
+                "Object"
+              ],
+              "text": "the Stimulus controller instance"
+            },
+            {
+              "name": "settle",
+              "types": [
+                "(noted: *) => void"
+              ],
+              "text": "writes what is true now, with no event an app would take for a person's"
+            },
+            {
+              "name": "[options]",
+              "types": [
+                "Object"
+              ],
+              "text": ""
+            },
+            {
+              "name": "[options.note]",
+              "types": [
+                "() => *"
+              ],
+              "text": "called before the morph writes anything; what it answers is handed to `settle`"
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/behaviors/morph_settle.js",
+          "line": 31
+        },
+        {
+          "name": "useMorphStyle",
+          "scope": "class",
+          "group": null,
+          "signature": "useMorphStyle(controller, element, properties)",
+          "docstring": "Keeps inline style properties a script wrote on an element through\nevery Turbo morph of the controller's element, until\nteardown(controller). The rest of the style is the server's, and so is\na named property the server's own style now sets.",
+          "params": [
+            {
+              "name": "controller",
+              "types": [
+                "Object"
+              ],
+              "text": "the Stimulus controller instance"
+            },
+            {
+              "name": "element",
+              "types": [
+                "HTMLElement"
+              ],
+              "text": "the controller's element, or one in it"
+            },
+            {
+              "name": "properties",
+              "types": [
+                "string[]"
+              ],
+              "text": "the names, custom properties or others"
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/behaviors/morph_settle.js",
+          "line": 56
         }
       ],
       "constants": []
@@ -1431,6 +1549,13 @@
               "text": "keep focus-scope from moving focus on mount (the controller places it itself)"
             },
             {
+              "name": "[options.listen]",
+              "types": [
+                "(content: Element) => Array<() => void>"
+              ],
+              "text": "the controller's own listeners on the content, on each content the root comes to have; returns what removes them"
+            },
+            {
               "name": "[options.activateLayers]",
               "types": [
                 "(content: Element) => void"
@@ -1530,7 +1655,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/behaviors/overlay.js",
-          "line": 79
+          "line": 82
         }
       ],
       "constants": []
@@ -2452,7 +2577,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 357
+          "line": 358
         }
       ],
       "constants": [
@@ -2875,7 +3000,7 @@
       "path": "@poetry/controllers/helpers/morph_guard",
       "type": "module",
       "superclass": null,
-      "docstring": "The morph guard: under turbo-refresh-method=morph a Turbo refresh keeps\nthe nodes the new page also has and syncs their attributes and form\nvalues to what the server rendered, which would strip the state a\ncontroller wrote onto the element (the DOM is the store, state.js): the\nselected tab, the open dialog, the expanded collapsible, the half-typed\nvalue. Ownership is per element AND attribute, by observation: a\nguarded attribute the client changed since the page was rendered is\nclient-owned until the next full render, and the morph leaves exactly\nthat attribute alone (its turbo:before-morph-attribute is cancelled).\nEverything the client never touched follows the server, so a change the\nserver made on purpose still lands. A form control follows the\nbrowser's own rule: kept while its value differs from what the server\nrendered (value against defaultValue, checked against defaultChecked,\nselected against defaultSelected), so one changed and changed back, or\none the server has come to agree with, follows the server again. That\nis asked once, as the morph reaches the control: the morph writes the\nattribute, which is the default, before it asks about the live value,\nand by then an untouched control differs from it too. Radio buttons of\none name, and the options of a select that takes one, are one choice\nand are kept or not together. What is kept is the live value; the\ndefault is always the server's last, which a form reset gives back.\nThe morph's own writes never count:\na morph is synchronous within its task, so from its first\nturbo:before-morph-element to a zero timer (which runs after the\nmicrotasks that deliver the records) the observer ignores what it is\nhanded. Installed once per document by registerPoetryControllers; a\npage without Turbo never fires the events, and the observer costs one\nfiltered callback per client write. A node the morph replaces (no\nstable id to pair it) loses its state with the node - the guard works\non what the morph keeps.",
+      "docstring": "The morph guard: under turbo-refresh-method=morph a Turbo refresh keeps\nthe nodes the new page also has and syncs their attributes and form\nvalues to what the server rendered, which would strip the state a\ncontroller wrote onto the element (the DOM is the store, state.js): the\nselected tab, the open dialog, the expanded collapsible, the half-typed\nvalue. Ownership is per element AND attribute, by observation: a\nguarded attribute the client changed since the page was rendered is\nclient-owned until the next full render, and the morph leaves exactly\nthat attribute alone (its turbo:before-morph-attribute is cancelled).\nEverything the client never touched follows the server, so a change the\nserver made on purpose still lands. A form control follows the\nbrowser's own rule: kept while its value differs from what the server\nrendered (value against defaultValue, checked against defaultChecked,\nselected against defaultSelected), so one changed and changed back, or\none the server has come to agree with, follows the server again. That\nis asked once, as the morph reaches the control: the morph writes the\nattribute, which is the default, before it asks about the live value,\nand by then an untouched control differs from it too. Radio buttons of\none name, and the options of a select that takes one, are one choice\nand are kept or not together. What is kept is the live value; the\ndefault is always the server's last, which a form reset gives back.\nThe morph's own writes never count:\na morph is synchronous within its task, so from its first\nturbo:before-morph-element to a zero timer (which runs after the\nmicrotasks that deliver the records) the observer ignores what it is\nhanded. Installed once per document by registerPoetryControllers; a\npage without Turbo never fires the events, and the observer costs one\nfiltered callback per client write. A node the morph replaces (no\nstable id to pair it) loses its state with the node - the guard works\non what the morph keeps, and what is open is given its place in the\nserver's tree beforehand (helpers/morph_panels.js), so that it is kept.",
       "examples": [],
       "file": "app/javascript/poetry/core/helpers/morph_guard.js",
       "methods": [
@@ -2909,7 +3034,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/morph_guard.js",
-          "line": 61
+          "line": 64
         },
         {
           "name": "claimAttributes",
@@ -2936,7 +3061,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/morph_guard.js",
-          "line": 80
+          "line": 83
         },
         {
           "name": "releaseAttributes",
@@ -2963,7 +3088,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/morph_guard.js",
-          "line": 102
+          "line": 105
         },
         {
           "name": "isDirtyControl",
@@ -2995,7 +3120,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/morph_guard.js",
-          "line": 119
+          "line": 122
         },
         {
           "name": "keepsAttribute",
@@ -3027,14 +3152,14 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/morph_guard.js",
-          "line": 251
+          "line": 256
         },
         {
           "name": "installMorphGuard",
           "scope": "class",
           "group": null,
           "signature": "installMorphGuard(doc = document)",
-          "docstring": "Installs the guard on `doc` once: the attribute observer that records\nthe client's writes, the window that ignores a morph's own writes and\ndecides each form control as the morph reaches it, and the\n`turbo:before-morph-attribute` listener that keeps what the client\nowns. Returns false when it is already installed, or when the\nenvironment has no MutationObserver.",
+          "docstring": "Installs the guard on `doc` once: the attribute observer that records\nthe client's writes, the arrangement that keeps what is open in its\nplace, the window that ignores a morph's own writes and\ndecides each form control as the morph reaches it, and the\n`turbo:before-morph-attribute` listener that keeps what the client\nowns. Returns false when it is already installed, or when the\nenvironment has no MutationObserver.",
           "params": [
             {
               "name": "[doc=document]",
@@ -3052,7 +3177,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/morph_guard.js",
-          "line": 293
+          "line": 303
         }
       ],
       "constants": [
@@ -3060,6 +3185,240 @@
           "name": "MORPH_GUARDED_ATTRIBUTES",
           "value": "Object.freeze([",
           "docstring": "The attributes a morph may not reset once the client wrote them: every\nattribute the state vocabulary writes, and the mirrors controllers write\nbeside it (the ARIA twin of a selection, a disclosure, a check or a\npress, the roving tabindex, hidden and its data twin, a dialog's open)."
+        }
+      ]
+    },
+    {
+      "path": "@poetry/controllers/helpers/morph_panels",
+      "type": "module",
+      "superclass": null,
+      "docstring": "What is open, through a Turbo morph. A popup that is open does not\nstand where the server renders it: it was moved to a container when it\nopened, a menu bar's panel into the shared viewport, a sidebar's rows\ninto its mobile sheet. A morph pairs the page with the server's render\nplace by place and id by id, so it took each for something the server\nhad dropped, or carried it home open, out of its container and without\nits layers. And a caller who gave no id gets new ones on every render,\nso what was open was replaced by a closed copy.\n\nSo the server's tree is arranged before the morph, to say of each open\npart where it stands on this page and by what id it goes here. The\nmorph then finds every part in its place and brings the server's\ncontent into it: the node, its layers, its focus and its scroll stay.\nWhat the opening wrote (the state, the position, the layers' values) is\nheld against the server's, which renders the part closed.\n\nWHO IS WHO. Two parts are the same when their ids are. Where the ids\nwere made up for one render, they are the same only when nothing else\ncould be meant: the same kind of part, called the same by its trigger\n(or by its title where it has none), under the nearest element with an\nid a caller gave, and the only such one there in the page and in the\nrender. Two that are called the same are never told apart by their\nplace: an open one is closed before the morph, with its aria, its lock\nand its layers, and the server's stands closed. Nor are two the same\nthat would do different things: the dialog that deletes one record and\nthe dialog that deletes the next have one trigger and one title, and\nwhat a press in them does is all that tells them apart.\n\nWHOSE WORD. A part a person opened or closed stays so while the server\nsays what it said last. Once it says otherwise, its word is given to\nthe controller after the morph, which opens or closes the part as it\ndoes for anyone.",
+      "examples": [],
+      "file": "app/javascript/poetry/core/helpers/morph_panels.js",
+      "methods": [
+        {
+          "name": "noteServedWord",
+          "scope": "class",
+          "group": null,
+          "signature": "noteServedWord(root, name, value)",
+          "docstring": "Keeps what the server had said on a root's word when the client first\nwrites it.",
+          "params": [
+            {
+              "name": "root",
+              "types": [
+                "Element"
+              ],
+              "text": ""
+            },
+            {
+              "name": "name",
+              "types": [
+                "string"
+              ],
+              "text": "one of OPEN_WORDS"
+            },
+            {
+              "name": "value",
+              "types": [
+                "string | null"
+              ],
+              "text": "what stood there"
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/morph_panels.js",
+          "line": 116
+        },
+        {
+          "name": "isHeld",
+          "scope": "class",
+          "group": null,
+          "signature": "isHeld(element, name)",
+          "docstring": "Whether the morph under way must leave an attribute as it is, being the\nstate of something open.",
+          "params": [
+            {
+              "name": "element",
+              "types": [
+                "Element"
+              ],
+              "text": ""
+            },
+            {
+              "name": "name",
+              "types": [
+                "string"
+              ],
+              "text": "the attribute"
+            }
+          ],
+          "return": {
+            "types": [
+              "boolean"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/morph_panels.js",
+          "line": 131
+        },
+        {
+          "name": "isStaying",
+          "scope": "class",
+          "group": null,
+          "signature": "isStaying(element)",
+          "docstring": "Whether the morph under way must leave an element alone: the server\ndoes not render it, and it belongs to the page all the same.",
+          "params": [
+            {
+              "name": "element",
+              "types": [
+                "Element"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "boolean"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/morph_panels.js",
+          "line": 142
+        },
+        {
+          "name": "placeInMorphs",
+          "scope": "class",
+          "group": null,
+          "signature": "placeInMorphs(root, placement)",
+          "docstring": "Names the controller that moves parts of its root about while it is\nopen, so that a morph finds them where they are.",
+          "params": [
+            {
+              "name": "root",
+              "types": [
+                "Element"
+              ],
+              "text": ""
+            },
+            {
+              "name": "placement",
+              "types": [
+                "Object"
+              ],
+              "text": ""
+            },
+            {
+              "name": "placement.active",
+              "types": [
+                "() => boolean"
+              ],
+              "text": "whether any part is moved now"
+            },
+            {
+              "name": "placement.place",
+              "types": [
+                "(served: Element, hold: (part: Element) => void) => void"
+              ],
+              "text": "moves the parts of the server's root as those on the page are, and holds the state of its own parts"
+            },
+            {
+              "name": "placement.close",
+              "types": [
+                "() => void"
+              ],
+              "text": "closes at once, everything home"
+            },
+            {
+              "name": "[placement.called]",
+              "types": [
+                "string"
+              ],
+              "text": "what tells the root from another of its kind, where its trigger does not"
+            }
+          ],
+          "return": {
+            "types": [
+              "() => void"
+            ],
+            "text": "forgets the root"
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/morph_panels.js",
+          "line": 161
+        },
+        {
+          "name": "prepareMorph",
+          "scope": "class",
+          "group": null,
+          "signature": "prepareMorph(target, served, { replaces = false } = {})",
+          "docstring": "Arranges the server's tree for a morph of `target`, and says what is\nleft to do once the morph has passed.",
+          "params": [
+            {
+              "name": "target",
+              "types": [
+                "Element"
+              ],
+              "text": "the element about to be morphed"
+            },
+            {
+              "name": "served",
+              "types": [
+                "Element | DocumentFragment"
+              ],
+              "text": "the tree the server rendered"
+            },
+            {
+              "name": "[options]",
+              "types": [
+                "Object"
+              ],
+              "text": ""
+            },
+            {
+              "name": "[options.replaces=false]",
+              "types": [
+                "boolean"
+              ],
+              "text": "whether `served` holds the target's own replacement, not only its children"
+            }
+          ],
+          "return": {
+            "types": [
+              "() => void"
+            ],
+            "text": "to be called when the morph is over"
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/morph_panels.js",
+          "line": 177
+        },
+        {
+          "name": "installMorphPanels",
+          "scope": "class",
+          "group": null,
+          "signature": "installMorphPanels(doc)",
+          "docstring": "Hears the morphs Turbo announces, of the page, of a frame and of a\nstream, and arranges each.",
+          "params": [
+            {
+              "name": "doc",
+              "types": [
+                "Document"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/morph_panels.js",
+          "line": 192
+        }
+      ],
+      "constants": [
+        {
+          "name": "OPEN_WORDS",
+          "value": "Object.freeze([",
+          "docstring": "The attributes on which a root says whether what it holds is open: the\nserver renders them and the controller writes them."
         }
       ]
     },
@@ -3170,6 +3529,75 @@
           "line": 65
         },
         {
+          "name": "portaledContents",
+          "scope": "class",
+          "group": null,
+          "signature": "portaledContents()",
+          "docstring": "What is out in a container now, in the order it went: a level that\nopened from another comes after it.",
+          "params": [],
+          "return": {
+            "types": [
+              "Element[]"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/portal.js",
+          "line": 75
+        },
+        {
+          "name": "placeholderOf",
+          "scope": "class",
+          "group": null,
+          "signature": "placeholderOf(content)",
+          "docstring": "The comment that marks where `content` goes home to.",
+          "params": [
+            {
+              "name": "content",
+              "types": [
+                "Node"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "Comment | null"
+            ],
+            "text": "null for content that is not out"
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/portal.js",
+          "line": 85
+        },
+        {
+          "name": "rehome",
+          "scope": "class",
+          "group": null,
+          "signature": "rehome(content, placeholder)",
+          "docstring": "Gives `content` another mark to go home to, where a morph wrote a new\none in place of the one the page had. Its events follow.",
+          "params": [
+            {
+              "name": "content",
+              "types": [
+                "Element"
+              ],
+              "text": ""
+            },
+            {
+              "name": "placeholder",
+              "types": [
+                "Comment"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/portal.js",
+          "line": 96
+        },
+        {
           "name": "logicallyContains",
           "scope": "class",
           "group": null,
@@ -3199,7 +3627,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/portal.js",
-          "line": 80
+          "line": 113
         },
         {
           "name": "portalContent",
@@ -3238,7 +3666,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/portal.js",
-          "line": 116
+          "line": 149
         },
         {
           "name": "restoreContent",
@@ -3263,7 +3691,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/portal.js",
-          "line": 164
+          "line": 197
         }
       ],
       "constants": []
@@ -4614,6 +5042,33 @@
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/state.js",
           "line": 69
+        },
+        {
+          "name": "markState",
+          "scope": "class",
+          "group": null,
+          "signature": "markState(element, key)",
+          "docstring": "Writes vocabulary key `key` onto `element` as setState does, and tells\nno one: for a state that has not changed and only has to be said again,\nas after a Turbo morph.\n\nRaises `Error` - on a key outside the vocabulary",
+          "params": [
+            {
+              "name": "element",
+              "types": [
+                "Element"
+              ],
+              "text": ""
+            },
+            {
+              "name": "key",
+              "types": [
+                "string"
+              ],
+              "text": "a `VOCABULARY` key"
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/state.js",
+          "line": 87
         }
       ],
       "constants": [
@@ -4745,6 +5200,263 @@
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/typeahead.js",
           "line": 28
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "@poetry/controllers/helpers/typed_text",
+      "type": "module",
+      "superclass": null,
+      "docstring": "Typed text through a morph: it stays with the field it was typed in.\nA morph pairs the elements of two pages by id, and by their place\nwhere they have none, so a field given no id could be morphed into\nanother field, with what a person had typed in it, whenever a render\nadded, took away or moved one.\n\nWhat the markup says of such a field tells it from the others: its\nname, its kind, the action of its form and the nearest id around it. A\nfield that is the only one of these on both pages is the same field\nwherever it stands: its text, and the focus, go to it, with no event.\n\nFields that say the same (rows[][note] in every row) cannot be told\napart, and a number in a name (rows[0][note]) counts places. The text\ntyped in one stays where it is while there are as many of them as\nbefore and the server says of that place what it said of it, and is\nlet go otherwise: never in a field it may not have been typed in.\n\nA field with an id of its own is left to the morph, which pairs it by\nthat. An id Poetry made up for the render is none, nor is one lent for\nthe morph. Installed once per document by registerPoetryControllers;\nthe morph guard asks isOwnField, and helpers/morph_panels, which\narranges the page before a morph, has the fields read before it does.",
+      "examples": [],
+      "file": "app/javascript/poetry/core/helpers/typed_text.js",
+      "methods": [
+        {
+          "name": "describeField",
+          "scope": "class",
+          "group": null,
+          "signature": "describeField(input, description)",
+          "docstring": "Describes the field an input posts for, until the returned function\nis called.",
+          "params": [
+            {
+              "name": "input",
+              "types": [
+                "HTMLInputElement | HTMLTextAreaElement"
+              ],
+              "text": ""
+            },
+            {
+              "name": "description",
+              "types": [
+                "FieldDescription"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "() => void"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/typed_text.js",
+          "line": 72
+        },
+        {
+          "name": "typedInto",
+          "scope": "class",
+          "group": null,
+          "signature": "typedInto(input)",
+          "docstring": "What was typed in the field an input is now, when a morph has brought\nit from another element: what its description said, or true. Known\nwhile the controllers settle the morph, when the input's value already\nholds the text.",
+          "params": [
+            {
+              "name": "input",
+              "types": [
+                "Element"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "any"
+            ],
+            "text": "undefined when nothing was brought"
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/typed_text.js",
+          "line": 87
+        },
+        {
+          "name": "isFocusMoving",
+          "scope": "class",
+          "group": null,
+          "signature": "isFocusMoving()",
+          "docstring": "Whether a morph is what takes the focus from an element: it removes\nthe one that has it, or the focus goes on in another that is the same\nfield. No one left the field.",
+          "params": [],
+          "return": {
+            "types": [
+              "boolean"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/typed_text.js",
+          "line": 100
+        },
+        {
+          "name": "isOwnField",
+          "scope": "class",
+          "group": null,
+          "signature": "isOwnField(control, served)",
+          "docstring": "Whether a morph turns a control into the same field, so that what a\nperson typed in it may stay.",
+          "params": [
+            {
+              "name": "control",
+              "types": [
+                "Element"
+              ],
+              "text": "the element the morph has reached"
+            },
+            {
+              "name": "served",
+              "types": [
+                "Element"
+              ],
+              "text": "the element the server rendered for it"
+            }
+          ],
+          "return": {
+            "types": [
+              "boolean"
+            ],
+            "text": "true for one that is no typed field, or has an id"
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/typed_text.js",
+          "line": 112
+        },
+        {
+          "name": "setOut",
+          "scope": "class",
+          "group": null,
+          "signature": "setOut(doc = document)",
+          "docstring": "Reads the page as a morph sets out, before it writes anything. Read\nonce for each morph, by whoever asks first.",
+          "params": [
+            {
+              "name": "[doc=document]",
+              "types": [
+                "Document"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/typed_text.js",
+          "line": 280
+        },
+        {
+          "name": "letGoOfTyped",
+          "scope": "class",
+          "group": null,
+          "signature": "letGoOfTyped(part)",
+          "docstring": "Lets go of what was typed in a part of the page that closes before the\nmorph under way because the server's is another: the fields may say the\nsame, and are of something else. The focus is the closing part's to\ngive back.",
+          "params": [
+            {
+              "name": "part",
+              "types": [
+                "Element"
+              ],
+              "text": ""
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/typed_text.js",
+          "line": 309
+        },
+        {
+          "name": "installTypedText",
+          "scope": "class",
+          "group": null,
+          "signature": "installTypedText(doc = document)",
+          "docstring": "Hears every morph of a document, once.",
+          "params": [
+            {
+              "name": "[doc=document]",
+              "types": [
+                "Document"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "boolean"
+            ],
+            "text": "true when this call installed it"
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/typed_text.js",
+          "line": 406
+        }
+      ],
+      "constants": [
+        {
+          "name": "LENT_ID_PREFIX",
+          "value": "\"poetry-morph-\"",
+          "docstring": "How an id begins that an element with none is lent for one morph."
+        }
+      ]
+    },
+    {
+      "path": "Arrangement",
+      "type": "class",
+      "superclass": null,
+      "docstring": "One morph: what is open on the page, set against the server's tree.\n\nExported from `@poetry/controllers/helpers/morph_panels`.",
+      "examples": [],
+      "file": "app/javascript/poetry/core/helpers/morph_panels.js",
+      "methods": [
+        {
+          "name": "constructor",
+          "scope": "instance",
+          "group": null,
+          "signature": "constructor(target, served, replaces)",
+          "docstring": "",
+          "params": [
+            {
+              "name": "target",
+              "types": [
+                "Element"
+              ],
+              "text": ""
+            },
+            {
+              "name": "served",
+              "types": [
+                "Element | DocumentFragment"
+              ],
+              "text": ""
+            },
+            {
+              "name": "replaces",
+              "types": [
+                "boolean"
+              ],
+              "text": "whether `served` holds the target's own replacement"
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/morph_panels.js",
+          "line": 265
+        },
+        {
+          "name": "arrange",
+          "scope": "instance",
+          "group": null,
+          "signature": "arrange()",
+          "docstring": "Arranges the server's tree.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/morph_panels.js",
+          "line": 274
+        },
+        {
+          "name": "settle",
+          "scope": "instance",
+          "group": null,
+          "signature": "settle()",
+          "docstring": "Puts right what the morph could not, and passes on the server's word.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/helpers/morph_panels.js",
+          "line": 292
         }
       ],
       "constants": []
@@ -5110,7 +5822,7 @@
           "scope": "instance",
           "group": null,
           "signature": "setFromISOTime(iso)",
-          "docstring": "Fills hour/minute(/second) from \"HH:MM(:SS)\" (h23 on the wire).",
+          "docstring": "Fills hour/minute(/second) from \"HH:MM(:SS)\" (h23 on the wire). A\ntail of parts of a second is dropped: the field edits whole ones.",
           "params": [
             {
               "name": "iso",
@@ -5128,7 +5840,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 300
+          "line": 301
         },
         {
           "name": "setFromISODateTime",
@@ -5153,7 +5865,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 318
+          "line": 319
         },
         {
           "name": "toISODateTime",
@@ -5178,7 +5890,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/helpers/incomplete_date.js",
-          "line": 333
+          "line": 334
         }
       ],
       "constants": []
@@ -5187,7 +5899,7 @@
       "path": "poetry--core--accordion",
       "type": "controller",
       "superclass": null,
-      "docstring": "The accordion open-set machine: single (optionally collapsible)\nor multiple. Composes with poetry--core--roving-focus (manageTabindex:\nfalse - APG keeps every trigger tabbable) attached separately on the\nsame root. Panels ride the presence helper; the measured\n--accordion-panel-height var feeds the vendored accordion-down/up\nkeyframes.\n\n**Values**:\n- `type` (String, default: \"single\"): single keeps one item open at a time; multiple lets any number stay open.\n- `collapsible` (Boolean, default: false): In single mode, whether the open item can be closed by its own trigger.\n\n**Events**: `poetry:accordion:change`",
+      "docstring": "The accordion open-set machine: single (optionally collapsible)\nor multiple. Composes with poetry--core--roving-focus (manageTabindex:\nfalse - APG keeps every trigger tabbable) attached separately on the\nsame root. Panels ride the presence helper; the measured\n--accordion-panel-height var feeds the vendored accordion-down/up\nkeyframes.\n\nAfter a Turbo morph each item says whether it is open - what a person\nopened or closed stays, the rest is the server's - and its trigger and\nits panel follow it. A single accordion never ends with two open: a\nperson's stays, and the one the server opened beside it is closed.\n\n**Values**:\n- `type` (String, default: \"single\"): single keeps one item open at a time; multiple lets any number stay open.\n- `collapsible` (Boolean, default: false): In single mode, whether the open item can be closed by its own trigger.\n\n**Events**: `poetry:accordion:change`",
       "examples": [],
       "file": "app/javascript/poetry/core/accordion_controller.js",
       "methods": [
@@ -5209,19 +5921,19 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/accordion_controller.js",
-          "line": 43
+          "line": 51
         },
         {
           "name": "connect",
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Reflects the locked-open trigger (aria-disabled) and adopts\ndata-panel-open onto server-open triggers.",
+          "docstring": "Reflects the locked-open trigger (aria-disabled) and adopts\ndata-panel-open onto server-open triggers, now and after a morph.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/accordion_controller.js",
-          "line": 62
+          "line": 70
         },
         {
           "name": "disconnect",
@@ -5233,7 +5945,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/accordion_controller.js",
-          "line": 71
+          "line": 80
         }
       ],
       "constants": []
@@ -5614,24 +6326,24 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Syncs button state to the initial scroll position.",
+          "docstring": "Syncs button state to the scroll position, now and after a Turbo morph.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/carousel_controller.js",
-          "line": 43
+          "line": 45
         },
         {
           "name": "disconnect",
           "scope": "instance",
           "group": null,
           "signature": "disconnect()",
-          "docstring": "Cancels any pending sync frame.",
+          "docstring": "Cancels any pending sync frame and unwires the morph listener.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/carousel_controller.js",
-          "line": 48
+          "line": 51
         },
         {
           "name": "scrolled",
@@ -5643,7 +6355,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/carousel_controller.js",
-          "line": 57
+          "line": 61
         },
         {
           "name": "previous",
@@ -5655,7 +6367,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/carousel_controller.js",
-          "line": 67
+          "line": 71
         },
         {
           "name": "next",
@@ -5667,7 +6379,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/carousel_controller.js",
-          "line": 72
+          "line": 76
         },
         {
           "name": "keydown",
@@ -5687,7 +6399,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/carousel_controller.js",
-          "line": 83
+          "line": 87
         },
         {
           "name": "scrollTo",
@@ -5707,7 +6419,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/carousel_controller.js",
-          "line": 100
+          "line": 104
         }
       ],
       "constants": []
@@ -5881,16 +6593,28 @@
       "file": "app/javascript/poetry/core/clipboard_text_controller.js",
       "methods": [
         {
-          "name": "disconnect",
+          "name": "connect",
           "scope": "instance",
           "group": null,
-          "signature": "disconnect()",
-          "docstring": "Clears the copied-beat timer.",
+          "signature": "connect()",
+          "docstring": "Keeps the copied beat through a Turbo morph.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/clipboard_text_controller.js",
-          "line": 36
+          "line": 38
+        },
+        {
+          "name": "disconnect",
+          "scope": "instance",
+          "group": null,
+          "signature": "disconnect()",
+          "docstring": "Clears the copied-beat timer and unwires the morph listener.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/clipboard_text_controller.js",
+          "line": 43
         },
         {
           "name": "copy",
@@ -5907,7 +6631,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/clipboard_text_controller.js",
-          "line": 48
+          "line": 56
         }
       ],
       "constants": []
@@ -5930,7 +6654,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 130
+          "line": 131
         },
         {
           "name": "disconnect",
@@ -6041,7 +6765,7 @@
           "scope": "instance",
           "group": null,
           "signature": "inputKeydown(event)",
-          "docstring": "The inline input's OWN keyboard map (multiple; the engine's map rides\nthe same keydown): Backspace on an empty input removes the LAST chip\n(focus stays here), ArrowLeft at caret 0 walks into the chips,\nArrowDown/Up reopen the popup, Enter with no highlight closes, and\nEscape on the CLOSED popup clears the query AND wipes the selection\nto [] (contractual; readOnly blocks every mutation).",
+          "docstring": "The inline input's OWN keyboard map (multiple; the engine's map rides\nthe same keydown): Backspace on an empty input removes the LAST chip\n(focus stays here), the arrow toward the chips at caret 0 walks into\nthem (ArrowLeft, and ArrowRight under dir=\"rtl\"),\nArrowDown/Up reopen the popup, Enter with no highlight closes, and\nEscape on the CLOSED popup clears the query AND wipes the selection\nto [] (contractual; readOnly blocks every mutation).",
           "params": [
             {
               "name": "event",
@@ -6054,14 +6778,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 303
+          "line": 304
         },
         {
           "name": "chipKeydown",
           "scope": "instance",
           "group": null,
           "signature": "chipKeydown(event)",
-          "docstring": "A focused chip's keyboard map: Left/Right walk the chips\n(off either end -> back to the input), Backspace/Delete remove (next\nhighlight: same index, step back at the tail, the input once\nemptied), Enter/Space are no-ops returning to the input, ArrowDown/Up\nreopen the popup, and a printable char resumes the typing session.",
+          "docstring": "A focused chip's keyboard map: Left/Right go to the chip on their side\n(off either end -> back to the input), Backspace/Delete remove (next\nhighlight: same index, step back at the tail, the input once\nemptied), Enter/Space are no-ops returning to the input, ArrowDown/Up\nreopen the popup, and a printable char resumes the typing session.",
           "params": [
             {
               "name": "event",
@@ -6074,7 +6798,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 359
+          "line": 362
         },
         {
           "name": "removeChip",
@@ -6094,7 +6818,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 412
+          "line": 415
         },
         {
           "name": "clear",
@@ -6111,7 +6835,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 441
+          "line": 444
         },
         {
           "name": "open",
@@ -6145,7 +6869,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 463
+          "line": 466
         },
         {
           "name": "close",
@@ -6165,7 +6889,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 473
+          "line": 476
         },
         {
           "name": "setValue",
@@ -6190,7 +6914,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 485
+          "line": 488
         },
         {
           "name": "nativeChanged",
@@ -6202,7 +6926,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/combobox_controller.js",
-          "line": 515
+          "line": 518
         }
       ],
       "constants": []
@@ -6225,7 +6949,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 101
+          "line": 103
         },
         {
           "name": "disconnect",
@@ -6237,7 +6961,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 139
+          "line": 134
         },
         {
           "name": "filterInput",
@@ -6249,7 +6973,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 205
+          "line": 228
         },
         {
           "name": "keydown",
@@ -6269,7 +6993,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 235
+          "line": 258
         },
         {
           "name": "activate",
@@ -6289,7 +7013,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 291
+          "line": 314
         },
         {
           "name": "pointerHighlight",
@@ -6309,7 +7033,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 309
+          "line": 332
         },
         {
           "name": "highlightItem",
@@ -6343,7 +7067,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 328
+          "line": 351
         },
         {
           "name": "reset",
@@ -6355,7 +7079,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 338
+          "line": 361
         },
         {
           "name": "holdFocus",
@@ -6375,7 +7099,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 356
+          "line": 379
         },
         {
           "name": "clear",
@@ -6395,7 +7119,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/command_controller.js",
-          "line": 369
+          "line": 392
         }
       ],
       "constants": []
@@ -7027,7 +7751,7 @@
       "path": "poetry--core--date-field",
       "type": "controller",
       "superclass": null,
-      "docstring": "The segmented date/time editor. The component renders a real native\n<input type=date|time> that IS the form value (no JS = native pickers;\nits ISO value format is exactly the wire contract), plus an empty group.\nThis controller builds per-segment role=spinbutton spans from\nIntl.DateTimeFormat.formatToParts - so the LOCALE decides segment order\nand literals - and syncs segments -> native input eagerly whenever the\nvalue is complete and valid, constraining on blur (February 31st is\nrepresentable mid-edit; commit clamps).\n\nHour is stored in the locale's hour cycle with a separate dayPeriod\nsegment; the cycle itself is INFERRED by formatting (two Intl bugs make\nresolvedOptions() untrustworthy - helpers/incomplete_date.js).\n\nLatin-digit typing only (the NumberField documented divergence); the\nDISPLAY uses Intl.NumberFormat, so locales that render non-latin digits\nstill see their own numerals.\n\nA chord is the platform's, never a segment's: with Alt, Ctrl or Meta\nheld, no key steps a segment, moves to another, advances or erases. The\nkey is left to the browser, unprevented, since the chord belongs to the\nplatform and to assistive technology (Alt with ArrowDown opens a picker,\nAlt with ArrowLeft goes back a page, Ctrl or Meta with Enter is a page's\nown shortcut). The keydown still bubbles, so a wrapper can open a\ncalendar on it. A chord's Backspace or Delete comes back from the\nbrowser as a request to delete a word or a line, and that request is\nrefused: a segment holds a value, not text. Shift is no chord.\n\nUnder a Turbo morph the segments stay, with the focus and the digits\ntyped so far: the server renders their group empty, which says nothing\nof them. The value is the person's while the segments differ from what\nthe server rendered last, a half-typed one too, which the input that\nposts cannot hold; otherwise it is the server's. The segments are drawn\nagain only for another locale, clock or kind of input. A form reset\ngives the server's last. Neither sends an event.\n\n**Targets**: `group`, `input`\n\n**Values**:\n- `locale` (String, default: \"\"): The BCP 47 locale the segments format in; empty follows the document language.\n- `hourCycle` (String, default: \"\"): The clock convention, h12 or h23; empty follows the locale.\n- `seconds` (Boolean, default: false): optional pin: h11|h12|h23|h24\n- `placeholder` (String, default: \"\"): The ISO value the segments open on before the field has one.\n- `labels` (Object, default: {}): ISO seed for arrow fills\n- `placeholders` (Object, default: {}): segment-name fallbacks (i18n)\n\n**Events**: `poetry:date-field:change`",
+      "docstring": "The segmented date/time editor. The component renders a real native\n<input type=date|time> that IS the form value (no JS = native pickers;\nits ISO value format is exactly the wire contract), plus an empty group.\nThis controller builds per-segment role=spinbutton spans from\nIntl.DateTimeFormat.formatToParts - so the LOCALE decides segment order\nand literals - and syncs segments -> native input eagerly whenever the\nvalue is complete and valid, constraining on blur (February 31st is\nrepresentable mid-edit; commit clamps).\n\nHour is stored in the locale's hour cycle with a separate dayPeriod\nsegment; the cycle itself is INFERRED by formatting (two Intl bugs make\nresolvedOptions() untrustworthy - helpers/incomplete_date.js).\n\nLatin-digit typing only (the NumberField documented divergence); the\nDISPLAY uses Intl.NumberFormat, so locales that render non-latin digits\nstill see their own numerals.\n\nA chord is the platform's, never a segment's: with Alt, Ctrl or Meta\nheld, no key steps a segment, moves to another, advances or erases. The\nkey is left to the browser, unprevented, since the chord belongs to the\nplatform and to assistive technology (Alt with ArrowDown opens a picker,\nAlt with ArrowLeft goes back a page, Ctrl or Meta with Enter is a page's\nown shortcut). The keydown still bubbles, so a wrapper can open a\ncalendar on it. A chord's Backspace or Delete comes back from the\nbrowser as a request to delete a word or a line, and that request is\nrefused: a segment holds a value, not text. Shift is no chord.\n\nUnder a Turbo morph the segments stay, with the focus and the digits\ntyped so far: the server renders their group empty, which says nothing\nof them. The value is the person's while the segments differ from what\nthe server rendered last, a half-typed one too, which the input that\nposts cannot hold; otherwise it is the server's. The segments are drawn\nagain only for another locale, clock or kind of input. A form reset\ngives the server's last. Neither sends an event.\n\nThe input holds what the server wrote, to the letter, until a segment\nsays something else: seconds the segments do not show, or a whole\nminute they show as 00, are no change, and a value changed back is the\nserver's again.\n\n**Targets**: `group`, `input`\n\n**Values**:\n- `locale` (String, default: \"\"): The BCP 47 locale the segments format in; empty follows the document language.\n- `hourCycle` (String, default: \"\"): The clock convention, h12 or h23; empty follows the locale.\n- `seconds` (Boolean, default: false): optional pin: h11|h12|h23|h24\n- `placeholder` (String, default: \"\"): The ISO value the segments open on before the field has one.\n- `labels` (Object, default: {}): ISO seed for arrow fills\n- `placeholders` (Object, default: {}): segment-name fallbacks (i18n)\n\n**Events**: `poetry:date-field:change`",
       "examples": [],
       "file": "app/javascript/poetry/core/date_field_controller.js",
       "methods": [
@@ -7041,7 +7765,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_field_controller.js",
-          "line": 113
+          "line": 119
         },
         {
           "name": "disconnect",
@@ -7053,7 +7777,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_field_controller.js",
-          "line": 145
+          "line": 151
         },
         {
           "name": "focusGap",
@@ -7073,7 +7797,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_field_controller.js",
-          "line": 161
+          "line": 167
         },
         {
           "name": "settle",
@@ -7093,7 +7817,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/date_field_controller.js",
-          "line": 901
+          "line": 955
         }
       ],
       "constants": []
@@ -7423,7 +8147,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/dictation_controller.js",
-          "line": 66
+          "line": 67
         },
         {
           "name": "disconnect",
@@ -7435,7 +8159,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/dictation_controller.js",
-          "line": 71
+          "line": 72
         },
         {
           "name": "toggle",
@@ -7447,7 +8171,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/dictation_controller.js",
-          "line": 79
+          "line": 80
         },
         {
           "name": "typed",
@@ -7459,7 +8183,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/dictation_controller.js",
-          "line": 88
+          "line": 89
         },
         {
           "name": "sent",
@@ -7471,14 +8195,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/dictation_controller.js",
-          "line": 96
+          "line": 97
         },
         {
           "name": "restore",
           "scope": "instance",
           "group": null,
           "signature": "restore(event)",
-          "docstring": "The root's turbo:morph-element action: a morph puts the server's\nattributes back on the button, which is rendered hidden and\nunpressed, so they are written again from what is true now.",
+          "docstring": "The root's turbo:morph-element action: a morph puts the server's\nattributes back on the button, which is rendered hidden and\nunpressed, and empties the status, so they are written again from\nwhat is true now.",
           "params": [
             {
               "name": "event",
@@ -7491,7 +8215,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/dictation_controller.js",
-          "line": 107
+          "line": 109
         }
       ],
       "constants": []
@@ -7892,7 +8616,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 93
+          "line": 95
         },
         {
           "name": "disconnect",
@@ -7904,7 +8628,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 119
+          "line": 123
         },
         {
           "name": "files",
@@ -7924,7 +8648,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 135
+          "line": 139
         },
         {
           "name": "remove",
@@ -7944,7 +8668,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 162
+          "line": 166
         },
         {
           "name": "keep",
@@ -7964,7 +8688,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 191
+          "line": 195
         },
         {
           "name": "discard",
@@ -7984,7 +8708,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 204
+          "line": 208
         },
         {
           "name": "retry",
@@ -8004,7 +8728,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 219
+          "line": 223
         },
         {
           "name": "clear",
@@ -8024,7 +8748,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/file_input_controller.js",
-          "line": 237
+          "line": 241
         }
       ],
       "constants": []
@@ -8117,7 +8841,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/hover_card_controller.js",
-          "line": 82
+          "line": 83
         },
         {
           "name": "disconnect",
@@ -8129,7 +8853,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/hover_card_controller.js",
-          "line": 109
+          "line": 111
         },
         {
           "name": "openValueChanged",
@@ -8149,7 +8873,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/hover_card_controller.js",
-          "line": 124
+          "line": 126
         },
         {
           "name": "pointerEnter",
@@ -8169,7 +8893,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/hover_card_controller.js",
-          "line": 140
+          "line": 142
         },
         {
           "name": "pointerLeave",
@@ -8189,7 +8913,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/hover_card_controller.js",
-          "line": 161
+          "line": 163
         },
         {
           "name": "focusOpen",
@@ -8201,7 +8925,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/hover_card_controller.js",
-          "line": 177
+          "line": 179
         },
         {
           "name": "blurClose",
@@ -8213,7 +8937,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/hover_card_controller.js",
-          "line": 185
+          "line": 187
         },
         {
           "name": "pointerDown",
@@ -8225,7 +8949,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/hover_card_controller.js",
-          "line": 201
+          "line": 203
         }
       ],
       "constants": []
@@ -8248,7 +8972,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/mask_controller.js",
-          "line": 98
+          "line": 99
         },
         {
           "name": "disconnect",
@@ -8260,7 +8984,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/mask_controller.js",
-          "line": 135
+          "line": 137
         }
       ],
       "constants": []
@@ -8295,7 +9019,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 164
+          "line": 163
         },
         {
           "name": "openValueChanged",
@@ -8315,7 +9039,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 187
+          "line": 186
         },
         {
           "name": "toggle",
@@ -8327,7 +9051,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 197
+          "line": 196
         },
         {
           "name": "triggerKeydown",
@@ -8347,7 +9071,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 210
+          "line": 209
         },
         {
           "name": "open",
@@ -8388,7 +9112,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 237
+          "line": 236
         },
         {
           "name": "close",
@@ -8422,7 +9146,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 251
+          "line": 250
         },
         {
           "name": "activate",
@@ -8442,7 +9166,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 265
+          "line": 264
         },
         {
           "name": "keydown",
@@ -8462,7 +9186,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 288
+          "line": 287
         },
         {
           "name": "subEnter",
@@ -8482,7 +9206,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 346
+          "line": 345
         },
         {
           "name": "subLeave",
@@ -8502,7 +9226,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 361
+          "line": 360
         },
         {
           "name": "openSub",
@@ -8522,7 +9246,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 376
+          "line": 375
         },
         {
           "name": "closeSub",
@@ -8542,7 +9266,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/menu_controller.js",
-          "line": 389
+          "line": 388
         }
       ],
       "constants": []
@@ -8727,7 +9451,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 149
+          "line": 150
         },
         {
           "name": "disconnect",
@@ -8739,7 +9463,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 241
+          "line": 243
         },
         {
           "name": "defaultScrollPositionValueChanged",
@@ -8751,7 +9475,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 293
+          "line": 295
         },
         {
           "name": "autoScrollValueChanged",
@@ -8763,7 +9487,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 301
+          "line": 303
         },
         {
           "name": "syncAfterScroll",
@@ -8775,7 +9499,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 318
+          "line": 320
         },
         {
           "name": "userScrollIntent",
@@ -8787,7 +9511,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 329
+          "line": 331
         },
         {
           "name": "keydownIntent",
@@ -8807,7 +9531,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 346
+          "line": 348
         },
         {
           "name": "jump",
@@ -8827,7 +9551,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 358
+          "line": 360
         },
         {
           "name": "scrollToEnd",
@@ -8852,7 +9576,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 378
+          "line": 380
         },
         {
           "name": "scrollToStart",
@@ -8877,7 +9601,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 388
+          "line": 390
         },
         {
           "name": "scrollToMessage",
@@ -8909,7 +9633,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/message_scroller_controller.js",
-          "line": 402
+          "line": 404
         }
       ],
       "constants": []
@@ -8932,7 +9656,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 62
+          "line": 63
         },
         {
           "name": "disconnect",
@@ -8944,7 +9668,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 92
+          "line": 103
         },
         {
           "name": "toggle",
@@ -8964,7 +9688,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 107
+          "line": 118
         },
         {
           "name": "scheduleOpen",
@@ -8984,7 +9708,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 129
+          "line": 140
         },
         {
           "name": "scheduleClose",
@@ -9004,7 +9728,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 152
+          "line": 163
         },
         {
           "name": "cancelClose",
@@ -9016,7 +9740,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 164
+          "line": 175
         },
         {
           "name": "keydown",
@@ -9036,7 +9760,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 176
+          "line": 187
         },
         {
           "name": "focusLeft",
@@ -9056,7 +9780,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/navigation_menu_controller.js",
-          "line": 222
+          "line": 233
         }
       ],
       "constants": []
@@ -9079,7 +9803,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 84
+          "line": 85
         },
         {
           "name": "disconnect",
@@ -9091,7 +9815,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 119
+          "line": 122
         },
         {
           "name": "keydown",
@@ -9111,7 +9835,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 138
+          "line": 141
         },
         {
           "name": "input",
@@ -9123,7 +9847,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 170
+          "line": 173
         },
         {
           "name": "blur",
@@ -9135,7 +9859,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 186
+          "line": 189
         },
         {
           "name": "press",
@@ -9155,7 +9879,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 209
+          "line": 215
         },
         {
           "name": "tap",
@@ -9175,7 +9899,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 233
+          "line": 239
         },
         {
           "name": "leave",
@@ -9187,7 +9911,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 245
+          "line": 251
         },
         {
           "name": "hiddenChanged",
@@ -9199,7 +9923,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/number_field_controller.js",
-          "line": 568
+          "line": 574
         }
       ],
       "constants": []
@@ -9251,7 +9975,7 @@
       "path": "poetry--core--otp",
       "type": "controller",
       "superclass": null,
-      "docstring": "The InputOTP projection (the single-input architecture, poetry's own\nbuild - no npm dependency): ONE real native <input> holds the whole\nvalue, stretched invisibly over the slot row, so paste, SMS autofill,\nIME, constraint validation and form serialization are all native and AT\nsees ONE text field. The n slot cells are an aria-hidden MIRROR painted\nhere - this controller contains ZERO editing logic:\n\n- #sync filters input.value per-character through the pattern + truncates\n  to length (writing back only when filtering changed it - that one line\n  IS paste splitting: \"123-456\" under digits becomes \"123456\"), paints\n  slot[i] with value[i], and projects the caret: the active cell is\n  min(selectionStart, length - 1) while focused (data-active), with the\n  fake blinking caret element visible only on the active EMPTY cell.\n- Auto-advance and backspace-retreat are not features: typing moves the\n  native caret forward, Backspace moves it back - the active cell is a\n  PROJECTION of selectionStart. Arrows/Home/End/IME: native, re-projected\n  via the document-level selectionchange listener (bound on focus,\n  unbound on blur - n OTP fields must not all re-project on every caret\n  move anywhere).\n- poetry:otp:change fires per accepted mutation; poetry:otp:complete\n  fires once when the value reaches length and re-arms below it (the\n  enable-the-submit-button hook - it never submits).\n\nThrough a Turbo morph the input answers for itself, as any form control\ndoes: the code is the person's while it differs from what the server\nrendered last, the server's otherwise. The morph writes the server's\ndigits into the cells either way, so they are painted again from the\ninput once it has passed, and after a form reset. Neither sends an event.\n\n**Targets**: `input`, `slot`\n\n**Values**:\n- `length` (Number, default: 6): The number of characters the code has.\n- `pattern` (String, default: \"\\\\d\"): The regular expression one character must match; digits by default.\n\n**Events**: `poetry:otp:change`, `poetry:otp:complete`",
+      "docstring": "The InputOTP projection (the single-input architecture, poetry's own\nbuild - no npm dependency): ONE real native <input> holds the whole\nvalue, stretched invisibly over the slot row, so paste, SMS autofill,\nIME, constraint validation and form serialization are all native and AT\nsees ONE text field. The n slot cells are an aria-hidden MIRROR painted\nhere - this controller contains ZERO editing logic:\n\n- #sync filters input.value per-character through the pattern + truncates\n  to length (writing back only when filtering changed it - that one line\n  IS paste splitting: \"123-456\" under digits becomes \"123456\"), paints\n  slot[i] with value[i], and projects the caret: the active cell is\n  min(selectionStart, length - 1) while focused (data-active), with the\n  fake blinking caret element visible only on the active EMPTY cell.\n- Auto-advance and backspace-retreat are not features: typing moves the\n  native caret forward, Backspace moves it back - the active cell is a\n  PROJECTION of selectionStart. Arrows/Home/End/IME: native, re-projected\n  via the document-level selectionchange listener (bound on focus,\n  unbound on blur - n OTP fields must not all re-project on every caret\n  move anywhere).\n- poetry:otp:change fires per accepted mutation; poetry:otp:complete\n  fires once when the value reaches length and re-arms below it (the\n  enable-the-submit-button hook - it never submits).\n\nThrough a Turbo morph the input answers for itself, as any form control\ndoes: the code is the person's while it differs from what the server\nrendered last, the server's otherwise. The morph writes the server's\ndigits into the cells either way, so they are painted again from the\ninput once it has passed, and after a form reset. Neither sends an event.\nCharacters the pattern refuses in the server's own value are taken out\nof what it rendered too, so that no one is taken to have typed over it.\n\n**Targets**: `input`, `slot`\n\n**Values**:\n- `length` (Number, default: 6): The number of characters the code has.\n- `pattern` (String, default: \"\\\\d\"): The regular expression one character must match; digits by default.\n\n**Events**: `poetry:otp:change`, `poetry:otp:complete`",
       "examples": [],
       "file": "app/javascript/poetry/core/otp_controller.js",
       "methods": [
@@ -9265,7 +9989,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/otp_controller.js",
-          "line": 59
+          "line": 62
         },
         {
           "name": "disconnect",
@@ -9277,7 +10001,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/otp_controller.js",
-          "line": 68
+          "line": 71
         },
         {
           "name": "sync",
@@ -9297,7 +10021,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/otp_controller.js",
-          "line": 80
+          "line": 83
         },
         {
           "name": "paste",
@@ -9317,7 +10041,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/otp_controller.js",
-          "line": 97
+          "line": 102
         },
         {
           "name": "focusInput",
@@ -9329,7 +10053,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/otp_controller.js",
-          "line": 121
+          "line": 126
         }
       ],
       "constants": []
@@ -9637,7 +10361,7 @@
       "path": "poetry--core--questionnaire",
       "type": "controller",
       "superclass": null,
-      "docstring": "The Questionnaire machine, adapted from an MIT-licensed source (source\nand license in THIRD_PARTY_NOTICES.md): a native <form> of fieldset\nitems shown ONE at a\ntime. The server renders the complete initial state (active item,\nstatuses, shortcuts, button visibility); this controller owns the\nruntime transitions - navigation (validate-gated Next, Skip for\noptional items, submit validates every item and jumps to the first\ninvalid), answer tracking (choice change / text input -> status), the\nkeyboard map (Cmd/Ctrl+Enter confirm, ArrowUp/Down answer focus,\nArrowLeft/Right item navigation, Enter-on-filled-answer confirm,\nletter/number shortcuts), and the data-attribute stamps the styling\ncontract reads. Answers are native radio/checkbox/text inputs - the\nform serializes with zero JS.\n\nUnder a Turbo morph each answer is kept or not as any form control is,\nand every stamp is derived again from the answers once it has passed,\nwith no event. The question a person went to stays open until a full\nrender, with what they skipped and what they were told is missing; one\nwho has gone nowhere follows the question the server opens.\n\n**Targets**: `next`, `previous`, `progress`, `skip`, `submit`\n\n**Values**:\n- `shortcuts` (String, default: \"\"): \"letters\" | \"numbers\" | \"\" - gates the shortcut KEY HANDLING; the key labels themselves are server-rendered (data-shortcut).\n\n**Events**: `poetry:questionnaire:item-change`, `poetry:questionnaire:status-change`",
+      "docstring": "The Questionnaire machine, adapted from an MIT-licensed source (source\nand license in THIRD_PARTY_NOTICES.md): a native <form> of fieldset\nitems shown ONE at a\ntime. The server renders the complete initial state (active item,\nstatuses, shortcuts, button visibility); this controller owns the\nruntime transitions - navigation (validate-gated Next, Skip for\noptional items, submit validates every item and jumps to the first\ninvalid), answer tracking (choice change / text input -> status), the\nkeyboard map (Cmd/Ctrl+Enter confirm, ArrowUp/Down answer focus,\nArrowLeft/Right item navigation, Enter-on-filled-answer confirm,\nletter/number shortcuts), and the data-attribute stamps the styling\ncontract reads. Answers are native radio/checkbox/text inputs - the\nform serializes with zero JS.\n\nUnder a Turbo morph each answer is kept or not as any form control is,\nand every stamp is derived again from the answers once it has passed,\nwith no event. The question a person went to stays open until a full\nrender, with what they skipped and what they were told is missing; one\nwho has gone nowhere follows the question the server opens.\n\n**Targets**: `next`, `previous`, `progress`, `skip`, `submit`\n\n**Values**:\n- `shortcuts` (String, default: \"\"): \"letters\" | \"numbers\" | \"\" - gates the shortcut KEY HANDLING; the key labels themselves are server-rendered (data-shortcut).\n- `defaultItem` (String, default: \"\"): The name of the question the server opens the form on; the first one when it names none that can be asked.\n\n**Events**: `poetry:questionnaire:item-change`, `poetry:questionnaire:status-change`",
       "examples": [],
       "file": "app/javascript/poetry/core/questionnaire_controller.js",
       "methods": [
@@ -9651,7 +10375,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/questionnaire_controller.js",
-          "line": 54
+          "line": 57
         },
         {
           "name": "disconnect",
@@ -9663,7 +10387,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/questionnaire_controller.js",
-          "line": 69
+          "line": 72
         },
         {
           "name": "previous",
@@ -9675,7 +10399,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/questionnaire_controller.js",
-          "line": 76
+          "line": 79
         },
         {
           "name": "next",
@@ -9692,7 +10416,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/questionnaire_controller.js",
-          "line": 90
+          "line": 93
         },
         {
           "name": "skip",
@@ -9709,7 +10433,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/questionnaire_controller.js",
-          "line": 107
+          "line": 110
         },
         {
           "name": "submit",
@@ -9729,19 +10453,19 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/questionnaire_controller.js",
-          "line": 126
+          "line": 129
         },
         {
           "name": "reset",
           "scope": "instance",
           "group": null,
           "signature": "reset()",
-          "docstring": "The form's reset action: native reset restores the inputs; re-derive\nevery stamp from the restored DOM and return to the first item.",
+          "docstring": "The form's reset action: native reset restores the inputs; re-derive\nevery stamp from the restored DOM and return to the item the server\nopens the form on.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/questionnaire_controller.js",
-          "line": 139
+          "line": 143
         },
         {
           "name": "change",
@@ -9761,7 +10485,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/questionnaire_controller.js",
-          "line": 161
+          "line": 166
         },
         {
           "name": "input",
@@ -9781,7 +10505,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/questionnaire_controller.js",
-          "line": 178
+          "line": 183
         },
         {
           "name": "keydown",
@@ -9801,7 +10525,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/questionnaire_controller.js",
-          "line": 201
+          "line": 206
         }
       ],
       "constants": []
@@ -9946,7 +10670,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 60
+          "line": 61
         },
         {
           "name": "disconnect",
@@ -9958,7 +10682,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 74
+          "line": 86
         },
         {
           "name": "grab",
@@ -9978,7 +10702,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 86
+          "line": 98
         },
         {
           "name": "drag",
@@ -9998,7 +10722,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 113
+          "line": 124
         },
         {
           "name": "drop",
@@ -10018,7 +10742,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 129
+          "line": 140
         },
         {
           "name": "cancel",
@@ -10038,7 +10762,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 151
+          "line": 162
         },
         {
           "name": "submit",
@@ -10058,7 +10782,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 167
+          "line": 178
         },
         {
           "name": "submitEnd",
@@ -10078,7 +10802,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/reorderable_list_controller.js",
-          "line": 180
+          "line": 191
         }
       ],
       "constants": []
@@ -10122,7 +10846,7 @@
       "path": "poetry--core--resizable",
       "type": "controller",
       "superclass": null,
-      "docstring": "The Resizable engine, decided NATIVE: no panel library -\npanels are flex children whose flex-grow IS the percentage, and this\ncontroller implements the APG window-splitter on the handles: pointer\ndrag redistributes the two adjacent panels (clamped to each panel's\nmin/max), arrows step, Home/End jump the range, and every move writes\naria-valuenow (the preceding panel's size).\nDeferred with the library's machinery: persistence (autoSaveId),\ncollapsible panels, and the imperative API.\n\n**Values**:\n- `orientation` (String, default: \"horizontal\"): horizontal lays the panels side by side; vertical stacks them.\n\n**Events**: `poetry:resizable:resize`",
+      "docstring": "The Resizable engine, decided NATIVE: no panel library -\npanels are flex children whose flex-grow IS the percentage, and this\ncontroller implements the APG window-splitter on the handles: pointer\ndrag redistributes the two adjacent panels (clamped to each panel's\nmin/max), arrows step, Home/End jump the range, and every move writes\naria-valuenow (the preceding panel's size). The preceding panel stands\non the right under dir=\"rtl\": there an arrow and a drag to the right\nnarrow it, so the handle goes to the side it is sent to.\n\nUnder a Turbo morph the panels' sizes are one choice: the ones a person\nset stay until the server renders others than it did last.\n\nDeferred with the library's machinery: persistence (autoSaveId),\ncollapsible panels, and the imperative API.\n\n**Values**:\n- `orientation` (String, default: \"horizontal\"): horizontal lays the panels side by side; vertical stacks them.\n\n**Events**: `poetry:resizable:resize`",
       "examples": [],
       "file": "app/javascript/poetry/core/resizable_controller.js",
       "methods": [
@@ -10131,12 +10855,24 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Writes the initial aria-value* reflection onto every handle.",
+          "docstring": "Writes the aria-value* reflection onto every handle, now and after a morph.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/resizable_controller.js",
-          "line": 36
+          "line": 47
+        },
+        {
+          "name": "disconnect",
+          "scope": "instance",
+          "group": null,
+          "signature": "disconnect()",
+          "docstring": "Unwires the morph listeners.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/resizable_controller.js",
+          "line": 70
         },
         {
           "name": "dragStart",
@@ -10156,7 +10892,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/resizable_controller.js",
-          "line": 46
+          "line": 80
         },
         {
           "name": "dragMove",
@@ -10176,7 +10912,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/resizable_controller.js",
-          "line": 69
+          "line": 103
         },
         {
           "name": "dragEnd",
@@ -10196,14 +10932,14 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/resizable_controller.js",
-          "line": 85
+          "line": 119
         },
         {
           "name": "keydown",
           "scope": "instance",
           "group": null,
           "signature": "keydown(event)",
-          "docstring": "Each handle's keydown action (the APG window splitter): arrows step\nby 5%, Home/End jump the range.",
+          "docstring": "Each handle's keydown action (the APG window splitter): arrows step\nby 5%, the handle going to the side of the key, and Home/End jump\nthe range.",
           "params": [
             {
               "name": "event",
@@ -10216,7 +10952,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/resizable_controller.js",
-          "line": 97
+          "line": 132
         }
       ],
       "constants": []
@@ -10234,24 +10970,24 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Stamps the initial tab stops and starts the item-mutation\nre-stamping (the header's second-Tab-stop hazard).",
+          "docstring": "Stamps the initial tab stops and starts the item-mutation\nre-stamping (the header's second-Tab-stop hazard), and stamps again\nafter a Turbo morph.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/roving_focus_controller.js",
-          "line": 42
+          "line": 45
         },
         {
           "name": "disconnect",
           "scope": "instance",
           "group": null,
           "signature": "disconnect()",
-          "docstring": "Stops the mutation observer.",
+          "docstring": "Stops the mutation observer and unwires the morph listener.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/roving_focus_controller.js",
-          "line": 50
+          "line": 54
         },
         {
           "name": "keydown",
@@ -10271,7 +11007,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/roving_focus_controller.js",
-          "line": 63
+          "line": 68
         }
       ],
       "constants": []
@@ -10294,7 +11030,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/scroll_spy_controller.js",
-          "line": 35
+          "line": 37
         },
         {
           "name": "disconnect",
@@ -10306,7 +11042,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/scroll_spy_controller.js",
-          "line": 50
+          "line": 56
         },
         {
           "name": "refresh",
@@ -10318,7 +11054,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/scroll_spy_controller.js",
-          "line": 61
+          "line": 68
         }
       ],
       "constants": []
@@ -10336,12 +11072,24 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Reflects the initial emptiness (data-empty + the clear affordance).",
+          "docstring": "Reflects the emptiness (data-empty + the clear affordance), now and\nafter a Turbo morph, which leaves the text a person typed.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/search_field_controller.js",
-          "line": 24
+          "line": 29
+        },
+        {
+          "name": "disconnect",
+          "scope": "instance",
+          "group": null,
+          "signature": "disconnect()",
+          "docstring": "Unwires the morph listener.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/search_field_controller.js",
+          "line": 35
         },
         {
           "name": "changed",
@@ -10353,7 +11101,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/search_field_controller.js",
-          "line": 29
+          "line": 40
         },
         {
           "name": "keydown",
@@ -10373,7 +11121,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/search_field_controller.js",
-          "line": 40
+          "line": 51
         },
         {
           "name": "holdFocus",
@@ -10393,7 +11141,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/search_field_controller.js",
-          "line": 56
+          "line": 67
         },
         {
           "name": "clear",
@@ -10413,7 +11161,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/search_field_controller.js",
-          "line": 68
+          "line": 79
         }
       ],
       "constants": []
@@ -10448,7 +11196,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 205
+          "line": 204
         },
         {
           "name": "openValueChanged",
@@ -10468,7 +11216,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 218
+          "line": 217
         },
         {
           "name": "valueValueChanged",
@@ -10488,7 +11236,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 232
+          "line": 231
         },
         {
           "name": "toggle",
@@ -10500,7 +11248,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 241
+          "line": 240
         },
         {
           "name": "triggerKeydown",
@@ -10520,7 +11268,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 256
+          "line": 255
         },
         {
           "name": "open",
@@ -10554,7 +11302,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 287
+          "line": 286
         },
         {
           "name": "close",
@@ -10574,7 +11322,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 298
+          "line": 297
         },
         {
           "name": "setValue",
@@ -10594,7 +11342,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 310
+          "line": 309
         },
         {
           "name": "commit",
@@ -10614,7 +11362,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 329
+          "line": 328
         },
         {
           "name": "keydown",
@@ -10634,7 +11382,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 352
+          "line": 351
         },
         {
           "name": "nativeChanged",
@@ -10646,7 +11394,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 404
+          "line": 403
         },
         {
           "name": "syncScrollButtons",
@@ -10658,7 +11406,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 426
+          "line": 425
         },
         {
           "name": "scrollHoldStart",
@@ -10678,7 +11426,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 445
+          "line": 444
         },
         {
           "name": "scrollHoldStop",
@@ -10690,7 +11438,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/select_controller.js",
-          "line": 464
+          "line": 463
         }
       ],
       "constants": []
@@ -10699,7 +11447,7 @@
       "path": "poetry--core--sensitive-input",
       "type": "controller",
       "superclass": null,
-      "docstring": "The SensitiveInput machine, adapted from an MIT-licensed source\n(source and license in THIRD_PARTY_NOTICES.md): a secret field in\nthree states - masked | revealed | empty - where data-state on the root\ncarries the truth and CSS renders it. Masked-with-value turns the MASK\nOVERLAY into the reveal affordance (role=button + label + sr-hint; only\ntext spans inside - a role on the surrounding group would trip axe\nnested-interactive around the inert input)\nwhile the real input stays rendered for layout but goes inert\n(aria-hidden, tabindex -1, readonly, transparent). Reveal: click\nanywhere on the group (mask clicks bubble) or Enter/Space on the mask,\nfocus moves into the input. Re-mask: Escape (focus returns to the mask\n- the input just lost its tab stop), leaving the component, or the eye.\nTyping into an empty field auto-reveals so composition happens in\ntype=text. The no-JS story is a plain password input.\n\n**Targets**: `hint`, `input`, `mask`, `toggle`\n\n**Values**:\n- `maskedLabel` (String): \"{label}, masked.\" - built server-side so i18n stays in Rails.\n- `hiddenMessage` (String): The re-mask announcement (\"Value hidden\").\n- `readOnly` (Boolean): The host-declared readonly (the controller borrows the input's readOnly while masked, so the option needs its own home).\n\n**Events**: `poetry:sensitive-input:mask`, `poetry:sensitive-input:reveal`",
+      "docstring": "The SensitiveInput machine, adapted from an MIT-licensed source\n(source and license in THIRD_PARTY_NOTICES.md): a secret field in\nthree states - masked | revealed | empty - where data-state on the root\ncarries the truth and CSS renders it. Masked-with-value turns the MASK\nOVERLAY into the reveal affordance (role=button + label + sr-hint; only\ntext spans inside - a role on the surrounding group would trip axe\nnested-interactive around the inert input)\nwhile the real input stays rendered for layout but goes inert\n(aria-hidden, tabindex -1, readonly, transparent). Reveal: click\nanywhere on the group (mask clicks bubble) or Enter/Space on the mask,\nfocus moves into the input. Re-mask: Escape (focus returns to the mask\n- the input just lost its tab stop), leaving the component, or the eye.\nTyping into an empty field auto-reveals so composition happens in\ntype=text. A Turbo morph that leaves the value leaves it revealed, and\none that brings another masks it. The no-JS story is a plain password input.\n\n**Targets**: `hint`, `input`, `mask`, `toggle`\n\n**Values**:\n- `maskedLabel` (String): \"{label}, masked.\" - built server-side so i18n stays in Rails.\n- `hiddenMessage` (String): The re-mask announcement (\"Value hidden\").\n- `readOnly` (Boolean): The host-declared readonly (the controller borrows the input's readOnly while masked, so the option needs its own home).\n\n**Events**: `poetry:sensitive-input:mask`, `poetry:sensitive-input:reveal`",
       "examples": [],
       "file": "app/javascript/poetry/core/sensitive_input_controller.js",
       "methods": [
@@ -10708,12 +11456,24 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Adopts the server-rendered data-state and re-derives the reflection.",
+          "docstring": "Adopts the server-rendered data-state and re-derives the reflection,\nnow and after a Turbo morph.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/sensitive_input_controller.js",
-          "line": 41
+          "line": 47
+        },
+        {
+          "name": "disconnect",
+          "scope": "instance",
+          "group": null,
+          "signature": "disconnect()",
+          "docstring": "Unwires the morph listener.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/sensitive_input_controller.js",
+          "line": 54
         },
         {
           "name": "reveal",
@@ -10733,7 +11493,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/sensitive_input_controller.js",
-          "line": 53
+          "line": 65
         },
         {
           "name": "maskKeydown",
@@ -10753,7 +11513,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/sensitive_input_controller.js",
-          "line": 71
+          "line": 83
         },
         {
           "name": "inputKeydown",
@@ -10773,7 +11533,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/sensitive_input_controller.js",
-          "line": 86
+          "line": 98
         },
         {
           "name": "blurred",
@@ -10793,7 +11553,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/sensitive_input_controller.js",
-          "line": 102
+          "line": 114
         },
         {
           "name": "changed",
@@ -10805,7 +11565,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/sensitive_input_controller.js",
-          "line": 113
+          "line": 125
         },
         {
           "name": "toggle",
@@ -10825,7 +11585,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/sensitive_input_controller.js",
-          "line": 125
+          "line": 137
         }
       ],
       "constants": []
@@ -10871,7 +11631,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/sidebar_controller.js",
-          "line": 63
+          "line": 67
         },
         {
           "name": "disconnect",
@@ -10883,7 +11643,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/sidebar_controller.js",
-          "line": 100
+          "line": 111
         },
         {
           "name": "toggle",
@@ -10895,7 +11655,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/sidebar_controller.js",
-          "line": 109
+          "line": 120
         },
         {
           "name": "closeMobile",
@@ -10915,7 +11675,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/sidebar_controller.js",
-          "line": 128
+          "line": 139
         },
         {
           "name": "mobileBackdropClose",
@@ -10935,7 +11695,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/sidebar_controller.js",
-          "line": 148
+          "line": 159
         },
         {
           "name": "open",
@@ -10947,7 +11707,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/sidebar_controller.js",
-          "line": 195
+          "line": 229
         },
         {
           "name": "close",
@@ -10959,7 +11719,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/sidebar_controller.js",
-          "line": 200
+          "line": 234
         }
       ],
       "constants": []
@@ -11099,12 +11859,12 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Seeds the pair from the Value default when no other layer wrote it,\nthen reflects the current state onto the optional targets.",
+          "docstring": "Seeds the pair from the Value default when no other layer wrote it,\nthen reflects the current state onto the optional targets, now and\nafter a Turbo morph.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/state_controller.js",
-          "line": 37
+          "line": 40
         },
         {
           "name": "disconnect",
@@ -11116,7 +11876,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/state_controller.js",
-          "line": 44
+          "line": 48
         },
         {
           "name": "toggle",
@@ -11128,7 +11888,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/state_controller.js",
-          "line": 50
+          "line": 98
         },
         {
           "name": "open",
@@ -11140,7 +11900,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/state_controller.js",
-          "line": 60
+          "line": 108
         },
         {
           "name": "close",
@@ -11152,7 +11912,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/state_controller.js",
-          "line": 87
+          "line": 136
         }
       ],
       "constants": []
@@ -11486,7 +12246,7 @@
       "path": "poetry--core--tabs",
       "type": "controller",
       "superclass": null,
-      "docstring": "The Tabs activation machine: this controller owns ONLY the\nactive-value state + attribute writes; the shared poetry--core--roving-focus\non the tablist owns the keyboard (default tabindex-managing mode - one Tab\nstop). Triggers are DUMB buttons (click -> tabs#activate; with automatic\nactivation - the APG default for tabs - focusin activates too, so arrow\nkeys both move focus AND switch panels).\n\nThe state vocabulary: the active trigger carries data-active\n(the styled token) + aria-selected; inactive panels carry the hidden\nproperty + data-hidden. data-activation-direction is deliberately NOT\nemitted - no shipped class consumes it (add it with the animated\nindicator, when something does).\n\nPanels are scoped to THIS root (a nested Tabs inside a panel owns its own\ntriggers/panels - the DOM is the registry, same rule as roving-focus).\n\n**Values**:\n- `activateOnFocus` (Boolean, default: true): false = manual activation (arrows only move focus; Enter/Space - the native button click - activates). true is the APG-recommended default.\n\n**Events**: `poetry:tabs:change`",
+      "docstring": "The Tabs activation machine: this controller owns ONLY the\nactive-value state + attribute writes; the shared poetry--core--roving-focus\non the tablist owns the keyboard (default tabindex-managing mode - one Tab\nstop). Triggers are DUMB buttons (click -> tabs#activate; with automatic\nactivation - the APG default for tabs - focusin activates too, so arrow\nkeys both move focus AND switch panels).\n\nThe state vocabulary: the active trigger carries data-active\n(the styled token) + aria-selected; inactive panels carry the hidden\nproperty + data-hidden. data-activation-direction is deliberately NOT\nemitted - no shipped class consumes it (add it with the animated\nindicator, when something does).\n\nUnder a Turbo morph the tab shown is one choice: the one a person went\nto stays until the server renders another tab active than it did last,\nand then the server's is shown. Triggers and panels agree either way.\n\nPanels are scoped to THIS root (a nested Tabs inside a panel owns its own\ntriggers/panels - the DOM is the registry, same rule as roving-focus).\n\n**Values**:\n- `activateOnFocus` (Boolean, default: true): false = manual activation (arrows only move focus; Enter/Space - the native button click - activates). true is the APG-recommended default.\n\n**Events**: `poetry:tabs:change`",
       "examples": [],
       "file": "app/javascript/poetry/core/tabs_controller.js",
       "methods": [
@@ -11500,7 +12260,19 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tabs_controller.js",
-          "line": 42
+          "line": 51
+        },
+        {
+          "name": "disconnect",
+          "scope": "instance",
+          "group": null,
+          "signature": "disconnect()",
+          "docstring": "Unwires the morph listeners.",
+          "params": [],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/core/tabs_controller.js",
+          "line": 81
         },
         {
           "name": "activate",
@@ -11520,7 +12292,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tabs_controller.js",
-          "line": 59
+          "line": 90
         },
         {
           "name": "focusActivate",
@@ -11540,7 +12312,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tabs_controller.js",
-          "line": 76
+          "line": 107
         },
         {
           "name": "setValue",
@@ -11565,7 +12337,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/core/tabs_controller.js",
-          "line": 96
+          "line": 127
         }
       ],
       "constants": []
@@ -11588,7 +12360,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tag_group_controller.js",
-          "line": 104
+          "line": 105
         },
         {
           "name": "disconnect",
@@ -11600,7 +12372,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tag_group_controller.js",
-          "line": 118
+          "line": 120
         },
         {
           "name": "keydown",
@@ -11620,7 +12392,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tag_group_controller.js",
-          "line": 133
+          "line": 135
         },
         {
           "name": "remove",
@@ -11640,7 +12412,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tag_group_controller.js",
-          "line": 162
+          "line": 164
         },
         {
           "name": "select",
@@ -11660,7 +12432,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tag_group_controller.js",
-          "line": 180
+          "line": 182
         }
       ],
       "constants": []
@@ -11943,7 +12715,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tooltip_controller.js",
-          "line": 93
+          "line": 94
         },
         {
           "name": "disconnect",
@@ -11955,7 +12727,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tooltip_controller.js",
-          "line": 122
+          "line": 124
         },
         {
           "name": "openValueChanged",
@@ -11975,7 +12747,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tooltip_controller.js",
-          "line": 144
+          "line": 146
         },
         {
           "name": "pointerMove",
@@ -11995,7 +12767,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tooltip_controller.js",
-          "line": 161
+          "line": 163
         },
         {
           "name": "pointerLeave",
@@ -12015,7 +12787,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tooltip_controller.js",
-          "line": 196
+          "line": 198
         },
         {
           "name": "pointerDown",
@@ -12027,7 +12799,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tooltip_controller.js",
-          "line": 215
+          "line": 217
         },
         {
           "name": "clickClose",
@@ -12039,7 +12811,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tooltip_controller.js",
-          "line": 224
+          "line": 226
         },
         {
           "name": "focusOpen",
@@ -12051,7 +12823,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tooltip_controller.js",
-          "line": 236
+          "line": 238
         },
         {
           "name": "blurClose",
@@ -12063,7 +12835,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tooltip_controller.js",
-          "line": 244
+          "line": 246
         }
       ],
       "constants": []
@@ -12250,7 +13022,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 346
+          "line": 347
         },
         {
           "name": "drag",
@@ -12270,7 +13042,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 373
+          "line": 379
         },
         {
           "name": "drop",
@@ -12290,7 +13062,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 390
+          "line": 396
         },
         {
           "name": "cancel",
@@ -12310,7 +13082,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 412
+          "line": 418
         },
         {
           "name": "submit",
@@ -12330,7 +13102,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 426
+          "line": 432
         },
         {
           "name": "submitEnd",
@@ -12350,7 +13122,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/core/tree_controller.js",
-          "line": 440
+          "line": 446
         }
       ],
       "constants": []

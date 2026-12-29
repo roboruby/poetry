@@ -228,9 +228,14 @@
           "docstring": "Whether a morph must leave an element alone: the frame holder of an MCP\nApp (`data-mcp-app-host`) and everything inside it, which the host\ncontroller owns. A stream morph would replace the holder outright (even\na `data-turbo-permanent` one) or strip its frame, and the app would\nreload and handshake again."
         },
         {
+          "name": "holdsAnotherCall",
+          "value": "(holder, incoming) =>",
+          "docstring": "Whether the server now renders another call where an MCP App's frame\nstands: another server, tool or app, or the same tool given other\narguments. The frame that is there was opened for the call before it."
+        },
+        {
           "name": "installMorphStateGuard",
           "value": "(doc = globalThis.document) => {",
-          "docstring": "Installs the frame guard once per document, so a streamed re-render\nmorphs without reloading an MCP App's frame. A surface's local state is\nPoetry's morph guard's work, installed with the core controllers."
+          "docstring": "Installs the frame guard once per document, so a streamed re-render\nmorphs without reloading an MCP App's frame. A frame is kept for the\ncall it was opened for: where the server renders another, the holder is\nreplaced once the morph is over, so the page never shows one call and\nruns the app of the one before. A surface's local state is Poetry's\nmorph guard's work, installed with the core controllers."
         }
       ]
     },
@@ -1761,7 +1766,7 @@
       "path": "poetry--agent--agui-client-tool",
       "type": "controller",
       "superclass": null,
-      "docstring": "The AG-UI client-tool bridge: the relay appends one of these per tool\ncall the agent made to a FRONTEND tool - a component tool the page\ndeclared - and this controller executes it through the registrar (the\nsame dispatch a WebMCP call takes, so it works in every browser,\nmodelContext or not), then POSTs the result to the continue URL. The\nserver folds the tool message into the transcript and answers with the\nnext run's streams, which Turbo renders. A tool declared to ask first\nrenders the host's approval prompt inside the element and waits: its\napprove action runs the call, its deny action answers it as declined\nwithout running it, and either answer hides the prompt. One element, one answer: the done flag makes a Turbo\nre-render inert.\n\n**Values**:\n- `call` (Object): The pending tool call: its id, name and arguments.\n- `url` (String): Where the tool result is posted.\n- `done` (Boolean): Whether the call has already been answered (a restored snapshot must not answer twice).\n- `confirm` (Boolean): Whether the call waits for the user's approve or deny before anything runs.\n\n**Events**: `poetry:agui:client-tool-declined`, `poetry:agui:client-tool-executed`",
+      "docstring": "The AG-UI client-tool bridge: the relay appends one of these per tool\ncall the agent made to a FRONTEND tool - a component tool the page\ndeclared - and this controller executes it through the registrar (the\nsame dispatch a WebMCP call takes, so it works in every browser,\nmodelContext or not), then POSTs the result to the continue URL. The\nserver folds the tool message into the transcript and answers with the\nnext run's streams, which Turbo renders. A tool declared to ask first\nrenders the host's approval prompt inside the element and waits: its\napprove action runs the call, its deny action answers it as declined\nwithout running it, and either answer hides the prompt.\n\nOne call, one answer: a live update that repeats an answered call, an\nelement put back and a page left and come back to all leave it\nanswered. A call is its id, its tool and its arguments, so one whose\narguments the server changed after the answer is another call: it asks\nwhere it asks, and runs once where it does not. An id is one call's,\nas the protocol has it: a conversation begun again names its calls\nanew.\n\n**Values**:\n- `call` (Object): The pending tool call: its id, name and arguments.\n- `url` (String): Where the tool result is posted.\n- `done` (Boolean): Whether the call has already been answered (written here for the page to read; rendered true by a server that has the answer, the call stays inert).\n- `confirm` (Boolean): Whether the call waits for the user's approve or deny before anything runs.\n\n**Events**: `poetry:agui:client-tool-declined`, `poetry:agui:client-tool-executed`",
       "examples": [],
       "file": "app/javascript/poetry/agent/agui_client_tool_controller.js",
       "methods": [
@@ -1770,12 +1775,46 @@
           "scope": "instance",
           "group": null,
           "signature": "connect()",
-          "docstring": "Runs the pending client tool once, unless it waits for the user.",
+          "docstring": "Runs the pending client tool once, unless it waits for the user or\nhas its answer already.",
+          "params": [],
+          "return": {
+            "types": [
+              "Promise<void>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/agent/agui_client_tool_controller.js",
+          "line": 61
+        },
+        {
+          "name": "callValueChanged",
+          "scope": "instance",
+          "group": null,
+          "signature": "callValueChanged()",
+          "docstring": "Takes another call where a live update gave the element one.",
+          "params": [],
+          "return": {
+            "types": [
+              "Promise<void>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/agent/agui_client_tool_controller.js",
+          "line": 70
+        },
+        {
+          "name": "doneValueChanged",
+          "scope": "instance",
+          "group": null,
+          "signature": "doneValueChanged()",
+          "docstring": "Marks the call as answered again where a live update that repeats it\nwrote the server's attributes over the mark.",
           "params": [],
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/agent/agui_client_tool_controller.js",
-          "line": 35
+          "line": 78
         },
         {
           "name": "approve",
@@ -1784,10 +1823,15 @@
           "signature": "approve()",
           "docstring": "Runs the call the user approved.",
           "params": [],
-          "return": null,
+          "return": {
+            "types": [
+              "Promise<void>"
+            ],
+            "text": ""
+          },
           "examples": [],
           "file": "app/javascript/poetry/agent/agui_client_tool_controller.js",
-          "line": 43
+          "line": 87
         },
         {
           "name": "deny",
@@ -1796,10 +1840,15 @@
           "signature": "deny()",
           "docstring": "Answers the call as declined: the tool never runs, and the agent is told so.",
           "params": [],
-          "return": null,
+          "return": {
+            "types": [
+              "Promise<void>"
+            ],
+            "text": ""
+          },
           "examples": [],
           "file": "app/javascript/poetry/agent/agui_client_tool_controller.js",
-          "line": 51
+          "line": 97
         }
       ],
       "constants": []
@@ -2365,7 +2414,7 @@
       "path": "poetry--agent--webmcp-form",
       "type": "controller",
       "superclass": null,
-      "docstring": "The declarative-form companion: a form declared with poetry_webmcp_form\n(toolname/tooldescription on the <form>) is registered by the BROWSER;\nthis controller only answers an agent-invoked submit with the outcome.\nChrome's SubmitEvent carries agentInvoked + respondWith(promise): we\nsubmit the form ourselves (fetch, same method/action, Turbo-Stream\naccepting) and respond with a short descriptive result instead of\nnavigating, so the agent learns whether the submission succeeded and\nwhat the server said (validation errors included - it can self-correct).\n\nThe person's page then catches up with the answer (a beat after the\nresult is handed to the browser, so a navigation can never swallow\nit): a GET answer is the page at that URL - a Turbo visit, or a plain\nnavigation without Turbo; a Turbo-Stream answer renders; a redirected\nPOST (redirect-after-create) visits where the redirect went. An HTML\nre-render of a failed POST stays put - the agent already holds the\nerrors, and the person keeps their filled form.\n\nSubmits without agentInvoked (a person pressed Submit) pass through\nuntouched: the human path stays the human path.\n\nThe browser also tells the page when an agent runs a tool: toolactivated\nfires on document.modelContext once the agent has filled a declarative\nform, and toolcancel when the agent abandons the call because the person\nmoved on to another turn. For its own tool this controller marks the form\n(`data-webmcp-agent=\"active\"`), dispatches poetry:webmcp:tool-activated\nand poetry:webmcp:tool-cancelled on it, and announces the fill and the\ncancel through the shared live region - the agent's fill is a change the\nperson did not make. The marker lasts until the cancel, the person's own\nsubmit, or the delivered answer of an agent-invoked submit: Chrome 156\n(measured 2026-10-30) fires toolactivated AFTER the submit of an\nautosubmit form, so a submit alone cannot end it. An autosubmit form's\nfill is announced by nothing here - its submit's answer, and the page\ncatching up, are what the person perceives. The browser's pseudo-classes\ncarry the visual; a browser without a model context hears nothing and\nloses nothing.\n\n**Values**:\n- `activatedMessage` (String, default: \"Your agent filled this form. Review it, then submit.\"): What screen-reader users hear once an agent has filled this form.\n- `cancelledMessage` (String, default: \"Your agent stopped filling this form.\"): What they hear when the agent abandons the fill.\n\n**Events**: `poetry:webmcp:form-submitted`, `poetry:webmcp:tool-activated`, `poetry:webmcp:tool-cancelled`",
+      "docstring": "The declarative-form companion: a form declared with poetry_webmcp_form\n(toolname/tooldescription on the <form>) is registered by the BROWSER;\nthis controller only answers an agent-invoked submit with the outcome.\nChrome's SubmitEvent carries agentInvoked + respondWith(promise): we\nsubmit the form ourselves (fetch, same method/action, Turbo-Stream\naccepting) and respond with a short descriptive result instead of\nnavigating, so the agent learns whether the submission succeeded and\nwhat the server said (validation errors included - it can self-correct).\n\nThe person's page then catches up with the answer (a beat after the\nresult is handed to the browser, so a navigation can never swallow\nit): a GET answer is the page at that URL - a Turbo visit, or a plain\nnavigation without Turbo; a Turbo-Stream answer renders; a redirected\nPOST (redirect-after-create) visits where the redirect went. An HTML\nre-render of a failed POST stays put - the agent already holds the\nerrors, and the person keeps their filled form.\n\nSubmits without agentInvoked (a person pressed Submit) pass through\nuntouched: the human path stays the human path.\n\nThe browser also tells the page when an agent runs a tool: toolactivated\nfires on document.modelContext once the agent has filled a declarative\nform, and toolcancel when the agent abandons the call because the person\nmoved on to another turn. For its own tool this controller marks the form\n(`data-webmcp-agent=\"active\"`), dispatches poetry:webmcp:tool-activated\nand poetry:webmcp:tool-cancelled on it, and announces the fill and the\ncancel through the shared live region - the agent's fill is a change the\nperson did not make. The marker lasts until the cancel, the person's own\nsubmit, or the delivered answer of an agent-invoked submit, and a Turbo\nmorph meanwhile leaves it there: Chrome 156\n(measured 2026-10-30) fires toolactivated AFTER the submit of an\nautosubmit form, so a submit alone cannot end it. An autosubmit form's\nfill is announced by nothing here - its submit's answer, and the page\ncatching up, are what the person perceives. The browser's pseudo-classes\ncarry the visual; a browser without a model context hears nothing and\nloses nothing.\n\n**Values**:\n- `activatedMessage` (String, default: \"Your agent filled this form. Review it, then submit.\"): What screen-reader users hear once an agent has filled this form.\n- `cancelledMessage` (String, default: \"Your agent stopped filling this form.\"): What they hear when the agent abandons the fill.\n\n**Events**: `poetry:webmcp:form-submitted`, `poetry:webmcp:tool-activated`, `poetry:webmcp:tool-cancelled`",
       "examples": [],
       "file": "app/javascript/poetry/agent/webmcp_form_controller.js",
       "methods": [
@@ -2379,7 +2428,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/agent/webmcp_form_controller.js",
-          "line": 55
+          "line": 58
         },
         {
           "name": "disconnect",
@@ -2391,7 +2440,7 @@
           "return": null,
           "examples": [],
           "file": "app/javascript/poetry/agent/webmcp_form_controller.js",
-          "line": 68
+          "line": 73
         }
       ],
       "constants": []

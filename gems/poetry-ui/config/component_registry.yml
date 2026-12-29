@@ -10588,7 +10588,8 @@ components:
     options:
     - name: default_item
       type: string
-      description: The initially active item by name; default is the first item.
+      description: The initially active item by name; default is the first item. A
+        reset of the form goes back to it.
     - name: http_method
       type: symbol
       default: post
@@ -10668,6 +10669,7 @@ components:
       - skip
       - submit
       values:
+      - defaultItem
       - shortcuts
       actions:
       - change
@@ -10802,6 +10804,8 @@ components:
         registers: true
         values:
         - name: shortcuts
+          conditional: if
+        - name: default_item
           conditional: if
         actions:
         - method: keydown

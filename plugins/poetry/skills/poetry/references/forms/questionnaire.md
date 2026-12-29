@@ -8,7 +8,7 @@ not suggestions. Options are keywords; content is the block.
 A one-question-at-a-time survey flow with choices, free answers, and validation.
 
 Class: Poetry::Ui::Questionnaire::Component - BEM block `poetry-ui-questionnaire`.
-- `default_item:` (string) - The initially active item by name; default is the first item.
+- `default_item:` (string) - The initially active item by name; default is the first item. A reset of the form goes back to it.
 - `http_method:` (symbol) - default "post" - The form's HTTP verb. Named http_method (not method:) - an option named `method` would shadow Object#method.
 - `id:` (string) - The root form's DOM id; item element ids derive from it.
 - `next_label:` (string) - default "Next" - The forward-navigation button's text.
@@ -36,7 +36,7 @@ Slots: progress (with_progress (bare) renders the auto "Question X of Y" text; w
 - PART `questionnaire-input` - The free-text answer - a real text input named after the item | states: data-filled (has a value (counts as answered)); data-empty (blank)
 - PART `questionnaire-error` - The validation message (hidden until a navigation demands the answer; role=alert while shown)
 - PART `questionnaire-actions` - The navigation row - Previous / Skip / Next / Submit (the buttons ride composed Buttons, so those elements belong to Button's anatomy, not this contract; each carries data-visible/data-hidden + hidden/inert)
-- WIRING root: `poetry--core--questionnaire` registers; values shortcuts (if); actions keydown on keydown, submit on submit, reset on reset, change on change, input on input
+- WIRING root: `poetry--core--questionnaire` registers; values shortcuts (if), default_item (if); actions keydown on keydown, submit on submit, reset on reset, change on change, input on input
 - WIRING progress: `poetry--core--questionnaire` targets progress
 - WIRING previous: `poetry--core--questionnaire` actions previous; targets previous
 - WIRING skip: `poetry--core--questionnaire` actions skip; targets skip

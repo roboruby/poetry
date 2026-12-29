@@ -135,6 +135,33 @@
       "file": "app/javascript/poetry/motion/behaviors/canvas.js",
       "methods": [
         {
+          "name": "useCanvasThroughMorphs",
+          "scope": "class",
+          "group": null,
+          "signature": "useCanvasThroughMorphs(controller, canvas)",
+          "docstring": "Leaves a canvas the size a script gave it through every Turbo morph,\nuntil teardown(controller). The server renders no size, and writing\neither attribute empties a canvas, so this one is kept from the morph\nand not written again after it.",
+          "params": [
+            {
+              "name": "controller",
+              "types": [
+                "Object"
+              ],
+              "text": "the Stimulus controller instance"
+            },
+            {
+              "name": "canvas",
+              "types": [
+                "HTMLCanvasElement"
+              ],
+              "text": "the canvas"
+            }
+          ],
+          "return": null,
+          "examples": [],
+          "file": "app/javascript/poetry/motion/behaviors/canvas.js",
+          "line": 24
+        },
+        {
           "name": "useCanvas",
           "scope": "class",
           "group": null,
@@ -171,7 +198,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/behaviors/canvas.js",
-          "line": 19
+          "line": 38
         }
       ],
       "constants": []
@@ -221,7 +248,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/behaviors/drag.js",
-          "line": 20
+          "line": 21
         }
       ],
       "constants": []
@@ -477,6 +504,56 @@
       "constants": []
     },
     {
+      "path": "@poetry/motion/behaviors/served_text",
+      "type": "module",
+      "superclass": null,
+      "docstring": "useServedText: the text an effect plays over, through a Turbo morph.\nTypewriter and Scramble write over the server's text while they play\nand put it back at the end; a morph writes the server's text there in\nthe middle of that, or after it, and it may be another text by then.",
+      "examples": [],
+      "file": "app/javascript/poetry/motion/behaviors/served_text.js",
+      "methods": [
+        {
+          "name": "useServedText",
+          "scope": "class",
+          "group": null,
+          "signature": "useServedText(controller, display, onServed)",
+          "docstring": "Holds the text the server rendered last in `display`, until\nteardown(controller). It is read as the morph reaches the element, so\nan effect that ends in the middle of the morph puts the new one back.",
+          "params": [
+            {
+              "name": "controller",
+              "types": [
+                "Object"
+              ],
+              "text": "the Stimulus controller instance"
+            },
+            {
+              "name": "display",
+              "types": [
+                "HTMLElement"
+              ],
+              "text": "the element the effect writes to"
+            },
+            {
+              "name": "onServed",
+              "types": [
+                "(changed: boolean) => void"
+              ],
+              "text": "called each time a morph has written the server's text there, before the browser draws, with whether it is another than before"
+            }
+          ],
+          "return": {
+            "types": [
+              "{ text: string "
+            ],
+            "text": "} the server's text now"
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/motion/behaviors/served_text.js",
+          "line": 20
+        }
+      ],
+      "constants": []
+    },
+    {
       "path": "@poetry/motion/behaviors/spring",
       "type": "module",
       "superclass": null,
@@ -528,7 +605,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/behaviors/spring.js",
-          "line": 37
+          "line": 38
         }
       ],
       "constants": []
@@ -1075,7 +1152,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/confetti_controller.js",
-          "line": 44
+          "line": 46
         },
         {
           "name": "disconnect",
@@ -1092,7 +1169,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/confetti_controller.js",
-          "line": 85
+          "line": 89
         }
       ],
       "constants": []
@@ -1120,7 +1197,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/dock_controller.js",
-          "line": 33
+          "line": 37
         },
         {
           "name": "disconnect",
@@ -1137,7 +1214,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/dock_controller.js",
-          "line": 80
+          "line": 85
         }
       ],
       "constants": []
@@ -1210,7 +1287,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/globe_controller.js",
-          "line": 32
+          "line": 33
         },
         {
           "name": "disconnect",
@@ -1227,7 +1304,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/globe_controller.js",
-          "line": 77
+          "line": 79
         }
       ],
       "constants": []
@@ -1326,10 +1403,44 @@
       "path": "poetry--motion--marquee",
       "type": "controller",
       "superclass": null,
-      "docstring": "Marquee: the loop itself is CSS (the motion stylesheet), so this\ncontroller never loads the engine. It owns the pause control: a toggle\nthat holds the loop still, mirrored to data-paused on the marquee and\naria-pressed on the button. Hover and focus inside pause it too, in CSS.\n\n**Targets**: `pause`\n\n**Values**:\n- `paused` (Boolean, default: false): Whether the loop is held still by the pause control.",
+      "docstring": "Marquee: the loop itself is CSS (the motion stylesheet), so this\ncontroller never loads the engine. It owns the pause control: a toggle\nthat holds the loop still, mirrored to data-paused on the marquee and\naria-pressed on the button. Hover and focus inside pause it too, in CSS.\nUnder a Turbo morph a loop a person held or let go stays so until the\nserver renders it another way than it did last.\n\n**Targets**: `pause`\n\n**Values**:\n- `paused` (Boolean, default: false): Whether the loop is held still by the pause control.",
       "examples": [],
       "file": "app/javascript/poetry/motion/marquee_controller.js",
       "methods": [
+        {
+          "name": "connect",
+          "scope": "instance",
+          "group": null,
+          "signature": "connect()",
+          "docstring": "Keeps the pause through morphs.",
+          "params": [],
+          "return": {
+            "types": [
+              "void"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/motion/marquee_controller.js",
+          "line": 29
+        },
+        {
+          "name": "disconnect",
+          "scope": "instance",
+          "group": null,
+          "signature": "disconnect()",
+          "docstring": "Lets go of the morph.",
+          "params": [],
+          "return": {
+            "types": [
+              "void"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "app/javascript/poetry/motion/marquee_controller.js",
+          "line": 49
+        },
         {
           "name": "toggle",
           "scope": "instance",
@@ -1345,7 +1456,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/marquee_controller.js",
-          "line": 22
+          "line": 58
         },
         {
           "name": "pausedValueChanged",
@@ -1370,7 +1481,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/marquee_controller.js",
-          "line": 32
+          "line": 68
         }
       ],
       "constants": []
@@ -1460,7 +1571,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/parallax_controller.js",
-          "line": 24
+          "line": 25
         },
         {
           "name": "disconnect",
@@ -1477,7 +1588,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/parallax_controller.js",
-          "line": 43
+          "line": 45
         }
       ],
       "constants": []
@@ -1531,7 +1642,7 @@
       "path": "poetry--motion--scramble",
       "type": "controller",
       "superclass": null,
-      "docstring": "Scramble: the text decodes from random glyphs into itself, left to\nright, when it comes into view. The server renders the text, a screen\nreader reads it once, and the aria-hidden display scrambles; the text\ncomes back when it lands, at teardown and before Turbo caches the page.\nSpaces stay spaces, so the line keeps its shape. Reduced motion, a cache\npreview and a restore visit show the text at once.\n\n**Targets**: `display`\n\n**Values**:\n- `duration` (Number, default: 800): Milliseconds from the first scramble to the last letter landing.\n- `delay` (Number, default: 0): Milliseconds before it starts.\n- `trigger` (String, default: \"in_view\"): When it starts: \"load\" or \"in_view\".\n- `animate` (Boolean, default: true): false shows the text with no scramble.",
+      "docstring": "Scramble: the text decodes from random glyphs into itself, left to\nright, when it comes into view. The server renders the text, a screen\nreader reads it once, and the aria-hidden display scrambles; the text\ncomes back when it lands, at teardown and before Turbo caches the page.\nSpaces stay spaces, so the line keeps its shape. A text the server\nchanges later, by a Turbo morph, decodes in its place, and one it only\nrepeats leaves the scramble where it is. Reduced motion, a cache preview\nand a restore visit show the text at once.\n\n**Targets**: `display`\n\n**Values**:\n- `duration` (Number, default: 800): Milliseconds from the first scramble to the last letter landing.\n- `delay` (Number, default: 0): Milliseconds before it starts.\n- `trigger` (String, default: \"in_view\"): When it starts: \"load\" or \"in_view\".\n- `animate` (Boolean, default: true): false shows the text with no scramble.",
       "examples": [],
       "file": "app/javascript/poetry/motion/scramble_controller.js",
       "methods": [
@@ -1550,7 +1661,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/scramble_controller.js",
-          "line": 37
+          "line": 40
         },
         {
           "name": "disconnect",
@@ -1567,7 +1678,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/scramble_controller.js",
-          "line": 68
+          "line": 87
         }
       ],
       "constants": []
@@ -1595,7 +1706,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/scroll_progress_controller.js",
-          "line": 36
+          "line": 37
         },
         {
           "name": "disconnect",
@@ -1612,7 +1723,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/scroll_progress_controller.js",
-          "line": 51
+          "line": 52
         }
       ],
       "constants": []
@@ -1640,7 +1751,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/spotlight_card_controller.js",
-          "line": 18
+          "line": 22
         },
         {
           "name": "disconnect",
@@ -1657,7 +1768,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/spotlight_card_controller.js",
-          "line": 37
+          "line": 42
         }
       ],
       "constants": []
@@ -1666,7 +1777,7 @@
       "path": "poetry--motion--swipe-cards",
       "type": "controller",
       "superclass": null,
-      "docstring": "Swipe cards: a stack whose top card drags sideways. Past the threshold\nit flies off that way, is hidden, and the stack dispatches\npoetry--motion--swipe-cards:swipe with { direction, card, index } so the\nhost can record the choice; short of it, the card springs back. The\narrow keys on the focused stack and the swipeLeft and swipeRight actions\ndo the same without a pointer. When the last card goes, the stack is\nmarked data-empty and dispatches :empty. Reduced motion still drags and\ndismisses, without the flight.\n\n**Targets**: `card`\n\n**Values**:\n- `threshold` (Number, default: 100): Pixels of drag that commit a swipe.\n\n**Events**: `poetry--motion--swipe-cards:empty`, `poetry--motion--swipe-cards:swipe`",
+      "docstring": "Swipe cards: a stack whose top card drags sideways. Past the threshold\nit flies off that way, is hidden, and the stack dispatches\npoetry--motion--swipe-cards:swipe with { direction, card, index } so the\nhost can record the choice; short of it, the card springs back. The\narrow keys on the focused stack and the swipeLeft and swipeRight actions\ndo the same without a pointer. When the last card goes, the stack is\nmarked data-empty and dispatches :empty. Reduced motion still drags and\ndismisses, without the flight. Under a Turbo morph a card swiped away\nstays away for as long as the server renders that card.\n\n**Targets**: `card`\n\n**Values**:\n- `threshold` (Number, default: 100): Pixels of drag that commit a swipe.\n\n**Events**: `poetry--motion--swipe-cards:empty`, `poetry--motion--swipe-cards:swipe`",
       "examples": [],
       "file": "app/javascript/poetry/motion/swipe_cards_controller.js",
       "methods": [
@@ -1685,7 +1796,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/swipe_cards_controller.js",
-          "line": 32
+          "line": 39
         },
         {
           "name": "disconnect",
@@ -1702,7 +1813,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/swipe_cards_controller.js",
-          "line": 61
+          "line": 71
         },
         {
           "name": "swipeLeft",
@@ -1719,7 +1830,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/swipe_cards_controller.js",
-          "line": 70
+          "line": 80
         },
         {
           "name": "swipeRight",
@@ -1736,7 +1847,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/swipe_cards_controller.js",
-          "line": 80
+          "line": 90
         }
       ],
       "constants": []
@@ -1764,7 +1875,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/text_reveal_controller.js",
-          "line": 19
+          "line": 20
         },
         {
           "name": "disconnect",
@@ -1781,7 +1892,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/text_reveal_controller.js",
-          "line": 33
+          "line": 35
         }
       ],
       "constants": []
@@ -1835,7 +1946,7 @@
       "path": "poetry--motion--typewriter",
       "type": "controller",
       "superclass": null,
-      "docstring": "Typewriter: the server renders the whole line, and a screen reader reads\nit once; the aria-hidden display types it out a character at a time\nwhen it comes into view. The full line comes back when it is done, at\nteardown and before Turbo caches the page. No engine loads. Reduced\nmotion, a cache preview and a restore visit show the line at once.\n\n**Targets**: `display`\n\n**Values**:\n- `speed` (Number, default: 50): Milliseconds per character.\n- `delay` (Number, default: 0): Milliseconds before typing starts.\n- `trigger` (String, default: \"in_view\"): When typing starts: \"load\" or \"in_view\".\n- `animate` (Boolean, default: true): false shows the line with no typing.",
+      "docstring": "Typewriter: the server renders the whole line, and a screen reader reads\nit once; the aria-hidden display types it out a character at a time\nwhen it comes into view. The full line comes back when it is done, at\nteardown and before Turbo caches the page. A line the server changes\nlater, by a Turbo morph, is typed in its place, and one it only repeats\nleaves the typing where it is. No engine loads. Reduced motion, a cache\npreview and a restore visit show the line at once.\n\n**Targets**: `display`\n\n**Values**:\n- `speed` (Number, default: 50): Milliseconds per character.\n- `delay` (Number, default: 0): Milliseconds before typing starts.\n- `trigger` (String, default: \"in_view\"): When typing starts: \"load\" or \"in_view\".\n- `animate` (Boolean, default: true): false shows the line with no typing.",
       "examples": [],
       "file": "app/javascript/poetry/motion/typewriter_controller.js",
       "methods": [
@@ -1854,7 +1965,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/typewriter_controller.js",
-          "line": 34
+          "line": 37
         },
         {
           "name": "disconnect",
@@ -1871,7 +1982,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/typewriter_controller.js",
-          "line": 69
+          "line": 85
         }
       ],
       "constants": []
@@ -1899,7 +2010,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/word_rotate_controller.js",
-          "line": 37
+          "line": 38
         },
         {
           "name": "disconnect",
@@ -1916,7 +2027,7 @@
           },
           "examples": [],
           "file": "app/javascript/poetry/motion/word_rotate_controller.js",
-          "line": 85
+          "line": 90
         }
       ],
       "constants": []
