@@ -156,6 +156,26 @@ def poetry_ui_wait_for_paint(session, url)
   session.evaluate_async_script("requestAnimationFrame(() => requestAnimationFrame(() => arguments[0](true)))")
 end
 
+# Holds the transcript rows in view as rendered while a picture is taken. A
+# full-page picture lays the page out again at the page's own size, and on a
+# slow page it was taken before the browser had found the rows on screen once
+# more: painted rows came out blank, though a picture of the window alone had
+# them. The containment they have from content-visibility: auto stays, and so
+# do their heights. A row out of view is left to its estimate, as it was.
+POETRY_UI_HOLD_ROWS_JS = <<~JS
+  for (const viewport of document.querySelectorAll("[data-slot=message-scroller-viewport]")) {
+    const box = viewport.getBoundingClientRect();
+    const inView = [...viewport.querySelectorAll("[data-slot=message-scroller-item]")].filter((item) => {
+      const row = item.getBoundingClientRect();
+      return row.bottom > box.top && row.top < box.bottom;
+    });
+    for (const item of inView) {
+      item.style.contain = "layout style paint";
+      item.style.contentVisibility = "visible";
+    }
+  }
+JS
+
 # ---------------------------------------------------------------------------
 # Static assets for the preview layout
 # ---------------------------------------------------------------------------
@@ -521,6 +541,7 @@ namespace :test do
       # same whenever it is taken.
       moved = poetry_ui_still(session)
       failures << "#{name}: moved under reduced motion - #{moved.join("; ")}" unless moved.empty?
+      session.execute_script(POETRY_UI_HOLD_ROWS_JS)
       session.driver.save_screenshot(candidate.to_s, full: true)
 
       # Geometry a golden cannot prove on its own: an icon that renders
