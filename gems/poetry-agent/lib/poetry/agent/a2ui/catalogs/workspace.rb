@@ -259,7 +259,7 @@ module Poetry
           # does not depend on that one, so its charts are drawn through the
           # helpers and never named as classes.
           def charts?
-            defined?(::ActionView::Base) ? ::ActionView::Base.method_defined?(:poetry_bar_chart) : false
+            ::ActionView::Base.method_defined?(:poetry_bar_chart)
           end
 
           # The document's entry for a component the basic catalog has none for.
@@ -297,15 +297,13 @@ module Poetry
           # Renders a Badge component; an empty text renders nothing.
           def render_badge(component, scope, renderer)
             text = renderer.text(component["text"], scope)
-            return renderer.blank if text.empty?
-
-            badge(text, component["variant"], renderer)
+            badge(text, component["variant"], renderer) if text.present?
           end
 
           # A badge in a variant a model named, secondary when it is not one.
-          def badge(text, variant, renderer, suffix: nil)
+          def badge(text, variant, renderer)
             variant = one_of(variant, BADGE_VARIANTS) || :secondary
-            renderer.component(Poetry::Ui::Badge::Component, { variant: variant }, suffix: suffix) { text }
+            renderer.component(Poetry::Ui::Badge::Component, { variant: variant }) { text }
           end
 
           # A value as a symbol when it is one of the allowed, else nil.
@@ -364,10 +362,10 @@ module Poetry
                 end
               end
 
-              view.safe_join(rows.each_with_index.map do |row, index|
+              view.safe_join(rows.map do |row|
                 view.poetry_table_row do
                   view.safe_join(columns.map do |column|
-                    view.poetry_table_cell(class: align_class(column)) { table_cell(row, column, index, renderer) }
+                    view.poetry_table_cell(class: align_class(column)) { table_cell(row, column, renderer) }
                   end)
                 end
               end)
@@ -385,13 +383,13 @@ module Poetry
           end
 
           # A cell in its column's format.
-          def table_cell(row, column, index, renderer)
+          def table_cell(row, column, renderer)
             raw = row[column["key"].to_s]
             return formatted(raw, column["format"]) unless column["format"] == "badge"
-            return "" if raw.nil?
+            return if raw.nil?
 
             variants = column["variants"].is_a?(Hash) ? column["variants"] : {}
-            badge(raw.to_s, variants[raw.to_s], renderer, suffix: "#{index}-#{column["key"]}")
+            badge(raw.to_s, variants[raw.to_s], renderer)
           end
 
           # Renders a Chart component of its kind, telling the model of rows left out.
@@ -435,7 +433,6 @@ module Poetry
               series.each { |entry| chart.public_send(:"with_#{kind}", **mark_options(entry, kind, component)) }
               chart.with_tooltip
               chart.with_legend if series.size > 1
-              nil
             end
           end
 
@@ -486,7 +483,6 @@ module Poetry
               end
               chart.with_tooltip
               chart.with_legend
-              nil
             end
           end
 
@@ -503,7 +499,6 @@ module Poetry
                   formatted(item["value"], item["format"])
                 end
               end
-              nil
             end
           end
 
@@ -516,7 +511,6 @@ module Poetry
               empty.with_media { renderer.component(Poetry::Ui::Icon::Component, name: icon) } if icon.present?
               empty.with_title { title }
               empty.with_description { description } if description.present?
-              nil
             end
           end
 
@@ -534,7 +528,7 @@ module Poetry
 
           # A value in one of the vocabulary's formats, in the page's language.
           def formatted(value, format)
-            return "" if value.nil?
+            return if value.nil?
 
             numbers = ActiveSupport::NumberHelper
             case format
@@ -542,28 +536,20 @@ module Poetry
             when "integer" then numbers.number_to_delimited(number(value).to_i)
             when "percent" then numbers.number_to_percentage(number(value), precision: 2)
             when "date", "datetime" then date(value, DATE_FORMATS.fetch(format))
-            when "number" then numbers.number_to_delimited(rounded(number(value)))
-            else value.is_a?(Numeric) ? numbers.number_to_delimited(rounded(value)) : value.to_s
+            when "number" then numbers.number_to_delimited(number(value).round(2))
+            else value.is_a?(Numeric) ? numbers.number_to_delimited(value.round(2)) : value.to_s
             end
           end
 
           # A number, or the number a string such as "$1,234.50" writes.
           def number(value)
-            return value if value.is_a?(Numeric)
-
             text = value.to_s.delete(",$% ")
             text.include?(".") ? text.to_f : text.to_i
           end
 
-          # A decimal at two places, an integer as it is.
-          def rounded(number)
-            number.is_a?(Float) ? number.round(2) : number
-          end
-
           # A date text in a pattern; one that is no date stays as it came.
           def date(value, pattern)
-            time = Time.zone ? Time.zone.parse(value.to_s) : Time.parse(value.to_s)
-            time ? I18n.l(time, format: pattern) : value.to_s
+            I18n.l(Time.zone.parse(value.to_s), format: pattern)
           rescue ArgumentError
             value.to_s
           end

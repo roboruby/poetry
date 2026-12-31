@@ -14,7 +14,7 @@ module Poetry
           "@checks" => [{ "condition" => { "@call" => "required", "args" => { "value" => { "@path" => "/city" } } },
                           "message" => "Name a city" }] },
         { "id" => "go", "component" => "Button", "child" => "go_text",
-          "action" => { "event" => { "name" => "find_customers",
+          "action" => { "event" => { "name" => "look_up",
                                      "context" => { "city" => { "@path" => "/city" } } } } },
         { "id" => "go_text", "component" => "Text", "text" => "**Find** customers" }
       ].freeze
@@ -30,11 +30,13 @@ module Poetry
 
       def test_a_surface_goes_up_and_comes_back_from_what_was_stored
         held = workspace
-        change = held.render(surface_id: "Note-1", title: "Terms &amp; notes", components: TEXT, data: { rows: [] })
+        change = held.render(surface_id: " Note-1 ", title: "Terms &amp; notes", components: TEXT, data: { rows: [] })
 
         assert_predicate change, :ok?
         assert_equal({ "ok" => true, "surfaces" => ["note-1"] }, change.to_h)
         assert_equal [["note-1"], [], []], [change.added, change.changed, change.removed]
+        assert_equal([%w[version createSurface]], change.messages.map(&:keys))
+        assert change.messages.first.dig("createSurface", "sendDataModel")
 
         [held, workspace(stored(change))].each do |current|
           tile = current.tiles.first
@@ -180,9 +182,10 @@ module Poetry
         press = held.press(surface_id: "find", source: "go", values: { "/city" => "York", "/secret" => "2" })
 
         assert_predicate press, :ok?
-        assert_equal 'Pressed "Find customers" in Find a customer (find_customers {"city":"York"})', press.text
-        assert_equal({ "name" => "find_customers", "context" => { "city" => "York" } }, press.event)
+        assert_equal 'Pressed "Find customers" in Find a customer (look_up {"city":"York"})', press.text
+        assert_equal({ "name" => "look_up", "context" => { "city" => "York" } }, press.event)
         assert_equal(["/city"], press.messages.map { |message| message.dig("updateDataModel", "path") })
+        assert_equal "Find a customer", held.tile("find").heading
         assert_equal({ "city" => "York", "secret" => 1 }, held.tile("find").surface.data)
         assert_equal({ "city" => "York", "secret" => 1 }, workspace(held.entries).tile("find").surface.data)
       end
@@ -214,7 +217,10 @@ module Poetry
         assert_equal({ "ok" => true, "surfaces" => ["a"] }, change.to_h)
         assert_nil change.title
         assert_equal %w[First Second], held.tiles.map(&:heading)
-        assert_equal({ "ok" => true, "surfaces" => ["a"] }, held.remove("a").to_h)
+        removed = held.remove("a")
+
+        assert_equal({ "ok" => true, "surfaces" => ["a"] }, removed.to_h)
+        assert_nil removed.title
       end
 
       def test_a_new_title_comes_with_the_components_and_data_given
@@ -242,6 +248,40 @@ module Poetry
 
         refute_empty held.session.errors
         assert_predicate held.render(surface_id: "a", title: "A", components: TEXT), :ok?
+      end
+
+      def test_a_button_repeated_over_rows_is_named_by_its_own_words
+        held = workspace
+        held.render(surface_id: "a", title: "Orders", data: { "rows" => [{ "n" => 7 }, { "n" => 8 }] }, components: [
+                      { "id" => "root", "component" => "List",
+                        "children" => { "componentId" => "go", "path" => "/rows" } },
+                      { "id" => "go", "component" => "Button", "child" => "words",
+                        "action" => { "event" => { "name" => "show", "context" => { "n" => { "@path" => "n" } } } } },
+                      { "id" => "words", "component" => "Text", "text" => "Open it" }
+                    ])
+
+        assert_equal 'Pressed "Open it" in Orders (show {"n":8})',
+                     held.press(surface_id: "a", source: "go@/rows/1").text
+      end
+
+      def test_a_button_that_only_acts_on_the_page_sends_the_model_nothing
+        held = workspace
+        held.render(surface_id: "a", title: "Docs", components: [
+                      { "id" => "root", "component" => "Button", "child" => "words", "action" => {
+                        "functionCall" => { "@call" => "openUrl", "args" => { "url" => "https://example.com" } }
+                      } },
+                      { "id" => "words", "component" => "Text", "text" => "Read" }
+                    ])
+
+        assert_nil held.press(surface_id: "a", source: "root")
+      end
+
+      def test_a_refusal_is_the_problem_in_words
+        change = workspace.render(surface_id: "a", title: "A",
+                                  components: [{ "id" => "root", "component" => "Card", "child" => "root" }])
+
+        assert_equal ["Circular reference detected: Component 'root' references itself (Self-reference detected)"],
+                     change.errors
       end
 
       def test_a_button_without_words_or_context_is_named_by_its_event

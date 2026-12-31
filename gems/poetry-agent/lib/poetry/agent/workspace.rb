@@ -29,7 +29,7 @@ module Poetry
       # The warnings that mean a component could not be drawn at all.
       REFUSED = /unknown component/
 
-      # A stored message with the title it gave its surface, as {#entries} holds them.
+      # A stored message with the title it gave its surface, as an accepted change adds it to {#entries}.
       Entry = Struct.new(:payload, :title)
 
       # A surface with the title the model gave it.
@@ -112,7 +112,7 @@ module Poetry
       private_constant :Probe
 
       # The messages accepted so far, the stored ones first.
-      # @return [Array<Entry>]
+      # @return [Array<#payload, #title>]
       attr_reader :entries
       # The catalog the surfaces are composed with.
       # @return [A2UI::Catalogs::Workspace]
@@ -129,7 +129,7 @@ module Poetry
       # @param renderer [#render, nil] what renders a surface to try it (see {Apps.renderer});
       #   the application's controller, when the app's own components need its helpers
       def initialize(events = [], catalog: A2UI::Catalogs::Workspace.new, results: nil, renderer: nil)
-        @entries = events.map { |event| Entry.new(event.payload, event.title) }
+        @entries = events.to_a
         @catalog = catalog
         @results = results
         @renderer = renderer
@@ -147,7 +147,7 @@ module Poetry
       # @return [Tile, nil]
       def tile(surface_id)
         surface = session.surface(surface_id) or return
-        named = entries.reverse_each.find { |entry| entry.title.present? && surface_of(entry.payload) == surface_id }
+        named = entries.reverse_each.find { |entry| entry.title.present? && about?(entry.payload, surface_id) }
         Tile.new(surface, named&.title)
       end
 
@@ -198,7 +198,7 @@ module Poetry
         messages.unshift(message("updateComponents", "surfaceId" => id, "components" => components)) if components.any?
         # A title alone rides on the root as it stands.
         messages = [message("updateComponents", "surfaceId" => id, "components" => [surface.root])] if
-          messages.empty? && title.present? && surface.root
+          messages.empty? && title.present?
         return refused("nothing to change: give components, data or a title") if messages.empty?
 
         attempt(messages, title)
@@ -224,11 +224,11 @@ module Poetry
         trial = replay(entries)
         action = trial.action(surface_id: surface_id, source: source, values: values)
         return unless action
-        return Press.new(surface: action.surface, messages: [], errors: action.errors || {}) if action.errors.present?
+        return Press.new(surface: action.surface, messages: [], errors: action.errors) if action.errors.present?
         return unless action.valid?
 
         surface = action.surface
-        paths = surface.inputs.map { |input| input[:path] } & values.keys.map(&:to_s)
+        paths = surface.inputs.map { |input| input[:path] } & values.keys
         messages = paths.map do |path|
           message("updateDataModel", "surfaceId" => surface.id, "path" => path,
                                      "value" => A2UI::Pointer.get(surface.data, path))
@@ -403,8 +403,10 @@ module Poetry
 
       # The person's turn for a pressed button, in words they can read too.
       def turn(tile, surface, source, event)
-        label = surface.component(surface.component(source.to_s.split("@", 2).first)&.fetch("child", nil))
-        name = label && label["text"].is_a?(String) ? A2UI::Markdown.strip(label["text"]) : event["name"].humanize
+        # A repeated button's source is its id with the row it is in.
+        button = surface.component(source.split("@", 2).first)
+        text = surface.component(button["child"]).to_h["text"]
+        name = text.is_a?(String) ? A2UI::Markdown.strip(text) : event["name"].humanize
         context = event["context"].presence
         "Pressed \"#{name}\" in #{tile.heading} (#{[event["name"],
                                                     context && JSON.generate(context)].compact.join(" ")})"
@@ -415,9 +417,10 @@ module Poetry
         { "version" => A2UI::Dialect::V1_0.version, kind => body.transform_keys(&:to_s) }
       end
 
-      # The surface a message is about.
-      def surface_of(payload)
-        payload.except("version").each_value.grep(Hash).first&.fetch("surfaceId", nil)
+      # Whether a stored message is about a surface. The version beside its
+      # body is text, which holds no such key.
+      def about?(payload, surface_id)
+        payload.values.any? { |body| body["surfaceId"] == surface_id }
       end
 
       # Models keep a record's id in capitals; ids here have none.

@@ -84,6 +84,7 @@ module Poetry
           assert_empty warnings
           assert_equal "Inside", fragment.at_css("[data-order='7']").text.strip
           assert_equal [%w[body t]], catalog.reference_fields({ "component" => "OrderCard", "body" => "t" })
+          assert_empty catalog.reference_fields({ "component" => "OrderCard" })
           refute_includes Catalogs::Workspace.new.component_names, "OrderCard"
           assert_includes catalog.component_names, "Stat"
         end
@@ -93,6 +94,11 @@ module Poetry
 
           assert_equal catalog.component_names.sort, catalog.document["components"].keys.sort
           assert_equal Catalogs::Workspace::ID, catalog.document["catalogId"]
+
+          basic = Catalogs::Basic.new.document
+
+          assert_equal basic.dig("components", "Text"), catalog.document.dig("components", "Text"),
+                       "the basic catalog's own entry stands"
 
           held = session(catalog, strict: true)
           create = lambda do |id, components|
@@ -128,7 +134,12 @@ module Poetry
 
           assert_empty warnings
           ["Late", "12", "+3", "since Monday"].each { |text| assert_includes fragment.text, text }
-          assert_empty one("Stat", { "label" => "L", "value" => "1", "trend" => "sideways" }).last
+
+          plain, warnings = one("Stat", { "label" => "L", "value" => "1", "trend" => "sideways" })
+
+          assert_empty warnings
+          assert fragment.at_css('[data-slot="stat-description"]')
+          assert_nil plain.at_css('[data-slot="stat-description"]')
         end
 
         def test_a_badge_takes_a_variant_or_none
@@ -164,6 +175,21 @@ module Poetry
           assert_includes fragment.css("tbody td")[1]["class"], "text-end"
           assert_equal "destructive", fragment.at_css('tbody [data-slot="badge"]')["data-variant"]
           assert_equal "Orders", fragment.at_css("caption").text.strip
+          assert_equal 1, fragment.css('tbody [data-slot="badge"]').size, "no value, no badge"
+        end
+
+        def test_a_number_written_as_text_keeps_its_kind
+          cell = lambda do |value, format|
+            one("Table", { "columns" => [{ "key" => "n", "format" => format }], "rows" => [{ "n" => value }] })
+              .first.at_css("td").text.strip
+          end
+
+          assert_equal(["1,200", "1,200.5", "0.33"], ["1,200", "1,200.5", 1 / 3.0].map { |n| cell.call(n, "number") })
+          assert_equal ["", "Late"], [cell.call("", "date"), cell.call("Late", "badge")]
+          columns = [{ "key" => "n", "format" => "badge", "variants" => "x" }]
+          plain, = one("Table", { "columns" => columns, "rows" => [{ "n" => "Late" }] })
+
+          assert_equal "secondary", plain.at_css('td [data-slot="badge"]')["data-variant"]
         end
 
         def test_a_table_says_when_it_has_no_rows_and_when_it_leaves_some_out
@@ -221,11 +247,12 @@ module Poetry
           fragment, = chart({ **line, "label" => "By month" }, rows)
 
           assert_includes fragment.to_html, 'aria-label="By month"'
+          assert_includes chart(line, rows).first.to_html, 'aria-label="Line chart: A"'
           assert fragment.at_css('[data-slot="chart-grid"]')
           assert fragment.at_css('[data-slot="chart-tooltip"]')
           assert_nil fragment.at_css('[data-slot="chart-legend-item"]'), "one series needs no legend"
 
-          fragment, = chart({ **line, "series" => [{ "key" => "a", "label" => "" }, { "key" => "b" }, "c"] }, rows)
+          fragment, = chart({ **line, "series" => [{ "key" => "a", "label" => "" }, { "key" => "b" }, 3] }, rows)
 
           assert_equal(%w[A B], fragment.css('[data-slot="chart-legend-item"]').map { |item| item.text.strip })
         end
@@ -236,6 +263,12 @@ module Poetry
                   [{ "m" => "Jan", "a" => 1, "b" => 2 }]).first.at_css('[data-slot="chart-svg"]').to_html
           end
 
+          columns = lambda do |html|
+            bars_of = Nokogiri::HTML5.fragment(html).css("path[d], rect[x]")
+            bars_of.map { |bar| (bar["d"] || bar["x"])[/[\d.]+/] }.uniq.size
+          end
+
+          assert_operator columns.call(bars.call({ "stacked" => true })), :<, columns.call(bars.call({}))
           assert_equal bars.call({}), bars.call({ "stacked" => false })
           refute_equal bars.call({}), bars.call({ "stacked" => true })
         end
@@ -259,6 +292,9 @@ module Poetry
 
           assert_match(/3\s*orders/, donut.at_css('[data-slot="chart-svg"]').text)
           assert donut.at_css('[data-slot="chart-legend-item"]')
+          assert_includes donut.to_html, "Pie chart: N, Jan, Feb"
+          assert_includes pie.call({ "kind" => "pie", "label" => "Orders" }).to_html, "Pie chart: Orders, Jan, Feb"
+          refute_equal donut.css("text").size, pie.call({ "kind" => "donut" }).css("text").size
           assert donut.at_css('[data-slot="chart-tooltip"]')
           refute_equal(*%w[pie donut].map { |kind| pie.call({ "kind" => kind }).css("path").map { |path| path["d"] } })
         end
@@ -276,7 +312,7 @@ module Poetry
         end
 
         def test_a_scrolling_table_is_named_and_a_column_that_is_no_object_is_passed_over
-          columns = ["n", { "key" => "n", "label" => "" }]
+          columns = [3, { "key" => "n", "label" => "" }]
           table = lambda do |props|
             one("Table", { "columns" => columns, "rows" => [{ "n" => true }], **props }).first
           end
@@ -309,7 +345,7 @@ module Poetry
           end
 
           Time.use_zone("Tokyo") { assert_includes drawn.call, "Feb 16, 2026 08:30" }
-          Time.use_zone(nil) { assert_includes drawn.call, "Feb 15, 2026 23:30" }
+          Time.use_zone("UTC") { assert_includes drawn.call, "Feb 15, 2026 23:30" }
         end
 
         def test_bars_whose_names_do_not_fit_under_them_lie_down
@@ -322,6 +358,7 @@ module Poetry
           # Ten bars have 64 units each, and ten characters take 64.
           assert_equal ["chart-x-axis"], axis.call(Array.new(10) { |n| "2024-01-#{n + 10}" })
           assert_equal ["chart-y-axis"], axis.call(Array.new(10) { |n| "2024-01-1#{n + 10}" })
+          assert_equal ["chart-y-axis"], axis.call(["a", "b" * 60]), "the longest name decides"
           assert_equal ["chart-y-axis"], axis.call(%w[a b], { "horizontal" => true })
         end
 
@@ -329,6 +366,12 @@ module Poetry
           rows = [{ "month" => "Jan", "a" => 1 }]
 
           assert_equal ['Chart "root": bar needs x and series [{ key, label }]'], chart({ "kind" => "bar" }, rows).last
+          [{ "x" => "month" }, { "series" => [{ "key" => "a" }] }].each do |half|
+            assert_equal ['Chart "root": bar needs x and series [{ key, label }]'],
+                         chart({ "kind" => "bar", **half }, rows).last
+          end
+          assert_equal ['Chart "root": pie needs nameKey and valueKey'],
+                       chart({ "kind" => "pie", "valueKey" => "a" }, rows).last
           assert_equal ['Chart "root": pie needs nameKey and valueKey'],
                        chart({ "kind" => "pie", "nameKey" => "a" }, rows).last
           assert_equal ['Chart "root": kind is one of bar, line, area, pie, donut'],
@@ -384,6 +427,7 @@ module Poetry
             assert_includes candidates, name
           end
           assert(candidates.none? { |word| word.match?(/[^\w@:.-]/) }, "only words a class can be")
+          assert_equal candidates.uniq, candidates
           assert_empty candidates & %w[about the flex], "no prose, and nothing the components already list"
         end
 

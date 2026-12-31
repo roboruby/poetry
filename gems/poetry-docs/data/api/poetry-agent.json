@@ -20504,7 +20504,7 @@
           "params": [],
           "return": {
             "types": [
-              "Array<Entry>"
+              "Array<#payload, #title>"
             ],
             "text": ""
           },
@@ -21155,7 +21155,7 @@
       "path": "Poetry::Agent::Workspace::Entry",
       "type": "class",
       "superclass": "Struct",
-      "docstring": "A stored message with the title it gave its surface, as {#entries} holds them.",
+      "docstring": "A stored message with the title it gave its surface, as an accepted change adds it to {#entries}.",
       "examples": [],
       "file": "lib/poetry/agent/workspace.rb",
       "methods": [
