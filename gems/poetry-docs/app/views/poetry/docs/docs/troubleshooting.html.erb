@@ -36,7 +36,7 @@
     <h2 class="text-2xl font-semibold tracking-tight" id="components">Components</h2>
     <% guide.components.each do |entry, troubles| %>
       <div class="flex max-w-2xl flex-col gap-3" data-problem-component="<%= entry.slug %>">
-        <h3 class="text-lg font-semibold" id="<%= "#{entry.section}-#{entry.slug}" %>">
+        <h3 class="text-lg font-semibold" id="<%= entry.section %>-<%= entry.slug %>">
           <%= poetry_link(href: entry.path) { entry.title } %>
         </h3>
         <dl class="flex flex-col gap-3">
