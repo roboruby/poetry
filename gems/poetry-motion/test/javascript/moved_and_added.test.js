@@ -309,9 +309,15 @@ describe("an effect whose element moves", () => {
       expect(seen[0]).toBeLessThan(1000)
       expect(Math.min(...seen)).toBeGreaterThanOrEqual(before)
 
+      // The spring may still settle by a digit; what it never does is start again.
       move(root)
-      await wait(50)
-      expect(display()).toBe("1,000")
+      const after = []
+      for (let i = 0; i < 10; i++) {
+        await wait(5)
+        after.push(number())
+      }
+      expect(Math.min(...after)).toBeGreaterThan(990)
+      await until(() => expect(display()).toBe("1,000"))
     })
 
     it("counts on to a number that changed as it moved", async () => {
