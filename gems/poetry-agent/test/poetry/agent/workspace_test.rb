@@ -201,6 +201,60 @@ module Poetry
         assert_equal "Reno", held.tile("find").surface.data["city"]
       end
 
+      def test_each_surface_keeps_its_own_title
+        held = workspace
+        held.render(surface_id: "a", title: "First", components: TEXT)
+        held.render(surface_id: "b", title: "Second", components: TEXT)
+        held.update(surface_id: "a", data: { "n" => 1 })
+
+        assert_equal %w[First Second], held.tiles.map(&:heading)
+
+        change = held.update(surface_id: "a", title: "", data: { "n" => 2 })
+
+        assert_equal({ "ok" => true, "surfaces" => ["a"] }, change.to_h)
+        assert_nil change.title
+        assert_equal %w[First Second], held.tiles.map(&:heading)
+        assert_equal({ "ok" => true, "surfaces" => ["a"] }, held.remove("a").to_h)
+      end
+
+      def test_a_new_title_comes_with_the_components_and_data_given
+        held = workspace
+        held.render(surface_id: "a", title: "First", components: TEXT)
+        change = held.update(surface_id: "a", title: "Renamed", data: { "n" => 1 })
+
+        assert_equal(["updateDataModel"], change.messages.map { |message| (message.keys - ["version"]).first })
+        assert_equal ["Renamed"], held.tiles.map(&:heading)
+      end
+
+      def test_one_component_alone_or_with_symbol_keys_is_read_as_a_list
+        held = workspace
+
+        assert_predicate held.render(surface_id: "a", title: "A", components: TEXT.first), :ok?
+        symbols = [TEXT.first.transform_keys(&:to_sym), "?"]
+
+        assert_predicate held.render(surface_id: "b", title: "B", components: symbols), :ok?
+        assert_equal "Hello", held.tile("b").surface.root["text"]
+      end
+
+      def test_a_stored_message_that_no_longer_applies_is_not_blamed_on_the_next_change
+        held = workspace([Stored.new({ "version" => "1.0", "updateDataModel" => { "surfaceId" => "gone", "path" => "/a",
+                                                                                  "value" => 1 } }, nil)])
+
+        refute_empty held.session.errors
+        assert_predicate held.render(surface_id: "a", title: "A", components: TEXT), :ok?
+      end
+
+      def test_a_button_without_words_or_context_is_named_by_its_event
+        held = workspace
+        held.render(surface_id: "a", title: "Orders", components: [
+                      { "id" => "root", "component" => "Button", "child" => "icon",
+                        "action" => { "event" => { "name" => "show_late" } } },
+                      { "id" => "icon", "component" => "Icon", "name" => "clock" }
+                    ])
+
+        assert_equal 'Pressed "Show late" in Orders (show_late)', held.press(surface_id: "a", source: "root").text
+      end
+
       def test_a_press_on_what_is_not_there_is_nothing
         held = workspace
         held.render(surface_id: "find", title: "Find", components: FILTER, data: { "city" => "Reno" })
@@ -232,6 +286,12 @@ module Poetry
         end
         assert_equal %w[surface_id title components], render["required"]
         assert_equal %w[surface_id], update["required"]
+        [render, update].each do |schema|
+          refute schema["additionalProperties"]
+          assert schema.dig("properties", "components", "items", "additionalProperties"), "each component has its own"
+          assert schema.dig("properties", "data", "additionalProperties")
+          assert_match(/fromTool/, schema.dig("properties", "data", "description"))
+        end
         assert_equal Workspace.instructions, workspace.instructions
         names.each { |name| assert_includes Workspace.instructions, "- #{name}: " }
         %w[render_surface update_surface remove_surface fromTool].each do |word|

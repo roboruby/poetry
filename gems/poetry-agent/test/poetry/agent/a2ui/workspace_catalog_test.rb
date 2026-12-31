@@ -209,6 +209,109 @@ module Poetry
           end
         end
 
+        def test_a_chart_has_the_height_the_name_and_the_grid_it_was_given
+          rows = [{ "month" => "Jan", "a" => 1, "b" => 2 }]
+          line = { "kind" => "line", "x" => "month", "series" => [{ "key" => "a", "label" => "" }] }
+          box = ->(props) { chart({ **line, **props }, rows).first.at_css('[data-slot="chart-svg"]')["viewBox"] }
+
+          assert_equal ["0 0 640 280", "0 0 640 200", "0 0 640 160", "0 0 640 600", "0 0 640 280"],
+                       [{}, { "height" => 200 }, { "height" => 2 }, { "height" => 9000 },
+                        { "height" => "tall" }].map(&box)
+
+          fragment, = chart({ **line, "label" => "By month" }, rows)
+
+          assert_includes fragment.to_html, 'aria-label="By month"'
+          assert fragment.at_css('[data-slot="chart-grid"]')
+          assert fragment.at_css('[data-slot="chart-tooltip"]')
+          assert_nil fragment.at_css('[data-slot="chart-legend-item"]'), "one series needs no legend"
+
+          fragment, = chart({ **line, "series" => [{ "key" => "a", "label" => "" }, { "key" => "b" }, "c"] }, rows)
+
+          assert_equal(%w[A B], fragment.css('[data-slot="chart-legend-item"]').map { |item| item.text.strip })
+        end
+
+        def test_bars_stack_only_when_asked
+          bars = lambda do |props|
+            chart({ "kind" => "bar", "x" => "m", "series" => [{ "key" => "a" }, { "key" => "b" }], **props },
+                  [{ "m" => "Jan", "a" => 1, "b" => 2 }]).first.at_css('[data-slot="chart-svg"]').to_html
+          end
+
+          assert_equal bars.call({}), bars.call({ "stacked" => false })
+          refute_equal bars.call({}), bars.call({ "stacked" => true })
+        end
+
+        def test_series_and_slices_take_the_five_chart_colors_in_turn
+          expected = [1, 2, 3, 4, 5, 1].map { |n| "var(--chart-#{n})" }
+          keys = %w[a b c d e f]
+          colors = ->(fragment) { fragment.at_css("style").text.split(".dark").first.scan(/var\(--chart-\d\)/) }
+
+          assert_equal expected, colors.call(chart({ "kind" => "line", "x" => "m",
+                                                     "series" => keys.map { |key| { "key" => key } } },
+                                                   [{ "m" => "Jan" }]).first)
+          assert_equal expected, colors.call(chart({ "kind" => "pie", "nameKey" => "m", "valueKey" => "n" },
+                                                   keys.map { |key| { "m" => key, "n" => 1 } }).first)
+        end
+
+        def test_a_donut_has_a_hole_with_its_label
+          rows = [{ "m" => "Jan", "n" => 1 }, { "m" => "Feb", "n" => 2 }]
+          pie = ->(props) { chart({ "nameKey" => "m", "valueKey" => "n", **props }, rows).first }
+          donut = pie.call({ "kind" => "donut", "centerLabel" => "3", "centerSubtitle" => "orders" })
+
+          assert_match(/3\s*orders/, donut.at_css('[data-slot="chart-svg"]').text)
+          assert donut.at_css('[data-slot="chart-legend-item"]')
+          assert donut.at_css('[data-slot="chart-tooltip"]')
+          refute_equal(*%w[pie donut].map { |kind| pie.call({ "kind" => kind }).css("path").map { |path| path["d"] } })
+        end
+
+        def test_what_is_cut_off_is_the_end
+          count = ->(size) { Array.new(size) { |n| { "n" => n, "m" => "m#{n}." } } }
+          table, = one("Table", { "columns" => [{ "key" => "m" }], "rows" => count.call(51) })
+
+          assert_equal %w[m0. m49.], table.css("tbody td").map { |td| td.text.strip }.values_at(0, -1)
+
+          bars, = chart({ "kind" => "bar", "x" => "m", "series" => [{ "key" => "n" }] }, count.call(61))
+
+          assert_includes bars.to_html, "m0."
+          refute_includes bars.to_html, "m60."
+        end
+
+        def test_a_scrolling_table_is_named_and_a_column_that_is_no_object_is_passed_over
+          columns = ["n", { "key" => "n", "label" => "" }]
+          table = lambda do |props|
+            one("Table", { "columns" => columns, "rows" => [{ "n" => true }], **props }).first
+          end
+          named = table.call({ "maxHeight" => true, "caption" => "Orders" })
+
+          assert_equal(%w[Orders Table], [named, table.call({ "maxHeight" => true })].map do |drawn|
+            drawn.at_css('[data-slot="table-container"]')["aria-label"]
+          end)
+          assert_nil table.call({}).at_css('[data-slot="table-container"]')["aria-label"]
+          assert_equal(["N"], named.css("th").map { |th| th.text.strip })
+          refute_includes named.at_css("th")["class"], "text-end"
+          assert_equal "true", named.at_css("td").text.strip
+        end
+
+        def test_an_empty_state_needs_no_description_or_icon
+          fragment, warnings = one("Empty", { "title" => "No orders" })
+
+          assert_empty warnings
+          assert_nil fragment.at_css('[data-slot="empty-description"]')
+          assert_nil fragment.at_css("svg")
+          described = one("Empty", { "title" => "No orders", "description" => "Nothing is late" }).first
+
+          assert_equal "Nothing is late", described.at_css('[data-slot="empty-description"]').text.strip
+        end
+
+        def test_dates_are_read_in_the_apps_time_zone
+          drawn = lambda do
+            one("Metadata", { "items" => [{ "label" => "At", "value" => "2026-02-15T23:30:00Z",
+                                            "format" => "datetime" }] }).first.text
+          end
+
+          Time.use_zone("Tokyo") { assert_includes drawn.call, "Feb 16, 2026 08:30" }
+          Time.use_zone(nil) { assert_includes drawn.call, "Feb 15, 2026 23:30" }
+        end
+
         def test_bars_whose_names_do_not_fit_under_them_lie_down
           axis = lambda do |names, props = {}|
             fragment, = chart({ "kind" => "bar", "x" => "name", "series" => [{ "key" => "n" }], **props },
