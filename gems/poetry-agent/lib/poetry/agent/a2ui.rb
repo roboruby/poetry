@@ -47,13 +47,15 @@ module Poetry
       # The words in the catalogs' sources that may be utility classes. The
       # catalogs write their classes in Ruby, inside the gem, where an app's
       # Tailwind build does not look; `poetry:install` puts these in the
-      # app's safelist. A word that is no utility generates nothing, as in
-      # any source Tailwind reads.
+      # app's safelist. Only words with a hyphen or a variant count: the
+      # plain ones (`flex`, `grid`) are in every app's safelist from the
+      # components, and here they would be the prose of the vocabulary. A
+      # word that is no utility generates nothing.
       # @return [Array<String>]
       def self.class_candidates
         Dir[File.join(__dir__, "a2ui/catalogs/*.rb")].flat_map do |file|
           File.read(file).scan(/"([^"\n]*)"/).flat_map { |(text)| text.split }
-        end.grep(/\A(?:@?[a-z0-9]+:)*[a-z][a-z0-9.-]*\z/).uniq.sort
+        end.grep(/\A(?=.*[-:])(?:@?[a-z0-9]+:)*[a-z][a-z0-9.-]*[a-z0-9]\z/).uniq.sort
       end
 
       # The catalog bindings a {Session} starts with, keyed by catalog id:

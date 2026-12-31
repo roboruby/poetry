@@ -108,14 +108,14 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui.rb",
-          "line": 63
+          "line": 65
         },
         {
           "name": "class_candidates",
           "scope": "class",
           "group": null,
           "signature": "class_candidates",
-          "docstring": "The words in the catalogs' sources that may be utility classes. The\ncatalogs write their classes in Ruby, inside the gem, where an app's\nTailwind build does not look; `poetry:install` puts these in the\napp's safelist. A word that is no utility generates nothing, as in\nany source Tailwind reads.",
+          "docstring": "The words in the catalogs' sources that may be utility classes. The\ncatalogs write their classes in Ruby, inside the gem, where an app's\nTailwind build does not look; `poetry:install` puts these in the\napp's safelist. Only words with a hyphen or a variant count: the\nplain ones (`flex`, `grid`) are in every app's safelist from the\ncomponents, and here they would be the prose of the vocabulary. A\nword that is no utility generates nothing.",
           "params": [],
           "return": {
             "types": [
@@ -125,7 +125,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui.rb",
-          "line": 53
+          "line": 55
         }
       ],
       "constants": [

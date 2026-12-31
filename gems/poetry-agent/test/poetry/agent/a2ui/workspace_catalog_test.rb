@@ -281,6 +281,7 @@ module Poetry
             assert_includes candidates, name
           end
           assert(candidates.none? { |word| word.match?(/[^\w@:.-]/) }, "only words a class can be")
+          assert_empty candidates & %w[about the flex], "no prose, and nothing the components already list"
         end
 
         def test_two_renders_are_the_same_bytes_so_a_morph_pairs_them
