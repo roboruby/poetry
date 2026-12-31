@@ -213,10 +213,19 @@ module Poetry
 
       # A browser whose page can be waited for as it loads, and its keyboard.
       Paged = Struct.new(:keyboard, :page)
-      # A driver's page that waits for what its block starts to load.
-      LoadingPage = Struct.new(:loading) do
-        def wait_for_navigation
+      # A driver's page that waits for what its block starts to load, as
+      # Ferrum names that wait from 1.0 and as it did before.
+      LoadingPage = Struct.new(:loading, :watched) do
+        def await_navigation(watch:)
           yield
+          self.watched = watch
+          loading.arrive
+        end
+      end
+      EarlierLoadingPage = Struct.new(:loading, :watched) do
+        def wait_for_navigation(watch)
+          yield
+          self.watched = watch
           loading.arrive
         end
       end
@@ -275,14 +284,17 @@ module Poetry
       end
 
       test "a filter waits for the page it loads where the driver can say one is loading" do
-        filter = Filter.new(arrives: :when_waited_for)
-        keyboard = Keyboard.new(filter)
-        driver = Driver.new(Paged.new(keyboard, LoadingPage.new(filter)))
-        table = poetry_data_table(filter, session: FilterSession.new(filter, driver))
+        [LoadingPage, EarlierLoadingPage].each do |loading|
+          filter = Filter.new(arrives: :when_waited_for)
+          keyboard = Keyboard.new(filter)
+          page = loading.new(filter)
+          table = poetry_data_table(filter, session: FilterSession.new(filter, Driver.new(Paged.new(keyboard, page))))
 
-        assert_same table, Capybara.using_wait_time(0.1) { table.filter("acme") }
-        assert_equal [:enter], keyboard.typed
-        assert_equal "/invoices?q=acme", filter.address
+          assert_same table, Capybara.using_wait_time(0.1) { table.filter("acme") }
+          assert_equal [:enter], keyboard.typed
+          assert_equal "/invoices?q=acme", filter.address
+          assert_in_delta 0.1, page.watched
+        end
       end
 
       test "a filter presses Enter all the same where the driver cannot, and says when no page comes" do

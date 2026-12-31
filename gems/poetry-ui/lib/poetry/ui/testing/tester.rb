@@ -35,7 +35,9 @@ module Poetry
 
         # Shift in the DevTools protocol's modifier bitfield.
         SHIFT = 8
-        private_constant :SHIFT
+        # Seconds a key has to start loading a page, as a press has in Ferrum.
+        PAGE_STARTS_WITHIN = 0.1
+        private_constant :SHIFT, :PAGE_STARTS_WITHIN
 
         private
 
@@ -167,11 +169,18 @@ module Poetry
         # its own limit for a page; after a key it answers at once, and a key
         # that submits a form then had only Capybara's wait for the whole of
         # the next page. Where nothing loads (a form Turbo takes), or the driver
-        # cannot say, the caller's own wait does the rest.
+        # cannot say, the caller's own wait does the rest. Ferrum 1.0 names
+        # its wait await_navigation, and earlier versions wait_for_navigation.
         def through_a_page_load(&)
           page = session.driver.respond_to?(:browser) && session.driver.browser.respond_to?(:page) &&
                  session.driver.browser.page
-          page.respond_to?(:wait_for_navigation) ? page.wait_for_navigation(&) : yield
+          if page.respond_to?(:await_navigation)
+            page.await_navigation(watch: PAGE_STARTS_WITHIN, &)
+          elsif page.respond_to?(:wait_for_navigation)
+            page.wait_for_navigation(PAGE_STARTS_WITHIN, &)
+          else
+            yield
+          end
         end
 
         # The focused element.
