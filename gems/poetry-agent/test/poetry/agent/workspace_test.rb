@@ -181,6 +181,7 @@ module Poetry
 
         assert_predicate press, :ok?
         assert_equal 'Pressed "Find customers" in Find a customer (find_customers {"city":"York"})', press.text
+        assert_equal({ "name" => "find_customers", "context" => { "city" => "York" } }, press.event)
         assert_equal(["/city"], press.messages.map { |message| message.dig("updateDataModel", "path") })
         assert_equal({ "city" => "York", "secret" => 1 }, held.tile("find").surface.data)
         assert_equal({ "city" => "York", "secret" => 1 }, workspace(held.entries).tile("find").surface.data)

@@ -72,8 +72,9 @@ module Poetry
       end
 
       # A pressed button: the values the person's form wrote, to store, and
-      # the turn it is for the model; or the checks that failed.
-      Press = Struct.new(:surface, :messages, :errors, :text, keyword_init: true) do
+      # the event it sends (`name` and `context`) and that event as a turn for
+      # the model; or the checks that failed.
+      Press = Struct.new(:surface, :messages, :errors, :event, :text, keyword_init: true) do
         # Whether every check passed.
         # @return [Boolean]
         def ok?
@@ -87,6 +88,7 @@ module Poetry
         # @return [Array<String>]
         attr_reader :warnings
 
+        # A trial of one surface.
         # @param surface [A2UI::Surface]
         def initialize(surface)
           @surface = surface
@@ -234,7 +236,7 @@ module Poetry
         event = action.message["action"]
         text = turn(tile(surface.id), surface, source, event)
         accept(messages, nil, trial)
-        Press.new(surface: surface, messages: messages, errors: {}, text: text)
+        Press.new(surface: surface, messages: messages, errors: {}, event: event.slice("name", "context"), text: text)
       end
 
       # What a model must know to compose: how a surface is written, how data
