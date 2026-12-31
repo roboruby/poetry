@@ -424,9 +424,9 @@ module Poetry
               series.to_h { |entry| [entry["key"].to_sym, number(row[entry["key"]])] }.merge(x.to_sym => row[x].to_s)
             end
             lying = kind == :bar && (component["horizontal"] == true || !labels_fit?(data, x))
-            attributes = { data: data, config: series_config(series), **chart_frame(component, renderer) }
+            attributes = { data: data, config: series_config(series), label: component["label"].to_s,
+                           **chart_frame(component, renderer) }
             attributes[:orientation] = :horizontal if lying
-            attributes[:label] = component["label"].to_s if component["label"].present?
             renderer.view.public_send(:"poetry_#{kind}_chart", **attributes) do |chart|
               chart.with_grid
               lying ? chart.with_y_axis(data_key: x.to_sym) : chart.with_x_axis(data_key: x.to_sym)
@@ -499,6 +499,7 @@ module Poetry
                   formatted(item["value"], item["format"])
                 end
               end
+              nil
             end
           end
 

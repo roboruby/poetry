@@ -339,7 +339,7 @@ module Poetry
       # never required in a host (the browser pass caught the live-scan
       # skip purging them).
       # poetry-agent's A2UI catalogs write their classes in Ruby.
-      surfaces = agent_available? && defined?(Poetry::Agent::A2UI) ? Poetry::Agent::A2UI.class_candidates : []
+      surfaces = defined?(Poetry::Agent::A2UI) ? Poetry::Agent::A2UI.class_candidates : []
       safelist = Poetry::Core::CSS::Safelist.new(style_classes: styles,
                                                  template_classes: Poetry::Ui.template_classes | surfaces)
       create_file "app/assets/tailwind/poetry/safelist.txt", safelist.text, force: true
