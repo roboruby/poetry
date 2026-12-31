@@ -597,12 +597,18 @@ module Poetry
     end
 
     # The answers a run reads when it asks: none where it must not ask.
+    # Thor asks through Readline where a Ruby has it, which reads the
+    # terminal and never $stdin, so it asks plainly here.
     def answering(text)
       original = $stdin
+      readline = Thor::LineEditor::Readline
+      available = readline.method(:available?)
+      readline.define_singleton_method(:available?) { false }
       $stdin = StringIO.new(text)
       yield
     ensure
       $stdin = original
+      readline.define_singleton_method(:available?, available)
     end
 
     # The script of an earlier version, as that version wrote it, is
