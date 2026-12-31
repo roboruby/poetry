@@ -16,6 +16,7 @@ sibling = lambda do |name|
   File.directory?(path) ? { path: path } : {}
 end
 
+gem "poetry-charts", **sibling.call("poetry-charts") # a test dependency: a workspace draws charts when an app has it
 gem "poetry-core", **sibling.call("poetry-core")
 gem "poetry-lucide", **sibling.call("poetry-lucide")
 gem "poetry-ui", **sibling.call("poetry-ui")

@@ -11,7 +11,7 @@ module Poetry
 
       test "the roster projects all recipes with valid items" do
         assert_equal %w[agent-embed scaffold-templates screen-chat screen-chat-ruby-llm screen-data-index
-                        screen-settings
+                        screen-settings screen-workspace-ruby-llm
                         skill-poetry skill-poetry-component skill-poetry-design], items.names
 
         items.names.each do |name|
@@ -47,17 +47,18 @@ module Poetry
         assert_equal Poetry::ScaffoldTemplatesGenerator::VIEW_TEMPLATES.size + 1, targets.size
       end
 
-      test "screen recipes depend only on real blocks and target app paths" do
+      test "screen recipes depend only on real blocks or recipes and target app paths" do
         gem_blocks = YAML.safe_load_file(
           Poetry::Ui.root.join(Poetry::Core::Registry::RELATIVE_PATH)
         )["blocks"].keys
 
-        %w[screen-chat screen-chat-ruby-llm screen-data-index screen-settings].each do |name|
+        %w[screen-chat screen-chat-ruby-llm screen-data-index screen-settings
+           screen-workspace-ruby-llm].each do |name|
           item = items.item(name)
 
           assert_predicate item["registryDependencies"], :any?, "#{name} composes no blocks"
           item["registryDependencies"].each do |dep|
-            assert_includes gem_blocks, dep, "#{name} depends on unknown block #{dep}"
+            assert_includes gem_blocks + items.names - [name], dep, "#{name} depends on unknown #{dep}"
           end
 
           targets = item["files"].map { |file| file["target"] }

@@ -11,8 +11,14 @@
 class ChatStream
   include ActionView::RecordIdentifier
 
+  # Seconds between two drawings of one element. Action Cable hands each
+  # broadcast to a pool of threads, so two sent in the same instant can
+  # arrive in either order, and the older one would stay on the page.
+  GAP = 0.05
+
   def initialize(chat)
     @chat = chat
+    @drawn = {}
   end
 
   # A message's row at the end of the transcript: with the text a reply
@@ -21,12 +27,14 @@ class ChatStream
   # this both adds a row and redraws it, and a page that began listening
   # after the row first went out gets it with the next frame.
   def show(message, text: nil, streaming: false)
-    Turbo::StreamsChannel.broadcast_append_to(@chat, target: "chat-thread-messages", partial: "messages/message",
-                                                     locals: { message: message, text: text, streaming: streaming })
+    spaced(dom_id(message)) do
+      Turbo::StreamsChannel.broadcast_append_to(@chat, target: "chat-thread-messages", partial: "messages/message",
+                                                       locals: { message: message, text: text, streaming: streaming })
+    end
   end
 
   def remove(message)
-    Turbo::StreamsChannel.broadcast_remove_to(@chat, target: dom_id(message))
+    spaced(dom_id(message)) { Turbo::StreamsChannel.broadcast_remove_to(@chat, target: dom_id(message)) }
   end
 
   # How a turn ended when it did not end with a reply: a stop, a failure.
@@ -41,7 +49,24 @@ class ChatStream
 
   # The composer's action slot, as the chat's record stands.
   def action
-    Turbo::StreamsChannel.broadcast_replace_to(@chat, target: "chat-action", partial: "chats/composer_action",
-                                                      locals: { status: @chat.composer_status })
+    spaced("chat-action") do
+      Turbo::StreamsChannel.broadcast_replace_to(@chat, target: "chat-action", partial: "chats/composer_action",
+                                                        locals: { status: @chat.composer_status })
+    end
+  end
+
+  private
+
+  # Sends what redraws an element, GAP after it was last drawn.
+  def spaced(element)
+    early = @drawn.key?(element) ? GAP - (now - @drawn[element]) : 0
+    sleep(early) if early.positive? && !Rails.env.test?
+    yield
+  ensure
+    @drawn[element] = now
+  end
+
+  def now
+    Process.clock_gettime(Process::CLOCK_MONOTONIC)
   end
 end

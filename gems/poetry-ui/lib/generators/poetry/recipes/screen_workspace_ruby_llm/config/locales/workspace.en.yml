@@ -1,0 +1,10 @@
+# installed by the poetry `screen-workspace-ruby-llm` recipe - yours to
+# adapt. The words for each tool's step in the transcript, by the tool's
+# name. A tool with no line here shows its name.
+en:
+  chat:
+    tools:
+      orders: Look up orders
+      render_surface: Put a screen up
+      update_surface: Change a screen
+      remove_surface: Take a screen down

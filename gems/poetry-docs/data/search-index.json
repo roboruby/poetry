@@ -852,6 +852,12 @@
     "path": "/recipes#screen-settings"
   },
   {
+    "title": "Workspace screen on RubyLLM",
+    "page": "Recipes",
+    "section": "docs",
+    "path": "/recipes#screen-workspace-ruby-llm"
+  },
+  {
     "title": "poetry skill bundle",
     "page": "Recipes",
     "section": "docs",
@@ -1828,6 +1834,12 @@
     "page": "A2UI Surfaces",
     "section": "docs",
     "path": "/a2ui#own-catalog"
+  },
+  {
+    "title": "Screens inside your app",
+    "page": "A2UI Surfaces",
+    "section": "docs",
+    "path": "/a2ui#workspace"
   },
   {
     "title": "Two versions",

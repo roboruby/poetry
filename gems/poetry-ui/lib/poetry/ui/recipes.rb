@@ -63,6 +63,27 @@ module Poetry
                                                   ":stop, on: :member; resources :messages, only: %i[create " \
                                                   "update] end` to routes.",
                                      dependencies: ["chat"]
+           ),
+           screen(
+             "screen-workspace-ruby-llm", title: "Workspace screen on RubyLLM",
+                                          description: "The RubyLLM chat with a canvas beside it, where the model " \
+                                                       "answers with screens (stats, tables, charts, forms): " \
+                                                       "WorkspacesController and WorkspaceSurfacesController, the " \
+                                                       "tools that put a screen up, change it and take it down, a " \
+                                                       "stand-in orders tool where your data goes, the screens kept " \
+                                                       "with the chat (ChatWorkspace, WorkspaceEvent) and tests, a " \
+                                                       "whole turn among them. The model sends named components, " \
+                                                       "never markup or Ruby, and poetry-agent checks each one. It " \
+                                                       "needs poetry-agent, poetry-charts for the charts (wired by " \
+                                                       "`bin/rails g poetry:install --charts`), and the " \
+                                                       "screen-chat-ruby-llm recipe set up (installed with this " \
+                                                       "one). `include ChatWorkspace` in Chat on a line after " \
+                                                       "`include ChatTurn`, and add the table: `bin/rails g " \
+                                                       "migration CreateWorkspaceEvents chat:references title:string " \
+                                                       "payload:json`. Add `resources :workspaces, only: %i[new " \
+                                                       "create show] do resources :surfaces, only: %i[create " \
+                                                       "destroy], controller: \"workspace_surfaces\" end` to routes.",
+                                          dependencies: ["screen-chat-ruby-llm"]
            )]
         end
 

@@ -645,6 +645,20 @@ module Poetry
       end
     end
 
+    # The A2UI catalogs write their classes in the gem's Ruby. The gem is
+    # not in this bundle, so a stand-in answers for it.
+    def test_the_safelist_holds_the_a2ui_catalogs_classes_when_the_agent_gem_is_bundled
+      Poetry::Agent.const_set(:Engine, Class.new)
+      surfaces = Module.new { def self.class_candidates = %w[@2xl:grid-cols-4 flex-col] }
+      Poetry::Agent.const_set(:A2UI, surfaces)
+      run_generator %w[--skip-bundle]
+
+      assert_file "app/assets/tailwind/poetry/safelist.txt", /^@2xl:grid-cols-4$/
+    ensure
+      Poetry::Agent.send(:remove_const, :A2UI) if surfaces
+      Poetry::Agent.send(:remove_const, :Engine)
+    end
+
     def test_agent_stylesheet_is_not_vendored_without_the_gem
       run_generator %w[--skip-bundle]
 

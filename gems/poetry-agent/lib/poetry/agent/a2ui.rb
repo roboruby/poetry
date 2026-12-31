@@ -20,6 +20,7 @@ require_relative "a2ui/session"
 require_relative "a2ui/renderer"
 require_relative "a2ui/catalogs/basic"
 require_relative "a2ui/catalogs/native"
+require_relative "a2ui/catalogs/workspace"
 require_relative "a2ui/streams"
 
 module Poetry
@@ -43,6 +44,18 @@ module Poetry
     #   the validators behind a component's checks ({Checks}) - which
     #   {Evaluator} runs for both catalogs.
     module A2UI
+      # The words in the catalogs' sources that may be utility classes. The
+      # catalogs write their classes in Ruby, inside the gem, where an app's
+      # Tailwind build does not look; `poetry:install` puts these in the
+      # app's safelist. A word that is no utility generates nothing, as in
+      # any source Tailwind reads.
+      # @return [Array<String>]
+      def self.class_candidates
+        Dir[File.join(__dir__, "a2ui/catalogs/*.rb")].flat_map do |file|
+          File.read(file).scan(/"([^"\n]*)"/).flat_map { |(text)| text.split }
+        end.grep(/\A(?:@?[a-z0-9]+:)*[a-z][a-z0-9.-]*\z/).uniq.sort
+      end
+
       # The catalog bindings a {Session} starts with, keyed by catalog id:
       # the spec's basic catalog and Poetry's own, each in v1.0 and v0.9.
       #

@@ -4,6 +4,9 @@
 
 ### Added
 
+- `Poetry::Agent::Workspace`, for the screens a model composes inside your own app, whichever library asks the model. `render`, `update` and `remove` take what the model's tool was called with, try it on a copy, and answer with a change: refused, with what was wrong in words for the model and the workspace left as it was, or accepted, with the messages to store. The stored messages rebuild every screen, `press` turns a button on one into the person's next message once its checks pass, and data can point at a tool's result (`{ "fromTool", "key" }`) in place of copying it. `instructions`, `Workspace.render_schema` and `Workspace.update_schema` are what the model is given.
+- `Poetry::Agent::A2UI::Catalogs::Workspace`, the vocabulary it composes with: Grid, Stat, Badge, Table, Chart (when poetry-charts is in the bundle), Metadata and Empty beside the basic catalog's layout, text and form components. Images, video and audio are left out, since an address the model writes could carry data to another site. A subclass declares components of its own with `component`.
+- `Poetry::Agent::A2UI.class_candidates`, the words in the catalogs that may be Tailwind classes, for an app's safelist.
 - The MCP server's `describe_component` at `full` gives a component's known problems, a `TROUBLE:` line each after its rules, and `bin/poetry show` counts them on the line that prints the rest ("4 rules, 1 known problem, 3 parts"). The default answer leaves them out.
 
 ### Changed

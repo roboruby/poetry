@@ -11,6 +11,9 @@
     no drawing of it is read to a screen reader. The transcript says once
     that a reply is being written, and the finished row, drawn without
     the mark, is read once and whole.
+    A reply that called tools lists them above its words, a line a call,
+    running until its result is in. Name them in your own words in
+    config/locales, under chat.tools.<tool name>.
     A stored reply carries what a stream cannot: the sources the model
     cited (message.citations, when the chat asked for them or searched),
     marked in the text and listed under it, and the two thumbs. note is
@@ -25,8 +28,19 @@
     <% end %>
   <% else %>
     <% written = text || message.content.to_s %>
+    <% calls = message.ruby_llm_tool_calls.to_a %>
     <%= poetry_message do %>
-      <% if written.blank? %>
+      <% if calls.any? %>
+        <%= poetry_trace do |trace| %>
+          <% calls.each do |call| %>
+            <% trace.with_step(t("chat.tools.#{call.name}", default: call.name.humanize), icon: :wrench,
+                               status: (:running if call.result.nil?)) %>
+          <% end %>
+        <% end %>
+      <% end %>
+      <% if written.blank? && calls.any? %>
+        <%# The calls are all there is to show. %>
+      <% elsif written.blank? %>
         <%= poetry_trace do |trace| %>
           <% trace.with_step("Thinking", icon: :brain, status: :running) %>
         <% end %>

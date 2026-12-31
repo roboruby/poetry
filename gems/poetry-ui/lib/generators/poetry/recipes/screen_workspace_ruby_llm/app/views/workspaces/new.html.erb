@@ -1,0 +1,6 @@
+<%# installed by the poetry `screen-workspace-ruby-llm` recipe - yours to
+    adapt. A new conversation. The first message starts it and leads to
+    its own page. %>
+<%= render "workspaces/layout", tiles: nil do %>
+  <%= render "blocks/chat", url: workspaces_path, new_chat_url: new_workspace_path, rows: nil %>
+<% end %>

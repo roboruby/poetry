@@ -9,6 +9,13 @@ require "test_helper"
 class ChatsControllerTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
+  setup do
+    # The catalog in memory first, then one stored model: with none stored,
+    # RubyLLM writes the whole catalog into the table for each test.
+    RubyLLM.models.all
+    RubyLLM::ActiveRecord::Model.find_or_create_by!(model_id: "stand-in", provider: "none") { |model| model.name = "Stand-in" }
+  end
+
   test "a new conversation opens on the welcome, its composer posting to create" do
     get new_chat_path
 
@@ -142,6 +149,6 @@ class ChatsControllerTest < ActionDispatch::IntegrationTest
   private
 
   def chat_with(content)
-    Chat.create!.tap { |chat| chat.add_message(role: :user, content: content) }
+    Chat.create!.tap { |chat| chat.messages.create!(role: "user", content: content) }
   end
 end

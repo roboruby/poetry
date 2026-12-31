@@ -1,0 +1,17 @@
+<%# locals: (tiles: nil) %>
+<%# installed by the poetry `screen-workspace-ruby-llm` recipe - yours to
+    adapt. The canvas and the chat: side by side with the chat in view
+    while the canvas scrolls, one above the other on a small screen. New
+    screens are appended to "workspace-surfaces". The words over an empty
+    canvas need no server: they leave when the first screen lands. %>
+<div class="group/workspace mx-auto grid w-full min-w-0 max-w-screen-2xl gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+  <div class="min-w-0">
+    <div class="hidden min-h-[60vh] items-center justify-center rounded-xl border border-dashed lg:flex lg:group-has-data-workspace-tile/workspace:hidden">
+      <p class="max-w-xs text-center text-sm text-muted-foreground">Tables, numbers and charts you ask for appear here.</p>
+    </div>
+    <section id="workspace-surfaces" aria-label="Screens" class="grid gap-6"><%= tiles %></section>
+  </div>
+  <div class="min-w-0 *:max-w-none *:p-0 lg:sticky lg:top-6 lg:self-start">
+    <%= yield %>
+  </div>
+</div>

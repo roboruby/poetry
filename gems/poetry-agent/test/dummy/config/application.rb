@@ -14,6 +14,7 @@ require "view_component/engine"
 require "poetry/core"
 require "poetry/ui"
 require "poetry/lucide"
+require "poetry/charts"
 require "poetry/agent"
 
 module Dummy

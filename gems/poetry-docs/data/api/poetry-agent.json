@@ -16,7 +16,7 @@
       "path": "Poetry::Agent",
       "type": "module",
       "superclass": null,
-      "docstring": "poetry-agent: the agent-interop gem of the poetry family - the\nsurfaces through which agents reach the component contract, built\nonce (the registry) and projected many ways:\n\n- {MCP::Server} - the boot-free `poetry-agent` MCP server, on the\n  official `mcp` gem (discover:\n  list_components / describe_component / check / compose / build_page\n  / get_skill) for coding agents in editors.\n- {WebMCP} - the in-page runtime: rendered components' declared tools\n  (`tool` declarations in poetry-core) registered with the browser's\n  `document.modelContext` for the user's own agent (operate), plus the\n  declarative-form path and the origin-trial delivery.\n- {A2UI} - the registry projected as an A2UI catalog (the vocabulary\n  an agent generates declarative UI against).\n- {AGUI} - the Rails-side AG-UI client: an agent backend's event stream\n  folded into chat frames and relayed as versioned Turbo Streams,\n  with the component tools the browser executes advertised as the\n  agent's frontend tools.\n\nBoth read the same committed registries; neither is a second source.",
+      "docstring": "poetry-agent: the agent-interop gem of the poetry family - the\nsurfaces through which agents reach the component contract, built\nonce (the registry) and projected many ways:\n\n- {MCP::Server} - the boot-free `poetry-agent` MCP server, on the\n  official `mcp` gem (discover:\n  list_components / describe_component / check / compose / build_page\n  / get_skill) for coding agents in editors.\n- {WebMCP} - the in-page runtime: rendered components' declared tools\n  (`tool` declarations in poetry-core) registered with the browser's\n  `document.modelContext` for the user's own agent (operate), plus the\n  declarative-form path and the origin-trial delivery.\n- {A2UI} - the registry projected as an A2UI catalog (the vocabulary\n  an agent generates declarative UI against).\n- {AGUI} - the Rails-side AG-UI client: an agent backend's event stream\n  folded into chat frames and relayed as versioned Turbo Streams,\n  with the component tools the browser executes advertised as the\n  agent's frontend tools.\n\n- {Workspace} - screens a model composes inside the host app: a change to\n  an A2UI surface checked and rendered once before the app stores it,\n  whichever Ruby LLM library asks the model.\n\nBoth read the same committed registries; neither is a second source.",
       "examples": [],
       "file": "lib/poetry/agent.rb",
       "methods": [
@@ -35,7 +35,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent.rb",
-          "line": 46
+          "line": 51
         },
         {
           "name": "configure",
@@ -57,7 +57,7 @@
             }
           ],
           "file": "lib/poetry/agent.rb",
-          "line": 58
+          "line": 63
         },
         {
           "name": "root",
@@ -74,7 +74,7 @@
           },
           "examples": [],
           "file": "lib/poetry/agent.rb",
-          "line": 39
+          "line": 44
         }
       ],
       "constants": [
@@ -108,7 +108,24 @@
           },
           "examples": [],
           "file": "lib/poetry/agent/a2ui.rb",
-          "line": 50
+          "line": 63
+        },
+        {
+          "name": "class_candidates",
+          "scope": "class",
+          "group": null,
+          "signature": "class_candidates",
+          "docstring": "The words in the catalogs' sources that may be utility classes. The\ncatalogs write their classes in Ruby, inside the gem, where an app's\nTailwind build does not look; `poetry:install` puts these in the\napp's safelist. A word that is no utility generates nothing, as in\nany source Tailwind reads.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<String>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/a2ui.rb",
+          "line": 53
         }
       ],
       "constants": [
@@ -2663,6 +2680,333 @@
           "name": "KINDS",
           "value": "{ \"boolean\" => :boolean, \"checked_state\" => :boolean, \"integer\" => :number, \"number\" => :number,\n\"float\" => :number, \"list\" => :string_list }.freeze",
           "docstring": "Registry option types by bound kind."
+        }
+      ]
+    },
+    {
+      "path": "Poetry::Agent::A2UI::Catalogs::Workspace",
+      "type": "class",
+      "superclass": "Poetry::Agent::A2UI::Catalogs::Basic",
+      "docstring": "The catalog a {Poetry::Agent::Workspace} composes with: the parts\nof the basic catalog an app's screens use (text, layout, form\ncontrols, buttons) and seven for data - Grid, Stat, Badge, Table,\nChart, Metadata and Empty - each rendered with Poetry.\n\nWhat a model may use is declared once, in {.component}: the prompt\ntext it reads ({#prompt}), the names its tools accept\n({#component_names}), what a component must carry ({#problems}) and\nthe catalog document ({#document}) all read that declaration. A\ncomponent the vocabulary does not name is refused, the basic\ncatalog's others among them: an Image would have the reader's\nbrowser fetch any address a model writes.\n\nChart is in the vocabulary when poetry-charts is in the bundle.",
+      "examples": [
+        {
+          "title": "An app's own component",
+          "text": "class OrdersCatalog < Poetry::Agent::A2UI::Catalogs::Workspace\n  component \"OrderCard\", about: \"One order.\", props: { \"number!\" => \"the order's number\" }\n\n  private\n\n  def render_order_card(component, scope, renderer)\n    order = Order.find_by(number: renderer.text(component[\"number\"], scope))\n    order ? renderer.view.render(order) : renderer.warn(\"no such order\")\n  end\nend"
+        }
+      ],
+      "file": "lib/poetry/agent/a2ui/catalogs/workspace.rb",
+      "methods": [
+        {
+          "name": "component",
+          "scope": "class",
+          "group": null,
+          "signature": "component(name, about:, props: {}, children: [])",
+          "docstring": "Declares a component the model may use. A subclass adds its own,\nrendered by its `render_<name>` method.",
+          "params": [
+            {
+              "name": "name",
+              "types": [
+                "String"
+              ],
+              "text": "the component's name, in CamelCase"
+            },
+            {
+              "name": "about",
+              "types": [
+                "String"
+              ],
+              "text": "what it is for, as the model reads it"
+            },
+            {
+              "name": "props",
+              "types": [
+                "Hash{String => String}"
+              ],
+              "text": "what each property takes; a name ending in `!` is required"
+            },
+            {
+              "name": "children",
+              "types": [
+                "Array<String>"
+              ],
+              "text": "the properties that hold child ids"
+            }
+          ],
+          "return": {
+            "types": [
+              "void"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/a2ui/catalogs/workspace.rb",
+          "line": 74
+        },
+        {
+          "name": "vocabulary",
+          "scope": "class",
+          "group": null,
+          "signature": "vocabulary",
+          "docstring": "Every declared component, a parent's first.",
+          "params": [],
+          "return": {
+            "types": [
+              "Hash{String => Hash}"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/a2ui/catalogs/workspace.rb",
+          "line": 83
+        },
+        {
+          "name": "component_names",
+          "scope": "instance",
+          "group": null,
+          "signature": "component_names",
+          "docstring": "The names a model may use here.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<String>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/a2ui/catalogs/workspace.rb",
+          "line": 197
+        },
+        {
+          "name": "document",
+          "scope": "instance",
+          "group": null,
+          "signature": "document",
+          "docstring": "The catalog document: the basic catalog's entries for the parts\ntaken from it, and an entry for each of the others.",
+          "params": [],
+          "return": {
+            "types": [
+              "Hash"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/a2ui/catalogs/workspace.rb",
+          "line": 228
+        },
+        {
+          "name": "id",
+          "scope": "instance",
+          "group": null,
+          "signature": "id",
+          "docstring": "The catalog's id.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/a2ui/catalogs/workspace.rb",
+          "line": 185
+        },
+        {
+          "name": "initialize",
+          "scope": "instance",
+          "group": null,
+          "signature": "initialize",
+          "docstring": "A workspace catalog, in A2UI v1.0.",
+          "params": [],
+          "return": {
+            "types": [
+              "Workspace"
+            ],
+            "text": "a new instance of Workspace"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/a2ui/catalogs/workspace.rb",
+          "line": 179
+        },
+        {
+          "name": "problems",
+          "scope": "instance",
+          "group": null,
+          "signature": "problems(component)",
+          "docstring": "What is wrong with a component before it is rendered: a name the\nvocabulary does not hold, or a required property left out.",
+          "params": [
+            {
+              "name": "component",
+              "types": [
+                "Hash"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "Array<String>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/a2ui/catalogs/workspace.rb",
+          "line": 216
+        },
+        {
+          "name": "prompt",
+          "scope": "instance",
+          "group": null,
+          "signature": "prompt",
+          "docstring": "The vocabulary as the model reads it.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/a2ui/catalogs/workspace.rb",
+          "line": 203
+        },
+        {
+          "name": "reference_fields",
+          "scope": "instance",
+          "group": null,
+          "signature": "reference_fields(component)",
+          "docstring": "The child references with the field each sits in.",
+          "params": [
+            {
+              "name": "component",
+              "types": [
+                "Hash"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "Array<Array(String, Object)>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/a2ui/catalogs/workspace.rb",
+          "line": 240
+        },
+        {
+          "name": "render",
+          "scope": "instance",
+          "group": null,
+          "signature": "render(component, scope, renderer)",
+          "docstring": "Renders a component of the vocabulary; any other warns.",
+          "params": [
+            {
+              "name": "component",
+              "types": [
+                "Hash"
+              ],
+              "text": ""
+            },
+            {
+              "name": "scope",
+              "types": [
+                "String",
+                "nil"
+              ],
+              "text": ""
+            },
+            {
+              "name": "renderer",
+              "types": [
+                "Renderer"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": "HTML"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/a2ui/catalogs/workspace.rb",
+          "line": 250
+        },
+        {
+          "name": "vocabulary",
+          "scope": "instance",
+          "group": null,
+          "signature": "vocabulary",
+          "docstring": "The components a model may use here, by name.",
+          "params": [],
+          "return": {
+            "types": [
+              "Hash{String => Hash}"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/a2ui/catalogs/workspace.rb",
+          "line": 191
+        }
+      ],
+      "constants": [
+        {
+          "name": "BADGE_VARIANTS",
+          "value": "%w[default secondary destructive outline success warning info].freeze",
+          "docstring": "The Badge variants a model may name."
+        },
+        {
+          "name": "CHART_COLORS",
+          "value": "%w[var(--chart-1) var(--chart-2) var(--chart-3) var(--chart-4) var(--chart-5)].freeze",
+          "docstring": "The series colors, in order."
+        },
+        {
+          "name": "CHART_KINDS",
+          "value": "%w[bar line area pie donut].freeze",
+          "docstring": "The kinds a Chart may be."
+        },
+        {
+          "name": "CHART_ROW_LIMIT",
+          "value": "60",
+          "docstring": "The most rows a Chart draws; the model is told when there are more."
+        },
+        {
+          "name": "DATE_FORMATS",
+          "value": "{ \"date\" => \"%b %-d, %Y\", \"datetime\" => \"%b %-d, %Y %H:%M\" }.freeze",
+          "docstring": "The patterns of the two date formats."
+        },
+        {
+          "name": "GRID_COLUMNS",
+          "value": "{\n  \"1\" => \"grid grid-cols-1 gap-4\",\n  \"2\" => \"grid grid-cols-1 gap-4 @md:grid-cols-2\",\n  \"3\" => \"grid grid-cols-1 gap-4 @md:grid-cols-2 @2xl:grid-cols-3\",\n  \"4\" => \"grid grid-cols-2 gap-4 @2xl:grid-c",
+          "docstring": "Grid classes by column count. They answer to the surface's own\nwidth (a container query), not the window's."
+        },
+        {
+          "name": "ID",
+          "value": "\"https://poetryui.com/a2ui/workspace/v1_0/catalog.json\"",
+          "docstring": "The catalog id a workspace's surfaces name."
+        },
+        {
+          "name": "LABEL_CHAR_WIDTH",
+          "value": "6.4",
+          "docstring": "How wide a character of an axis label is reckoned, in the same coordinates."
+        },
+        {
+          "name": "PLOT_HEIGHT",
+          "value": "280",
+          "docstring": "A chart's height when it names none, in the same coordinates."
+        },
+        {
+          "name": "PLOT_WIDTH",
+          "value": "640",
+          "docstring": "The width of a chart's own coordinates."
+        },
+        {
+          "name": "TABLE_ROW_LIMIT",
+          "value": "50",
+          "docstring": "The most rows a Table draws; its caption says when there are more."
         }
       ]
     },
@@ -20045,6 +20389,1299 @@
           "docstring": "The response header the browsers read (Rack 3 lowercases names)."
         }
       ]
+    },
+    {
+      "path": "Poetry::Agent::Workspace",
+      "type": "class",
+      "superclass": "Object",
+      "docstring": "The screens a model composes inside an app, whichever library asks the\nmodel. A screen is an A2UI surface: a flat list of components from a\ncatalog and a data model they read. The model never writes markup or\nRuby, so nothing it sends is run.\n\nThe app keeps the messages a workspace accepted and hands them back to\nrebuild it; no HTML is stored. A change is tried on a copy first: the\nnames and required properties are checked, the session applies it, and\nthe changed surface is rendered once to hear what Poetry refuses. A\n{Change} that is not `ok?` leaves the workspace as it was and says why\nin words for the model; one that is carries the messages to store.",
+      "examples": [
+        {
+          "title": "In a tool a model calls",
+          "text": "workspace = Poetry::Agent::Workspace.new(chat.workspace_events)\nchange = workspace.render(surface_id: \"late-orders\", title: \"Late orders\", components: components, data: data)\nchat.store(change) if change.ok?\nchange.to_h # => what the model reads back"
+        }
+      ],
+      "file": "lib/poetry/agent/workspace.rb",
+      "methods": [
+        {
+          "name": "instructions",
+          "scope": "class",
+          "group": null,
+          "signature": "instructions(catalog = A2UI::Catalogs::Workspace.new)",
+          "docstring": "{#instructions}, for a catalog.",
+          "params": [
+            {
+              "name": "catalog",
+              "types": [
+                "A2UI::Catalogs::Workspace"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 252
+        },
+        {
+          "name": "render_schema",
+          "scope": "class",
+          "group": null,
+          "signature": "render_schema(catalog = A2UI::Catalogs::Workspace.new)",
+          "docstring": "The JSON schema of the render tool's arguments: `surface_id`, `title`, `components` and `data`.",
+          "params": [
+            {
+              "name": "catalog",
+              "types": [
+                "A2UI::Catalogs::Workspace"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "Hash"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 286
+        },
+        {
+          "name": "update_schema",
+          "scope": "class",
+          "group": null,
+          "signature": "update_schema(catalog = A2UI::Catalogs::Workspace.new)",
+          "docstring": "The JSON schema of the update tool's arguments, all but `surface_id` optional.",
+          "params": [
+            {
+              "name": "catalog",
+              "types": [
+                "A2UI::Catalogs::Workspace"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "Hash"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 299
+        },
+        {
+          "name": "catalog",
+          "scope": "instance",
+          "group": null,
+          "signature": "catalog",
+          "docstring": "The catalog the surfaces are composed with.",
+          "params": [],
+          "return": {
+            "types": [
+              "A2UI::Catalogs::Workspace"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 117
+        },
+        {
+          "name": "entries",
+          "scope": "instance",
+          "group": null,
+          "signature": "entries",
+          "docstring": "The messages accepted so far, the stored ones first.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<Entry>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 114
+        },
+        {
+          "name": "initialize",
+          "scope": "instance",
+          "group": null,
+          "signature": "initialize(events = [], catalog: A2UI::Catalogs::Workspace.new, results: nil, renderer: nil)",
+          "docstring": "A workspace rebuilt from what an app stored.",
+          "params": [
+            {
+              "name": "events",
+              "types": [
+                "Enumerable<#payload, #title>"
+              ],
+              "text": "the stored messages, oldest first"
+            },
+            {
+              "name": "catalog",
+              "types": [
+                "A2UI::Catalogs::Workspace"
+              ],
+              "text": "what the model composes with"
+            },
+            {
+              "name": "results",
+              "types": [
+                "#call",
+                "nil"
+              ],
+              "text": "a tool's latest result as a Hash, by the\ntool's name, for data given as `{ \"fromTool\", \"key\" }`; nil where it has none"
+            },
+            {
+              "name": "renderer",
+              "types": [
+                "#render",
+                "nil"
+              ],
+              "text": "what renders a surface to try it (see {Apps.renderer});\nthe application's controller, when the app's own components need its helpers"
+            }
+          ],
+          "return": {
+            "types": [
+              "Workspace"
+            ],
+            "text": "a new instance of Workspace"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 129
+        },
+        {
+          "name": "instructions",
+          "scope": "instance",
+          "group": null,
+          "signature": "instructions",
+          "docstring": "What a model must know to compose: how a surface is written, how data\nreaches it, what a pressed button sends, and the vocabulary. Goes in\nthe system prompt beside the app's own instructions.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 244
+        },
+        {
+          "name": "press",
+          "scope": "instance",
+          "group": null,
+          "signature": "press(surface_id:, source:, values: {})",
+          "docstring": "Reads a pressed button from its posted form (the renderer's `a2ui`\nparameters). Only values bound on the surface are written.",
+          "params": [
+            {
+              "name": "surface_id",
+              "types": [
+                "String"
+              ],
+              "text": ""
+            },
+            {
+              "name": "source",
+              "types": [
+                "String"
+              ],
+              "text": "the pressed component, as its button's value names it"
+            },
+            {
+              "name": "values",
+              "types": [
+                "Hash{String => Object}"
+              ],
+              "text": "the form's values by pointer"
+            }
+          ],
+          "return": {
+            "types": [
+              "Press",
+              "nil"
+            ],
+            "text": "nil when the surface or the button is not there, or sends the model nothing"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 221
+        },
+        {
+          "name": "remove",
+          "scope": "instance",
+          "group": null,
+          "signature": "remove(surface_id)",
+          "docstring": "Takes a surface off the workspace.",
+          "params": [
+            {
+              "name": "surface_id",
+              "types": [
+                "String"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "Change"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 208
+        },
+        {
+          "name": "render",
+          "scope": "instance",
+          "group": null,
+          "signature": "render(surface_id:, title:, components:, data: nil)",
+          "docstring": "Puts a surface on the workspace, in place of one with the same id.",
+          "params": [
+            {
+              "name": "surface_id",
+              "types": [
+                "String"
+              ],
+              "text": "letters, digits, `-` and `_`"
+            },
+            {
+              "name": "title",
+              "types": [
+                "String"
+              ],
+              "text": "what stands above it"
+            },
+            {
+              "name": "components",
+              "types": [
+                "Array<Hash>"
+              ],
+              "text": "the flat component list, one of them `root`"
+            },
+            {
+              "name": "data",
+              "types": [
+                "Hash",
+                "nil"
+              ],
+              "text": "the data model"
+            }
+          ],
+          "return": {
+            "types": [
+              "Change"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 158
+        },
+        {
+          "name": "session",
+          "scope": "instance",
+          "group": null,
+          "signature": "session",
+          "docstring": "The surfaces as the messages leave them.",
+          "params": [],
+          "return": {
+            "types": [
+              "A2UI::Session"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 120
+        },
+        {
+          "name": "tile",
+          "scope": "instance",
+          "group": null,
+          "signature": "tile(surface_id)",
+          "docstring": "One surface with its title, or nil.",
+          "params": [
+            {
+              "name": "surface_id",
+              "types": [
+                "String"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "Tile",
+              "nil"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 146
+        },
+        {
+          "name": "tiles",
+          "scope": "instance",
+          "group": null,
+          "signature": "tiles",
+          "docstring": "The live surfaces with their titles, oldest first.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<Tile>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 139
+        },
+        {
+          "name": "update",
+          "scope": "instance",
+          "group": null,
+          "signature": "update(surface_id:, components: nil, data: nil, title: nil)",
+          "docstring": "Changes a surface in place: components by id, top-level keys of its\ndata, its title. What is not named stays.",
+          "params": [
+            {
+              "name": "surface_id",
+              "types": [
+                "String"
+              ],
+              "text": ""
+            },
+            {
+              "name": "components",
+              "types": [
+                "Array<Hash>",
+                "nil"
+              ],
+              "text": "components to add or replace"
+            },
+            {
+              "name": "data",
+              "types": [
+                "Hash",
+                "nil"
+              ],
+              "text": "keys to set in the data model"
+            },
+            {
+              "name": "title",
+              "types": [
+                "String",
+                "nil"
+              ],
+              "text": "a new title"
+            }
+          ],
+          "return": {
+            "types": [
+              "Change"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 183
+        }
+      ],
+      "constants": [
+        {
+          "name": "REFUSED",
+          "value": "/unknown component/",
+          "docstring": "The warnings that mean a component could not be drawn at all."
+        },
+        {
+          "name": "SURFACE_ID",
+          "value": "/\\A[a-z0-9][a-z0-9_-]{0,63}\\z/",
+          "docstring": "What a surface id looks like."
+        }
+      ]
+    },
+    {
+      "path": "Poetry::Agent::Workspace::Change",
+      "type": "class",
+      "superclass": "Struct",
+      "docstring": "What came of a change: the messages to store when it was accepted,\nor what was wrong with it.",
+      "examples": [],
+      "file": "lib/poetry/agent/workspace.rb",
+      "methods": [
+        {
+          "name": "added",
+          "scope": "instance",
+          "group": null,
+          "signature": "added",
+          "docstring": "Returns the value of attribute added",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of added"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 58
+        },
+        {
+          "name": "added=",
+          "scope": "instance",
+          "group": null,
+          "signature": "added=(value)",
+          "docstring": "Sets the attribute added",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute added to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 58
+        },
+        {
+          "name": "changed",
+          "scope": "instance",
+          "group": null,
+          "signature": "changed",
+          "docstring": "Returns the value of attribute changed",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of changed"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 58
+        },
+        {
+          "name": "changed=",
+          "scope": "instance",
+          "group": null,
+          "signature": "changed=(value)",
+          "docstring": "Sets the attribute changed",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute changed to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 58
+        },
+        {
+          "name": "errors",
+          "scope": "instance",
+          "group": null,
+          "signature": "errors",
+          "docstring": "Returns the value of attribute errors",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of errors"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 58
+        },
+        {
+          "name": "errors=",
+          "scope": "instance",
+          "group": null,
+          "signature": "errors=(value)",
+          "docstring": "Sets the attribute errors",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute errors to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 58
+        },
+        {
+          "name": "messages",
+          "scope": "instance",
+          "group": null,
+          "signature": "messages",
+          "docstring": "Returns the value of attribute messages",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of messages"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 58
+        },
+        {
+          "name": "messages=",
+          "scope": "instance",
+          "group": null,
+          "signature": "messages=(value)",
+          "docstring": "Sets the attribute messages",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute messages to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 58
+        },
+        {
+          "name": "ok?",
+          "scope": "instance",
+          "group": null,
+          "signature": "ok?",
+          "docstring": "Whether the workspace took the change.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 61
+        },
+        {
+          "name": "removed",
+          "scope": "instance",
+          "group": null,
+          "signature": "removed",
+          "docstring": "Returns the value of attribute removed",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of removed"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 58
+        },
+        {
+          "name": "removed=",
+          "scope": "instance",
+          "group": null,
+          "signature": "removed=(value)",
+          "docstring": "Sets the attribute removed",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute removed to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 58
+        },
+        {
+          "name": "title",
+          "scope": "instance",
+          "group": null,
+          "signature": "title",
+          "docstring": "Returns the value of attribute title",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of title"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 58
+        },
+        {
+          "name": "title=",
+          "scope": "instance",
+          "group": null,
+          "signature": "title=(value)",
+          "docstring": "Sets the attribute title",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute title to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 58
+        },
+        {
+          "name": "to_h",
+          "scope": "instance",
+          "group": null,
+          "signature": "to_h",
+          "docstring": "The answer for the model.",
+          "params": [],
+          "return": {
+            "types": [
+              "Hash"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 67
+        },
+        {
+          "name": "warnings",
+          "scope": "instance",
+          "group": null,
+          "signature": "warnings",
+          "docstring": "Returns the value of attribute warnings",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of warnings"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 58
+        },
+        {
+          "name": "warnings=",
+          "scope": "instance",
+          "group": null,
+          "signature": "warnings=(value)",
+          "docstring": "Sets the attribute warnings",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute warnings to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 58
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "Poetry::Agent::Workspace::Entry",
+      "type": "class",
+      "superclass": "Struct",
+      "docstring": "A stored message with the title it gave its surface, as {#entries} holds them.",
+      "examples": [],
+      "file": "lib/poetry/agent/workspace.rb",
+      "methods": [
+        {
+          "name": "payload",
+          "scope": "instance",
+          "group": null,
+          "signature": "payload",
+          "docstring": "Returns the value of attribute payload",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of payload"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 33
+        },
+        {
+          "name": "payload=",
+          "scope": "instance",
+          "group": null,
+          "signature": "payload=(value)",
+          "docstring": "Sets the attribute payload",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute payload to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 33
+        },
+        {
+          "name": "title",
+          "scope": "instance",
+          "group": null,
+          "signature": "title",
+          "docstring": "Returns the value of attribute title",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of title"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 33
+        },
+        {
+          "name": "title=",
+          "scope": "instance",
+          "group": null,
+          "signature": "title=(value)",
+          "docstring": "Sets the attribute title",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute title to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 33
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "Poetry::Agent::Workspace::Press",
+      "type": "class",
+      "superclass": "Struct",
+      "docstring": "A pressed button: the values the person's form wrote, to store, and\nthe turn it is for the model; or the checks that failed.",
+      "examples": [],
+      "file": "lib/poetry/agent/workspace.rb",
+      "methods": [
+        {
+          "name": "errors",
+          "scope": "instance",
+          "group": null,
+          "signature": "errors",
+          "docstring": "Returns the value of attribute errors",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of errors"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 76
+        },
+        {
+          "name": "errors=",
+          "scope": "instance",
+          "group": null,
+          "signature": "errors=(value)",
+          "docstring": "Sets the attribute errors",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute errors to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 76
+        },
+        {
+          "name": "messages",
+          "scope": "instance",
+          "group": null,
+          "signature": "messages",
+          "docstring": "Returns the value of attribute messages",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of messages"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 76
+        },
+        {
+          "name": "messages=",
+          "scope": "instance",
+          "group": null,
+          "signature": "messages=(value)",
+          "docstring": "Sets the attribute messages",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute messages to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 76
+        },
+        {
+          "name": "ok?",
+          "scope": "instance",
+          "group": null,
+          "signature": "ok?",
+          "docstring": "Whether every check passed.",
+          "params": [],
+          "return": {
+            "types": [
+              "Boolean"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 79
+        },
+        {
+          "name": "surface",
+          "scope": "instance",
+          "group": null,
+          "signature": "surface",
+          "docstring": "Returns the value of attribute surface",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of surface"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 76
+        },
+        {
+          "name": "surface=",
+          "scope": "instance",
+          "group": null,
+          "signature": "surface=(value)",
+          "docstring": "Sets the attribute surface",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute surface to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 76
+        },
+        {
+          "name": "text",
+          "scope": "instance",
+          "group": null,
+          "signature": "text",
+          "docstring": "Returns the value of attribute text",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of text"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 76
+        },
+        {
+          "name": "text=",
+          "scope": "instance",
+          "group": null,
+          "signature": "text=(value)",
+          "docstring": "Sets the attribute text",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute text to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 76
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "Poetry::Agent::Workspace::Probe",
+      "type": "class",
+      "superclass": "Object",
+      "docstring": "Renders a surface to hear what Poetry refuses.",
+      "examples": [],
+      "file": "lib/poetry/agent/workspace.rb",
+      "methods": [
+        {
+          "name": "format",
+          "scope": "instance",
+          "group": null,
+          "signature": "format",
+          "docstring": "The format Rails asks a renderable for.",
+          "params": [],
+          "return": {
+            "types": [
+              "Symbol"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 106
+        },
+        {
+          "name": "initialize",
+          "scope": "instance",
+          "group": null,
+          "signature": "initialize(surface)",
+          "docstring": "",
+          "params": [
+            {
+              "name": "surface",
+              "types": [
+                "A2UI::Surface"
+              ],
+              "text": ""
+            }
+          ],
+          "return": {
+            "types": [
+              "Probe"
+            ],
+            "text": "a new instance of Probe"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 91
+        },
+        {
+          "name": "render_in",
+          "scope": "instance",
+          "group": null,
+          "signature": "render_in(view, **)",
+          "docstring": "Rails renders any object that answers this through a view of the renderer's.",
+          "params": [
+            {
+              "name": "view",
+              "types": [
+                "Object"
+              ],
+              "text": "the view context"
+            }
+          ],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": "the surface's HTML"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 99
+        },
+        {
+          "name": "warnings",
+          "scope": "instance",
+          "group": null,
+          "signature": "warnings",
+          "docstring": "What could not be drawn, in render order.",
+          "params": [],
+          "return": {
+            "types": [
+              "Array<String>"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 88
+        }
+      ],
+      "constants": []
+    },
+    {
+      "path": "Poetry::Agent::Workspace::Tile",
+      "type": "class",
+      "superclass": "Struct",
+      "docstring": "A surface with the title the model gave it.",
+      "examples": [],
+      "file": "lib/poetry/agent/workspace.rb",
+      "methods": [
+        {
+          "name": "dom_id",
+          "scope": "instance",
+          "group": null,
+          "signature": "dom_id",
+          "docstring": "The DOM id for the element around the surface and its title.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 45
+        },
+        {
+          "name": "heading",
+          "scope": "instance",
+          "group": null,
+          "signature": "heading",
+          "docstring": "The title, else the id in words.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 51
+        },
+        {
+          "name": "id",
+          "scope": "instance",
+          "group": null,
+          "signature": "id",
+          "docstring": "The surface's id.",
+          "params": [],
+          "return": {
+            "types": [
+              "String"
+            ],
+            "text": ""
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 39
+        },
+        {
+          "name": "surface",
+          "scope": "instance",
+          "group": null,
+          "signature": "surface",
+          "docstring": "Returns the value of attribute surface",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of surface"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 36
+        },
+        {
+          "name": "surface=",
+          "scope": "instance",
+          "group": null,
+          "signature": "surface=(value)",
+          "docstring": "Sets the attribute surface",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute surface to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 36
+        },
+        {
+          "name": "title",
+          "scope": "instance",
+          "group": null,
+          "signature": "title",
+          "docstring": "Returns the value of attribute title",
+          "params": [],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the current value of title"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 36
+        },
+        {
+          "name": "title=",
+          "scope": "instance",
+          "group": null,
+          "signature": "title=(value)",
+          "docstring": "Sets the attribute title",
+          "params": [
+            {
+              "name": "value",
+              "types": [
+                "Object"
+              ],
+              "text": "the value to set the attribute title to."
+            }
+          ],
+          "return": {
+            "types": [
+              "Object"
+            ],
+            "text": "the newly set value"
+          },
+          "examples": [],
+          "file": "lib/poetry/agent/workspace.rb",
+          "line": 36
+        }
+      ],
+      "constants": []
     }
   ]
 }

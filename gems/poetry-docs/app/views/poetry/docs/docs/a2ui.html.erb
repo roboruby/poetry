@@ -45,6 +45,19 @@
     # In a binding of your own, read a component's envelope through its version
     checks = component[dialect.envelope_key("checks")]   # "@checks" on v1.0, "checks" on v0.9
   CODE
+  workspace_source = <<~CODE
+    # In the tool your model calls. chat.screens are the messages you stored, oldest first,
+    # each with a payload and a title.
+    workspace = Poetry::Agent::Workspace.new(chat.screens.order(:id))
+    change = workspace.render(surface_id: "late-orders", title: "Late orders", components: components, data: data)
+    change.messages.each { |payload| chat.screens.create!(payload: payload, title: change.title) } if change.ok?
+    change.to_h   # what the model reads: { "ok" => true, ... }, or the errors to fix
+
+    # In a view
+    workspace.tiles.each do |tile|
+      Poetry::Agent::A2UI::Renderer.new(tile.surface, view: self, action_url: screens_path).call
+    end
+  CODE
   versions_source = <<~CODE
     { "version": "1.0",  "updateDataModel": { "surfaceId": "signin", "path": "/email", "value": "ada@example.com" } }
     { "version": "1.0",  ... "text": { "@path": "/email" } ... "condition": { "@call": "required", "args": { ... } } }
@@ -275,6 +288,53 @@
       </p>
     <% end %>
     <%= poetry_code_block(code: binding_source, language: "ruby", label: "Catalog bindings") %>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <h2 id="workspace">Screens inside your app</h2>
+      <p>
+        When the model is asked by your own app, through any library, there is no
+        remote agent to hold a session with. <code>Poetry::Agent::Workspace</code> is
+        for that: the model's tools hand it a list of components, and it checks them,
+        tries the change on a copy and renders it once before anything is kept. A
+        refused change leaves the screens as they were and says why in words the model
+        can act on: a component that does not exist, a required property left out, a
+        reference to data that is not there. An accepted one carries the messages for
+        you to store, and the stored messages rebuild every screen. No HTML is kept,
+        and nothing the model sends is run.
+      </p>
+    <% end %>
+    <%= poetry_code_block(code: workspace_source, language: "ruby", label: "A screen from a model's tool call") %>
+    <%= poetry_typeset(preset: "docs", class: "max-w-3xl") do %>
+      <p>
+        <code>workspace.instructions</code> tells the model how to compose, and
+        <code>Workspace.render_schema</code> and <code>Workspace.update_schema</code>
+        are the arguments of its two tools. The words it composes with are
+        <code>Catalogs::Workspace</code>: a small set made for reporting (Grid, Stat,
+        Badge, Table, Chart, Metadata, Empty) beside the layout, text and form
+        components of the basic catalog. Charts are in it when poetry-charts is in the
+        bundle. An image is not, since its address could carry your data to another
+        site. A subclass adds components of your own, each declared with
+        <code>component "OrderCard", about:, props:</code> and drawn by its
+        <code>render_order_card</code>.
+      </p>
+      <p>
+        Rows need not pass through the model. Data given as
+        <code>{ "fromTool": "orders", "key": "rows" }</code> is copied from that tool's
+        latest result, through the <code>results:</code> you give the workspace. A
+        table shows its first 50 rows and says how many there are; a chart draws 60 and
+        tells the model it left some out.
+      </p>
+      <p>
+        <code>bin/rails g poetry:add screen-workspace-ruby-llm</code> is the whole of it
+        working on RubyLLM: a chat with a canvas beside it, the tools, buttons that
+        answer as the person's next message, screens that survive a reload, and tests
+        that need no network. It is one of the
+        <%= link_to "recipes", recipes_path %>, so its files are yours; the checking
+        stays in the gem.
+      </p>
+    <% end %>
   </section>
 
   <section class="flex flex-col gap-4">

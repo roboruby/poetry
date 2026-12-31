@@ -1,0 +1,15 @@
+<%# locals: (tile:, chat:) %>
+<%# installed by the poetry `screen-workspace-ruby-llm` recipe - yours to
+    adapt. One screen: the title the model gave it, a button to close it,
+    and the screen itself. %>
+<article id="<%= tile.dom_id %>" data-workspace-tile aria-labelledby="<%= tile.dom_id %>-title" class="min-w-0">
+  <header class="flex items-center justify-between gap-3 pb-2">
+    <h2 id="<%= tile.dom_id %>-title" class="truncate text-sm font-medium text-muted-foreground"><%= tile.heading %></h2>
+    <%= form_with(url: workspace_surface_path(chat, tile.id), method: :delete, class: "contents") do %>
+      <%= poetry_button(variant: :ghost, size: :"icon-xs", label: "Close #{tile.heading}", type: :submit) do %>
+        <%= poetry_icon(name: :x) %>
+      <% end %>
+    <% end %>
+  </header>
+  <%= render "workspace_surfaces/surface", surface: tile.surface, chat: chat %>
+</article>

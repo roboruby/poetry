@@ -318,16 +318,24 @@ module Poetry
     # -- recipes ------------------------------------------------------------
 
     # A recipe's files write to their declared targets (skip-if-exists:
-    # local edits win, always); its registryDependencies are block names,
-    # installed through the same block path. Recorded in the manifest
-    # under recipes:.
+    # local edits win, always); its registryDependencies are blocks,
+    # installed through the same block path, or recipes it builds on.
+    # Recorded in the manifest under recipes:.
     def install_recipe(name)
       item = Poetry::Ui.recipe_items.item(name)
       item["files"].each { |file| create_file file["target"], file["content"], skip: true }
-      item["registryDependencies"].each { |dep| install_block(dep) }
+      item["registryDependencies"].each { |dep| install_dependency(dep) }
       record_in_manifest({ name => { "version" => Poetry::Ui::VERSION } }, section: "recipes")
       routes_hint = item["description"][/Add `[^`]+` to routes/]
       say_status :note, routes_hint, :yellow if routes_hint && !destroy?
+    end
+
+    # A block a recipe composes, or a recipe it builds on. A destroy leaves
+    # the second in place: it is a feature that works without this one.
+    def install_dependency(name)
+      return install_block(name) unless gem_recipes.include?(name)
+
+      install_recipe(name) unless destroy?
     end
 
     # The recipe names the gem ships.

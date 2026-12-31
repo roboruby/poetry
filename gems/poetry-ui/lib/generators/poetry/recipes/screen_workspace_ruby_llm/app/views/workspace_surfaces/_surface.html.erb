@@ -1,0 +1,9 @@
+<%# locals: (surface:, chat:, errors: {}) %>
+<%# installed by the poetry `screen-workspace-ruby-llm` recipe - yours to
+    adapt. A screen as Poetry components. It is a form, and its buttons
+    post to WorkspaceSurfacesController. errors: are the checks a press
+    failed, shown at their fields. @container is what a Grid measures. %>
+<%= Poetry::Agent::A2UI::Renderer.new(
+      surface, view: self, action_url: workspace_surfaces_path(chat), errors: errors,
+               html: { class: "@container rounded-xl border bg-card p-4 text-card-foreground" }
+    ).call %>

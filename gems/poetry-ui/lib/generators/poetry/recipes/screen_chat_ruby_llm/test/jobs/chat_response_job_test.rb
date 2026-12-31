@@ -9,9 +9,26 @@ require "turbo/broadcastable/test_helper"
 class ChatResponseJobTest < ActiveJob::TestCase
   include Turbo::Broadcastable::TestHelper
 
-  # The provider. Each String is a chunk of the reply, a callable runs
-  # between two chunks (the person pressing Stop), and an exception is the
-  # provider failing. It overrides the two methods a chat calls on its
+  # A tool for the model to call.
+  class LateOrdersTool < RubyLLM::Tool
+    description "Lists the late orders"
+
+    def name = "late_orders"
+
+    def execute = { rows: [{ number: "ORD-1041" }] }
+  end
+
+  # The tools a test gives the chat, in place of what Chat gives it.
+  module GivenTools
+    mattr_accessor :tools
+
+    def prepare_turn = GivenTools.tools ? with_tools(*GivenTools.tools) : super
+  end
+
+  # The provider. Each String is a chunk of the reply, a RubyLLM::ToolCall
+  # ends that reply and has the tool run, a callable runs between two
+  # chunks (the person pressing Stop), and an exception is the provider
+  # failing. It overrides the two methods a chat calls on its
   # provider; if a RubyLLM upgrade changes them, this double is what to fix.
   class ScriptedProvider < RubyLLM::Provider
     class << self
@@ -22,13 +39,19 @@ class ChatResponseJobTest < ActiveJob::TestCase
       def assume_models_exist? = true
     end
 
+    # RubyLLM asks which protocol a model speaks before it calls complete.
+    protocol :scripted, RubyLLM::Protocols::ChatCompletions
+
     def api_base = "http://scripted.invalid"
     def preprocess_message(message, **) = message
 
     def complete(_messages, **, &block)
       written = +""
-      self.class.script.each do |step|
+      while (step = self.class.script.shift)
         raise step if step.is_a?(Exception)
+        if step.is_a?(RubyLLM::ToolCall)
+          return RubyLLM::Message.new(role: :assistant, content: written, tool_calls: { step.id => step })
+        end
         next step.call unless step.is_a?(String)
 
         written << step
@@ -40,8 +63,10 @@ class ChatResponseJobTest < ActiveJob::TestCase
   RubyLLM::Provider.register :scripted, ScriptedProvider
 
   setup do
-    # With no model stored, RubyLLM loads its whole catalog into the table
-    # for each test, which takes a second each time.
+    # RubyLLM keeps in memory the models it reads first, so it reads its
+    # catalog before the table holds this one. With no model stored at all
+    # it writes the whole catalog into the table, a second for each test.
+    RubyLLM.models.all
     RubyLLM::ActiveRecord::Model.find_or_create_by!(model_id: "scripted-1", provider: "scripted") do |model|
       model.name = "Scripted"
     end
@@ -50,7 +75,10 @@ class ChatResponseJobTest < ActiveJob::TestCase
     @asked = @chat.messages.order(:id).last
     @chat.begin_turn!
     ScriptedProvider.citations = nil
+    Chat.prepend(GivenTools)
   end
+
+  teardown { GivenTools.tools = nil }
 
   # Runs the turn and returns what the chat's pages were sent. RubyLLM
   # looks for a stop at most once a second; a scripted reply is over
@@ -64,6 +92,14 @@ class ChatResponseJobTest < ActiveJob::TestCase
 
   def replies
     @chat.messages.where(role: "assistant").order(:id)
+  end
+
+  # The rows a page is left with once it has been told all of it.
+  def rows_left(streams)
+    streams.each_with_object([]) do |stream, rows|
+      rows.delete(stream["target"]) if stream["action"] == "remove"
+      rows << stream.to_s[/id="(message_\d+)"/, 1] if stream["target"] == "chat-thread-messages"
+    end.uniq
   end
 
   def press_stop
@@ -96,7 +132,7 @@ class ChatResponseJobTest < ActiveJob::TestCase
     assert_nil @asked.reload.note
     refute_predicate @chat.reload, :responding?
     assert_includes streams.to_s, "Stopped"
-    assert_includes streams.map { |stream| stream["action"] }, "remove", "the row the stream was writing is taken out"
+    assert_equal [ActionView::RecordIdentifier.dom_id(kept)], rows_left(streams) - [ActionView::RecordIdentifier.dom_id(@asked)]
     assert_equal "chat-action", streams.last["target"]
   end
 
@@ -151,6 +187,35 @@ class ChatResponseJobTest < ActiveJob::TestCase
     assert_includes row, %(data-component="sources")
     assert_includes row, "Fulfilment guide"
     assert_includes row, %(href="https://example.com/fulfilment")
+  end
+
+  test "a tool's call is a line on the reply that made it, and its result is no row" do
+    GivenTools.tools = [LateOrdersTool]
+    streams = run_turn(RubyLLM::ToolCall.new(id: "call_1", name: "late_orders", arguments: {}), "One order is late.")
+    asked, answered = replies.to_a
+    result = @chat.messages.where(role: "tool").sole
+
+    assert_equal ["", "One order is late."], [asked.content.to_s, answered.content]
+    assert_includes result.content.to_s, "ORD-1041"
+    rows = streams.select { |stream| stream.to_s.include?(ActionView::RecordIdentifier.dom_id(asked)) }
+
+    assert_includes rows.last.to_s, "Late orders"
+    refute_includes rows.last.to_s, %(data-status="running")
+    refute_includes streams.to_s, ActionView::RecordIdentifier.dom_id(result)
+    refute_includes streams.to_s, "ORD-1041"
+    assert_equal [asked, answered].map { |message| ActionView::RecordIdentifier.dom_id(message) }, rows_left(streams)
+  end
+
+  test "Stop while tools run is noted on the reply that called them" do
+    GivenTools.tools = [LateOrdersTool]
+    calling = RubyLLM::ToolCall.new(id: "call_1", name: "late_orders", arguments: {})
+    streams = run_turn("Let me look.", calling, press_stop, "never")
+    looking = replies.first
+
+    assert_equal ["Let me look."], replies.pluck(:content).compact_blank
+    assert_equal "Stopped", looking.note
+    assert_includes streams.to_s, "Stopped"
+    refute_predicate @chat.reload, :responding?
   end
 
   test "a row that is still streaming carries neither sources nor thumbs" do

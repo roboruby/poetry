@@ -222,6 +222,26 @@ module Poetry
       refute_match(/^\s*(note|render)\s/, output)
     end
 
+    # A recipe that builds on another installs it, its blocks included, and
+    # its destroy leaves that one in place.
+    def test_a_recipe_installs_the_recipe_it_builds_on_and_leaves_it_on_destroy
+      output = run_generator ["screen-workspace-ruby-llm"]
+
+      assert_file "app/controllers/workspaces_controller.rb"
+      assert_file "app/controllers/chats_controller.rb"
+      assert_file "app/views/blocks/_chat.html.erb"
+      assert_equal %w[screen-chat-ruby-llm screen-workspace-ruby-llm], manifest["recipes"].keys.sort
+      assert_match(/resources :workspaces/, output)
+      assert_match(/resources :chats/, output)
+
+      run_generator ["screen-workspace-ruby-llm"], behavior: :revoke
+
+      assert_no_file "app/controllers/workspaces_controller.rb"
+      assert_file "app/controllers/chats_controller.rb"
+      assert_file "app/views/blocks/_chat.html.erb"
+      assert_equal ["screen-chat-ruby-llm"], manifest["recipes"].keys
+    end
+
     # A dry run writes nothing, the blocks' files among it.
     def test_a_dry_run_writes_no_block
       run_generator %w[app-shell screen-settings --pretend]

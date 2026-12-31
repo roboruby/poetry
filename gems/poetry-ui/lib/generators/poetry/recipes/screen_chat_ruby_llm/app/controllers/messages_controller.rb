@@ -17,7 +17,7 @@ class MessagesController < ApplicationController
     # and the server refuses it as well.
     return head(:conflict) if @chat.responding?
 
-    @chat.add_message(role: :user, content: content)
+    @chat.messages.create!(role: "user", content: content)
     @chat.begin_turn!
     stream = ChatStream.new(@chat)
     stream.show(@chat.messages.order(:id).last)

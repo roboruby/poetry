@@ -7,6 +7,7 @@ require_relative "agent/webmcp"
 require_relative "agent/agui"
 require_relative "agent/a2ui"
 require_relative "agent/apps"
+require_relative "agent/workspace"
 require_relative "agent/engine" if defined?(Rails::Engine)
 
 # The poetry namespace.
@@ -29,6 +30,10 @@ module Poetry
   #   folded into chat frames and relayed as versioned Turbo Streams,
   #   with the component tools the browser executes advertised as the
   #   agent's frontend tools.
+  #
+  # - {Workspace} - screens a model composes inside the host app: a change to
+  #   an A2UI surface checked and rendered once before the app stores it,
+  #   whichever Ruby LLM library asks the model.
   #
   # Both read the same committed registries; neither is a second source.
   module Agent

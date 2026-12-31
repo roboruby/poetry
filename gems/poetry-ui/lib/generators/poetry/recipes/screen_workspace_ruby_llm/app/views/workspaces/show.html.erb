@@ -1,0 +1,12 @@
+<%# installed by the poetry `screen-workspace-ruby-llm` recipe - yours to
+    adapt. A conversation and its screens, both drawn from what is stored,
+    so a reload shows them as they were. The page listens to the chat's
+    one stream, which carries messages and screens in the order they
+    happened. %>
+<%= turbo_stream_from @chat %>
+<%= render "workspaces/layout",
+           tiles: render(partial: "workspace_surfaces/tile", collection: @tiles, as: :tile, locals: { chat: @chat }) do %>
+  <%= render "blocks/chat", url: chat_messages_path(@chat), stop_url: stop_chat_path(@chat),
+             status: @chat.composer_status, new_chat_url: new_workspace_path,
+             rows: render(partial: "messages/message", collection: @messages, as: :message) %>
+<% end %>

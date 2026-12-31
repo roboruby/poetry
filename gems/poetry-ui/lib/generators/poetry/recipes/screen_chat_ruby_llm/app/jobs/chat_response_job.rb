@@ -9,6 +9,11 @@
 # ends inside a bold phrase or a link still reads as prose. When the
 # message is whole it is rendered once more from what was stored.
 #
+# A reply may call tools first (ChatTurn#prepare_turn gives the model
+# some). Each call is a line on the reply that made it, drawn again when
+# its result is in; the result itself is the model's to read and has no
+# row.
+#
 # Stop (chat.cancel) raises RubyLLM::CancelledError here at the next
 # chunk. The empty message a reply began as is removed on a stop or a
 # failure (by RubyLLM, or here when the error is not one it expects), so
@@ -37,15 +42,19 @@ class ChatResponseJob < ApplicationJob
     shown_at = 0.0
 
     stream.action
+    chat.prepare_turn
     chat.before_message do
-      reply = chat.messages.where(role: "assistant").order(:id).last
+      begun = chat.messages.where(role: "assistant").order(:id).last
+      # RubyLLM can begin a message twice; the first record is gone then.
+      stream.remove(reply) if reply && reply != begun
+      reply = begun
       text = +""
       # The reply has begun and has no words yet: its row is being
       # written from here until after_message draws it finished.
-      stream.show(reply, streaming: true) if reply
+      stream.show(reply, streaming: true) if reply && !tool_result_next?(chat, reply)
     end
     chat.after_message do
-      stream.show(reply.reload) if reply
+      finish(stream, reply.reload) if reply
       reply = nil
     end
 
@@ -76,6 +85,23 @@ class ChatResponseJob < ApplicationJob
 
   private
 
+  # A tool's result begins as any message does, before it has the role
+  # that tells it apart: it is one when the reply before it has a call
+  # with no result yet. It gets no row.
+  def tool_result_next?(chat, message)
+    before = chat.messages.where(role: "assistant").where.not(id: message.id).order(:id).last
+    before.present? && before.ruby_llm_tool_calls.any? { |call| call.result.nil? }
+  end
+
+  # Draws a whole message from what was stored. For a tool's result that
+  # is the reply that called the tool, whose step is done.
+  def finish(stream, message)
+    return stream.show(message) unless message.role == "tool"
+
+    asking = message.ruby_llm_parent_tool_call&.message
+    stream.show(asking) if asking
+  end
+
   # Holds what ends a turn until the turn is SHORTEST old.
   def wait_out(started_at)
     return if started_at.nil? || Rails.env.test?
@@ -83,15 +109,22 @@ class ChatResponseJob < ApplicationJob
     sleep([SHORTEST - (now - started_at), 0].max)
   end
 
-  # The text of a reply that did not finish, as a message of its own in
-  # the place of the row that showed it. Poetry closes what the text left
-  # open, so the stored message is whole Markdown. Returns the message,
-  # or nil when nothing had been written.
+  # The text of a reply that did not finish. RubyLLM 2.2 stores what a
+  # stopped reply had; where it did not, the text becomes a message of its
+  # own in the place of the row that showed it. Poetry closes what the
+  # text left open, so the stored message is whole Markdown. Returns the
+  # message, or nil when nothing had been written.
   def keep(chat, stream, reply, text)
     return if chat.nil? || stream.nil?
 
-    discard(chat, stream, reply)
     written = Poetry::Ui::MarkdownTail.close(text.to_s).strip
+    stored = chat.messages.where(role: "assistant").order(:id).last
+    if written.present? && stored&.content.to_s.strip == text.strip
+      stored.update!(content: written)
+      return stored.tap { |kept| stream.show(kept) }
+    end
+
+    discard(chat, stream, reply)
     return if written.empty?
 
     chat.messages.create!(role: "assistant", content: written).tap { |kept| stream.show(kept) }
@@ -110,9 +143,10 @@ class ChatResponseJob < ApplicationJob
   end
 
   # The message a turn's ending is noted on when no text was kept: the
-  # person's, which went unanswered.
+  # person's, which went unanswered, or the reply whose tools were running.
+  # A tool's result has no row to show it on.
   def last_message(chat)
-    chat.messages.order(:id).last if chat
+    chat.messages.where(role: %w[user assistant]).order(:id).last if chat
   end
 
   def now

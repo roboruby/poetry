@@ -16,6 +16,17 @@ module ChatTurn
   # so the composer cannot stay on Stop for ever.
   TURN_CEILING = 10.minutes
 
+  # What the model is given for this turn: called on the chat before the
+  # model is asked. Override it in Chat to add instructions and tools,
+  # which RubyLLM keeps in memory and not with the chat:
+  #
+  #   def prepare_turn
+  #     super
+  #     with_instructions("You answer for the orders team.", persist: false)
+  #     with_tools(OrderLookup)
+  #   end
+  def prepare_turn; end
+
   # Whether a reply is being written.
   def responding?
     responding_since.present? && responding_since > TURN_CEILING.ago

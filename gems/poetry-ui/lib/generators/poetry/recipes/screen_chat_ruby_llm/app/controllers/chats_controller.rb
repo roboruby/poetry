@@ -37,14 +37,17 @@ class ChatsController < ApplicationController
     # RubyLLM's default model. Name another, and its provider when the
     # model has several: Chat.create!(model: "...", provider: "...").
     chat = Chat.create!
-    chat.add_message(role: :user, content: content)
+    # Stored as a row of yours, where chat.add_message would ask RubyLLM for
+    # its provider: a key that is not set yet is the job's to report, in the
+    # conversation.
+    chat.messages.create!(role: "user", content: content)
     chat.begin_turn!
     ChatResponseJob.perform_later(chat.id)
     redirect_to chat, status: :see_other
   end
 
   def show
-    @messages = @chat.messages.where(role: %w[user assistant]).order(:id)
+    @messages = @chat.messages.where(role: %w[user assistant]).includes(ruby_llm_tool_calls: :result).order(:id)
   end
 
   # POST: Stop. With a reply running, the request is recorded and the job

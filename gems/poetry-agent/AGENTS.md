@@ -91,6 +91,17 @@ component contract. Three ship:
   top-level keys, `$defs` = `anyComponent` + `anyFunction`, external refs
   into `common_types.json` only); the content-block heuristic is
   `requires_content` / `requires_any` content / an `elements` content cell.
+- `Poetry::Agent::Workspace` is the strict half over that fail-soft
+  renderer: a change is replayed on a copy and rendered once, and an
+  error or an unknown component refuses all of it. It names no model
+  library (RubyLLM appears only in poetry-ui's recipe) and draws charts
+  through the view helpers, never `Poetry::Charts`, which `Archspec.rb`
+  forbids. A component added to `Catalogs::Workspace` needs its
+  `component` line (the prompt, the schema's enum and the required
+  properties all come from it) and a `render_<name>`. Classes written in
+  a catalog's Ruby reach an app's Tailwind build through
+  `A2UI.class_candidates`, which reads plain double-quoted strings: write
+  each class whole, never built from pieces.
 - The A2UI renderer is server-side and fail-soft: `Session` applies the
   envelope (dangling child references are NOT errors - streaming delivers
   children later; cycles, bad ids, the reserved `Surface` name, and
