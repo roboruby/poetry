@@ -80,7 +80,7 @@ module Poetry
                      doc: "The top-level menus. Each takes with_trigger (the menu button) plus the family item " \
                           "slots (with_item, with_checkbox_item, with_radio_group, with_sub, with_separator, ...); " \
                           "value: defaults to the menu's position; content_class: is the panel's class merge seam.",
-                     renders: ->(**options) { Menu.new(bar: self, dir: dir, **options) }
+                     renders: ->(**options) { Menu.new(bar: self, **options) }
 
         use_stimulus do
           on :root do
@@ -345,11 +345,10 @@ module Poetry
                     }
 
         # A menu registered with its bar, valued by position when no value is given.
-        def initialize(bar:, value: nil, disabled: false, dir: nil, content_class: nil, **extra_attributes)
+        def initialize(bar:, value: nil, disabled: false, content_class: nil, **extra_attributes)
           super(extra_attributes)
           @bar = bar
           @disabled = disabled
-          @dir = dir
           @content_class = content_class
           position = @bar.register_menu(self)
           @value = (value || "menu-#{position}").to_s
@@ -383,11 +382,6 @@ module Poetry
         end
 
         private
-
-        # The menu's text direction.
-        def menu_dir
-          @dir
-        end
 
         # The server-stable id the trigger and content ids derive from.
         def instance_id

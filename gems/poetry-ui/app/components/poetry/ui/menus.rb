@@ -166,10 +166,10 @@ module Poetry
                          label: { renders: ->(**options, &block) { label_part(**options, &block) }, as: :label },
                          separator: { renders: ->(**options) { separator_part(**options) }, as: :separator },
                          group: { renders: lambda { |**options|
-                           family_namespace::Group.new(dir: menu_dir, **options)
+                           family_namespace::Group.new(**options)
                          }, as: :group },
                          sub: { renders: lambda { |**options|
-                           family_namespace::Sub.new(dir: menu_dir, **options)
+                           family_namespace::Sub.new(**options)
                          }, as: :sub }
                        }
         end
@@ -283,12 +283,6 @@ module Poetry
         internal_component!
         include ItemSlots
 
-        # A group with its text direction.
-        def initialize(dir: nil, **extra_attributes)
-          super(extra_attributes)
-          @dir = dir
-        end
-
         # Raises when the group has no items.
         def before_render
           raise ArgumentError, "#{family_name} group requires at least one item" unless items?
@@ -324,11 +318,6 @@ module Poetry
         # A described row's ids hang from the group's own id.
         def level_id
           group_id
-        end
-
-        # The menu's text direction.
-        def menu_dir
-          @dir
         end
       end
 
@@ -426,9 +415,8 @@ module Poetry
                     }
 
         # content_class: is the sub-panel's class merge seam (with_sub(content_class: "w-40")).
-        def initialize(dir: nil, content_class: nil, **extra_attributes)
+        def initialize(content_class: nil, **extra_attributes)
           super(extra_attributes)
-          @dir = dir
           @content_class = content_class
         end
 
@@ -455,11 +443,6 @@ module Poetry
         end
 
         private
-
-        # The menu's text direction.
-        def menu_dir
-          @dir
-        end
 
         # The server-stable id the trigger and content ids derive from.
         def instance_id

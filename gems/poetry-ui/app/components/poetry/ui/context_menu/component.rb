@@ -306,11 +306,6 @@ module Poetry
           dir == :rtl ? :left : :right
         end
 
-        # The menu's text direction.
-        def menu_dir
-          dir
-        end
-
         # Server-stable unique id pair (aria-controls is the controller's
         # portal-safe trigger->content seam).
         def instance_id

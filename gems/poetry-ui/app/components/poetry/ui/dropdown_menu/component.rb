@@ -293,11 +293,6 @@ module Poetry
 
         private
 
-        # The menu's text direction.
-        def menu_dir
-          dir
-        end
-
         # Server-stable unique id pair for the aria wiring (two menus on
         # one page must not share ids); portal-safe (the controller
         # resolves content via aria-controls, not a Stimulus target).
