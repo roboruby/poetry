@@ -542,8 +542,8 @@ module Poetry
         end
       end
 
-      # form.sensitive_input(:api_key) - the revealable-secret story
-      # : masked at rest, reveal + optional copy:.
+      # form.sensitive_input(:api_key) - the revealable-secret story:
+      # masked at rest, reveal + optional copy:.
       def sensitive_input(method, hint: nil, **options)
         field_component = field_for(method, hint: hint, label: take_label!(options))
         resolve_placeholder!(method, options)

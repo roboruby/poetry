@@ -15996,7 +15996,7 @@
           "scope": "instance",
           "group": null,
           "signature": "sensitive_input(method, hint: nil, **options)",
-          "docstring": "form.sensitive_input(:api_key) - the revealable-secret story\n: masked at rest, reveal + optional copy:.",
+          "docstring": "form.sensitive_input(:api_key) - the revealable-secret story:\nmasked at rest, reveal + optional copy:.",
           "params": [],
           "return": null,
           "examples": [],
