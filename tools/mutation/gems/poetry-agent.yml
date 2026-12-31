@@ -15,7 +15,7 @@ guarded:
 floor:
   files: 6
   mutants: 571
-  ignores: 11
+  ignores: 12
 
 # Mutants left alone, each with the reason. Two kinds: a mutant a test does
 # kill, in a process of its own that a change made in this process does not
@@ -76,3 +76,8 @@ ignore:
       Instructions.for answers nil by itself (its section requires poetry-ui's
       generators/poetry/agents_section and answers nil on the LoadError), so
       asking it without the ui test gives the same nil.
+  - id: 3a2a6b4870bf
+    reason: >-
+      a2ui/catalogs/workspace.rb, render_metadata adds an item to the list for
+      each fact. The block's value is not read (MetadataList draws its slots),
+      so walking the facts with map draws the same.

@@ -499,7 +499,6 @@ module Poetry
                   formatted(item["value"], item["format"])
                 end
               end
-              nil
             end
           end
 
