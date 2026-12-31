@@ -1,5 +1,5 @@
 {
-  "poetry_version": "0.2.0",
+  "poetry_version": "0.2.1",
   "gem": "poetry-island",
   "objects": [
     {
@@ -65,7 +65,7 @@
       "constants": [
         {
           "name": "VERSION",
-          "value": "\"0.2.0\"",
+          "value": "\"0.2.1\"",
           "docstring": "The gem version."
         }
       ]

@@ -1,6 +1,6 @@
 {
   "name": "@poetry/agent",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "poetry-agent's WebMCP runtime: the registrar and declarative-form Stimulus controllers plus the document.modelContext adapter; the form controller announces through @poetry/controllers' live region. Importmap-first (the engine pins this tree); the same tree is the npm channel for bundler hosts.",
   "license": "MIT",
@@ -14,7 +14,7 @@
   ],
   "peerDependencies": {
     "@hotwired/stimulus": ">= 3.2",
-    "@poetry/controllers": "0.2.0"
+    "@poetry/controllers": "0.2.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

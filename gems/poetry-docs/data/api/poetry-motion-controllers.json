@@ -1,5 +1,5 @@
 {
-  "poetry_version": "0.2.0",
+  "poetry_version": "0.2.1",
   "gem": "@poetry/motion",
   "objects": [
     {

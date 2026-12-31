@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.1] - 2026-12-31
+
+### Changed
+
+- Version bump with the family; no changes in this gem.
+
 ## [0.2.0] - 2026-12-15
 
 ### Changed

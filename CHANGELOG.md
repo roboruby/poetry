@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.1] - 2026-12-31
+
+### Changed
+
+- The README covers poetry-figma and the community items `poetry:add` copies into an app, counts 96 components, and says how the family is versioned until 1.0.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added
